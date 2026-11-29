@@ -19,6 +19,8 @@ import StudentScreenSkeleton from '../components/StudentScreenSkeleton';
 import ScrollView from '../components/RefreshableScrollView';
 import StudentSurface from '../components/StudentSurface';
 import EvaluationCard from '../components/EvaluationCard';
+import HoursTrack from '../components/HoursTrack';
+import { AttendanceGrid, ClearanceRings, DocShelf, PlacementLine, Section, WeekStrip } from '../components/ProgressSections';
 import {
   ChevronLeftIcon,
   ClockIcon,
@@ -79,6 +81,9 @@ export default function ProgressScreen({ navigation, route }) {
   const progress = Math.min(hoursRendered / hoursRequired, 1);
   const hoursRemaining = Math.max(hoursRequired - hoursRendered, 0);
 
+  const reqEntries = Object.values(student?.requirements || {});
+  const reqTotal = reqEntries.length;
+  const reqApproved = reqEntries.filter(r => r?.status === 'approved').length;
   const totalDays = attendance.length;
   const verifiedDays = attendance.filter(a => a.status === 'verified').length;
   const pendingDays = attendance.filter(a => a.status === 'pending').length;
@@ -140,299 +145,31 @@ export default function ProgressScreen({ navigation, route }) {
           <View style={styles.introCopy}><Text style={styles.introTitle}>OJT Progress</Text><Text style={styles.introSubtitle}>Check your hours, requirements, and overall training progress.</Text></View>
           <Image source={highRisk ? require('../assets/pathway-guide-worried.png') : require('../assets/pathway-guide-thumbsup-plain-laptop.png')} style={styles.introGuide} resizeMode="contain" accessible={false} />
         </View>
-        {/* Hours Progress Hero Card */}
-        <View style={styles.hoursCard}>
-          <StudentSurface />
-          <View style={styles.hoursCaption}><Text style={styles.hoursTitle}>Total hours</Text></View>
+        <ClearanceRings
+          docs={{ value: reqTotal ? reqApproved / reqTotal : 0, done: reqStatus === 'approved', sub: reqTotal ? `${reqApproved} of ${reqTotal}` : 'None yet' }}
+          hours={{ value: progress, done: hoursRemaining <= 0, sub: `${Math.round(hoursRendered)} of ${hoursRequired}` }}
+          cleared={clearanceComplete}
+        />
 
-          <View style={styles.hoursRow}>
-            <View style={styles.hoursStat}>
-              <Text style={styles.hoursNum}>{hoursRendered.toFixed(1)}</Text>
-              <Text style={styles.hoursLabel}>Rendered</Text>
-            </View>
+        <Section title="Total hours" meta={`${Math.round(progress * 100)}% complete`}>
+          <HoursTrack rendered={hoursRendered} required={hoursRequired} percent={Math.round(progress * 100)} />
+          <Text style={styles.toGo}>{hoursRemaining > 0 ? `${hoursRemaining.toFixed(1)} hrs to go` : 'All required hours done'}</Text>
+        </Section>
 
-            <View style={styles.hoursDivider} />
-
-            <View style={styles.hoursStat}>
-              <Text style={styles.hoursNum}>{hoursRequired}</Text>
-              <Text style={styles.hoursLabel}>Required</Text>
-            </View>
-
-            <View style={styles.hoursDivider} />
-
-            <View style={styles.hoursStat}>
-              <Text
-                style={[
-                  styles.hoursNum,
-                  { color: hoursRemaining > 0 ? COLORS.accent : COLORS.success },
-                ]}
-              >
-                {hoursRemaining.toFixed(1)}
-              </Text>
-              <Text style={styles.hoursLabel}>Remaining</Text>
-            </View>
-          </View>
-
-
-          <View style={styles.progressMeta}>
-            <Text style={styles.progressSub}>Training Target</Text>
-            <Text style={styles.progressPct}>{Math.round(progress * 100)}% Complete</Text>
-          </View>
-        </View>
+        <AttendanceGrid attendance={attendance} onPress={() => navigation.navigate('LogToday')} />
+        <WeekStrip logbook={logbook} onPress={() => navigation.navigate('Logbook')} />
+        <DocShelf requirements={student?.requirements || {}} onPress={() => navigation.navigate('StudentRequirements')} />
 
         <EvaluationCard refreshKey={evalRefresh} openOnLoad={openEvaluation} onOpened={() => { setOpenEvaluation(false); navigation.setParams?.({ openEvaluation: undefined }); }} />
 
-        {/* Clearance Status Card */}
-        <View
-          style={[
-            styles.clearanceCard,
-            {
-              backgroundColor:
-                clearanceComplete || clearanceReady ? COLORS.successSubtle : COLORS.warningSubtle,
-              borderColor:
-                clearanceComplete || clearanceReady ? '#A7F3D0' : '#FDE68A',
-            },
-          ]}
-        >
-          <View style={styles.clearanceHeader}>
-            {clearanceComplete || clearanceReady ? (
-              <CheckCircleIcon size={22} color={COLORS.successDark} />
-            ) : (
-              <ClockIcon size={22} color={COLORS.warningDark} />
-            )}
-            <Text
-              style={[
-                styles.clearanceStatus,
-                { color: clearanceComplete || clearanceReady ? COLORS.successDark : COLORS.warningDark },
-              ]}
-            >
-              {clearanceComplete
-                ? 'Official OJT Clearance Granted'
-                : clearanceReady
-                ? 'Ready for Clearance Review'
-                : 'Requirements In Progress'}
-            </Text>
-          </View>
-          <Text style={styles.clearanceSub}>
-            {clearanceComplete
-              ? 'Your coordinator has approved your OJT records and issued final clearance.'
-              : clearanceReady
-              ? 'All required documents and training hours are complete. Awaiting coordinator final sign-off.'
-              : 'Complete all approved documents and required OJT hours to become eligible for clearance.'}
-          </Text>
-        </View>
-
-        {/* Requirements Status Section */}
-        <View style={styles.sectionCard}>
-          <View style={styles.sectionHeaderRow}>
-            <View style={styles.sectionTitleLeft}>
-              <FileIcon size={18} color={COLORS.secondary} />
-              <Text style={[styles.sectionTitle, { flexShrink: 1 }]}>Pre-Deployment Requirements</Text>
-            </View>
-            <View style={[styles.statusBadge, { backgroundColor: currentReqConfig.bg }]}>
-              <currentReqConfig.icon size={12} color={currentReqConfig.text} />
-              <Text style={[styles.statusBadgeText, { color: currentReqConfig.text }]}>
-                {currentReqConfig.label}
-              </Text>
-            </View>
-          </View>
-
-          {student?.requirements && (
-            <View style={styles.reqBreakdown}>
-              {Object.entries(student.requirements).map(([id, req]) => {
-                const isAppr = req.status === 'approved';
-                const isSub = req.status === 'submitted';
-                const isRej = req.status === 'rejected';
-
-                return (
-                  <View key={id} style={styles.reqItem}>
-                    <Text style={styles.reqItemText} numberOfLines={1}>
-                      {id.replace(/_/g, ' ').replace(/\b\w/g, letter => letter.toUpperCase())}
-                    </Text>
-                    <Text
-                      style={[
-                        styles.reqItemStatus,
-                        {
-                          color: isAppr
-                            ? COLORS.successDark
-                            : isSub
-                            ? COLORS.warningDark
-                            : isRej
-                            ? COLORS.dangerDark
-                            : COLORS.textMuted,
-                        },
-                      ]}
-                    >
-                      {isAppr ? 'Approved' : isSub ? 'Submitted' : isRej ? 'Revision' : 'Missing'}
-                    </Text>
-                  </View>
-                );
-              })}
-            </View>
-          )}
-        </View>
-
-        {/* Attendance Summary */}
-        <View style={styles.sectionCard}>
-          <View style={styles.sectionTitleLeft}>
-            <CalendarIcon size={18} color={COLORS.secondary} />
-            <Text style={styles.sectionTitle}>Attendance Summary</Text>
-          </View>
-
-          <View style={styles.statsRow}>
-            <View style={styles.statBox}>
-              <Text style={styles.statNum}>{totalDays}</Text>
-              <Text style={styles.statLabel}>Total Days</Text>
-            </View>
-            <View style={styles.statBox}>
-              <Text style={[styles.statNum, { color: COLORS.success }]}>{verifiedDays}</Text>
-              <Text style={styles.statLabel}>Verified</Text>
-            </View>
-            <View style={styles.statBox}>
-              <Text style={[styles.statNum, { color: COLORS.warning }]}>{pendingDays}</Text>
-              <Text style={styles.statLabel}>Pending</Text>
-            </View>
-          </View>
-
-          {attendance.slice(0, 4).map(log => (
-            <View key={log.id} style={styles.logRow}>
-              <Text style={styles.logDate}>
-                {new Date(log.date + 'T00:00:00').toLocaleDateString('en-PH', {
-                  month: 'short',
-                  day: 'numeric',
-                  weekday: 'short',
-                })}
-              </Text>
-              <Text style={styles.logHours}>{log.hoursToday}h</Text>
-              <View
-                style={[
-                  styles.logBadge,
-                  {
-                    backgroundColor:
-                      log.status === 'verified' ? COLORS.successLight : COLORS.warningLight,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.logBadgeText,
-                    {
-                      color:
-                        log.status === 'verified' ? COLORS.successDark : COLORS.warningDark,
-                    },
-                  ]}
-                >
-                  {log.status === 'verified' ? 'Verified' : 'Pending'}
-                </Text>
-              </View>
-            </View>
-          ))}
-          {attendance.length > 4 && (
-            <MotionTouchableOpacity onPress={() => navigation.navigate('LogToday')} accessibilityRole="button">
-              <Text style={styles.seeMore}>View all {attendance.length} attendance records →</Text>
-            </MotionTouchableOpacity>
-          )}
-        </View>
-
-        {/* Logbook Summary */}
-        <View style={styles.sectionCard}>
-          <View style={styles.sectionTitleLeft}>
-            <FileIcon size={18} color={COLORS.secondary} />
-            <Text style={styles.sectionTitle}>Logbook Submissions</Text>
-          </View>
-
-          <View style={styles.statsRow}>
-            <View style={styles.statBox}>
-              <Text style={styles.statNum}>{totalEntries}</Text>
-              <Text style={styles.statLabel}>Entries</Text>
-            </View>
-            <View style={styles.statBox}>
-              <Text style={[styles.statNum, { color: COLORS.success }]}>{approvedEntries}</Text>
-              <Text style={styles.statLabel}>Approved</Text>
-            </View>
-            <View style={styles.statBox}>
-              <Text style={[styles.statNum, { color: COLORS.warning }]}>{pendingEntries}</Text>
-              <Text style={styles.statLabel}>Pending</Text>
-            </View>
-            <View style={styles.statBox}>
-              <Text style={[styles.statNum, { color: COLORS.danger }]}>{rejectedEntries}</Text>
-              <Text style={styles.statLabel}>Revision</Text>
-            </View>
-          </View>
-
-          {logbook.slice(0, 3).map(entry => (
-            <View key={entry.id} style={styles.logRow}>
-              <Text style={styles.logDate}>
-                Week {entry.weekNum} · {entry.weekRange}
-              </Text>
-              <View
-                style={[
-                  styles.logBadge,
-                  {
-                    backgroundColor:
-                      entry.status === 'approved'
-                        ? COLORS.successLight
-                        : entry.status === 'rejected'
-                        ? COLORS.dangerLight
-                        : COLORS.warningLight,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.logBadgeText,
-                    {
-                      color:
-                        entry.status === 'approved'
-                          ? COLORS.successDark
-                          : entry.status === 'rejected'
-                          ? COLORS.dangerDark
-                          : COLORS.warningDark,
-                    },
-                  ]}
-                >
-                  {entry.status === 'approved'
-                    ? 'Approved'
-                    : entry.status === 'rejected'
-                    ? 'Revision'
-                    : 'Pending'}
-                </Text>
-              </View>
-            </View>
-          ))}
-          {logbook.length > 3 && (
-            <MotionTouchableOpacity onPress={() => navigation.navigate('Logbook')} accessibilityRole="button">
-              <Text style={styles.seeMore}>Open logbook ({logbook.length} entries) →</Text>
-            </MotionTouchableOpacity>
-          )}
-        </View>
-
-        {/* OJT Placement Info */}
-        <View style={styles.sectionCard}>
-          <View style={styles.sectionTitleLeft}>
-            <BuildingIcon size={18} color={COLORS.secondary} />
-            <Text style={styles.sectionTitle}>Institutional Placement</Text>
-          </View>
-
-          <View style={styles.infoRow}>
-            <Text style={styles.infoLabel}>Department</Text>
-            <Text style={styles.infoValue}>{student?.department || '—'}</Text>
-          </View>
-          <View style={styles.infoRow}>
-            <Text style={styles.infoLabel}>Host Company</Text>
-            <Text style={styles.infoValue}>{student?.company || 'Not yet assigned'}</Text>
-          </View>
-          <View style={styles.infoRow}>
-            <Text style={styles.infoLabel}>Training Status</Text>
-            <Text style={styles.infoValue}>{student?.status || 'Active'}</Text>
-          </View>
-        </View>
+        <PlacementLine company={student?.company} department={student?.department} status={student?.status || 'Active'} onPress={() => navigation.navigate('PlacementDetails')} />
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  toGo: { color: COLORS.textSecondary, fontSize: 13.5, fontVariant: ['tabular-nums'] },
   headerCaption: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   intro: { minHeight: 110, flexDirection: 'row', alignItems: 'center', overflow: 'hidden', marginBottom: -12 },
   introCopy: { flex: 1, minWidth: 0, paddingBottom: 12 },

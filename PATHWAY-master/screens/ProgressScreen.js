@@ -11,6 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { doc, getDoc, getDocs, collection, query, orderBy } from 'firebase/firestore';
 import { auth, db } from '../firebaseConfig';
 import { studentHours } from '../services/studentHours';
+import { requestBackend } from '../services/backendApi';
 import { COLORS, SHADOWS, RADIUS } from '../theme';
 import { AppText as Text } from '../components/AppText';
 import { MotionTouchableOpacity } from '../components/Motion';
@@ -36,6 +37,14 @@ export default function ProgressScreen({ navigation, route }) {
   const [attendance, setAttendance] = useState([]);
   const [logbook, setLogbook] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [highRisk, setHighRisk] = useState(false);
+  useEffect(() => {
+    let on = true;
+    const load = () => requestBackend('/student/attendance-risk', { method: 'GET', timeoutMs: 60000 });
+    load().catch(() => new Promise(resolve => setTimeout(resolve, 3000)).then(load))
+      .then(result => { if (on) setHighRisk(result?.riskTier === 'High'); }).catch(() => {});
+    return () => { on = false; };
+  }, []);
 
   const uid = auth.currentUser.uid;
 
@@ -129,7 +138,7 @@ export default function ProgressScreen({ navigation, route }) {
         <View style={styles.intro}>
           <StudentSurface waves />
           <View style={styles.introCopy}><Text style={styles.introTitle}>OJT Progress</Text><Text style={styles.introSubtitle}>Check your hours, requirements, and overall training progress.</Text></View>
-          <Image source={require('../assets/pathway-guide-thumbsup-plain-laptop.png')} style={styles.introGuide} resizeMode="contain" accessible={false} />
+          <Image source={highRisk ? require('../assets/pathway-guide-worried.png') : require('../assets/pathway-guide-thumbsup-plain-laptop.png')} style={styles.introGuide} resizeMode="contain" accessible={false} />
         </View>
         {/* Hours Progress Hero Card */}
         <View style={styles.hoursCard}>

@@ -1309,7 +1309,9 @@ function ProgressPanel({ student, metrics, attendance, logbook, openAttendance, 
   const [risk, setRisk] = useState(null);
   useEffect(() => {
     let on = true;
-    requestBackend('/student/attendance-risk', { method: 'GET', timeoutMs: 12000 })
+    // The free backend can take ~50s to wake up, so wait long enough and retry once.
+    const load = () => requestBackend('/student/attendance-risk', { method: 'GET', timeoutMs: 60000 });
+    load().catch(() => new Promise(resolve => setTimeout(resolve, 3000)).then(load))
       .then(result => { if (on) setRisk(result || {}); })
       .catch(() => { if (on) setRisk({}); });
     return () => { on = false; };

@@ -38,6 +38,8 @@ import ScrollView, { StudentRefreshContext } from '../components/RefreshableScro
 import ApprovalWelcome from '../components/ApprovalWelcome';
 import HomePanel from '../components/ApprovedStudentHome';
 import GuideBubble from '../components/GuideBubble';
+import JourneyMap from '../components/JourneyMap';
+import ApplicationPass from '../components/ApplicationPass';
 import { logsSummary, logsTone, progressSummary } from '../services/screenSummary';
 import StudentSurface from '../components/StudentSurface';
 import LogsCalendarArtwork from '../components/LogsCalendarArtwork';
@@ -805,6 +807,24 @@ function Gate({
     },
   ];
 
+  const kindOf = value => value === 'approved' ? 'approved'
+    : ['needs_revision', 'rejected', 'superseded'].includes(value) ? 'fix'
+    : ['pending', 'pending_review'].includes(value) ? 'review' : 'waiting';
+  const docsKind = requirementsStatus === 'approved' ? 'approved' : kindOf(requirementsStatus) === 'fix' ? 'fix' : requirementsSubmitted ? 'review' : kindOf(requirementsStatus);
+  const passRows = [
+    { label: 'Account', kind: accountApproved ? 'approved' : 'review' },
+    { label: 'Documents', kind: docsKind, value: requirements?.total ? `${requirements.received} of ${requirements.total} received` : '', onPress: accountApproved ? onRequirementsPress : null },
+    { label: 'Company', kind: canOpenCompany ? kindOf(placementStatus) : 'waiting', value: companyName, onPress: canOpenCompany ? onCompanyPress : null },
+    { label: 'Final review', kind: canOpenReview ? kindOf(reviewStatus) : 'waiting', onPress: reviewStatus === 'not_submitted' ? (canOpenReview ? onReviewPress : null) : (accountApproved ? onApprovalPress : null) },
+  ];
+  // Documents count as passed once everything is submitted (same rule as before), unless something needs fixing.
+  const journeySteps = passRows.map((row, i) => ({
+    label: ['Account', 'Documents', 'Company', 'Final'][i],
+    state: row.kind === 'fix' ? 'fix' : (row.kind === 'approved' || (i === 1 && docsKind === 'review')) ? 'done' : 'todo',
+  }));
+  const currentRow = passRows[journeySteps.findIndex(step => step.state !== 'done')];
+  const journeyMood = !currentRow ? 'done' : currentRow.kind === 'fix' ? 'fix' : currentRow.kind === 'review' ? 'waiting' : 'ready';
+
   const renderSummaryItem = item => {
     const ItemIcon = item.Icon;
     const tone = statusTone(item.status);
@@ -867,51 +887,26 @@ function Gate({
             <Image source={require('../assets/pathway-guide-waving.png')} style={styles.gateWelcomeCharacter} resizeMode="contain" accessible={false} />
           </View>
 
-          <View style={styles.gateHeroCard}>
-            <StudentSurface waves />
-            <View style={styles.gateHeroTopRow}>
-              <View style={[styles.gateIconCircle, iconBg && { backgroundColor: iconBg }]}>{icon}</View>
-              <View style={styles.gateHeroStatusCopy}>
-                <Text style={styles.gateHeroOverline}>CURRENT STATUS</Text>
-                <View style={styles.gateStatusBadge}>
-                  <Text style={styles.gateStatusLabel}>{statusLabel || 'IN PROGRESS'}</Text>
-                </View>
-              </View>
-            </View>
-            <Text style={styles.gateTitle}>{title}</Text>
-            <Text style={styles.gateSub}>{message}</Text>
-            <View style={styles.gateHeroProgressHeader}>
-              <Text style={styles.gateHeroProgressLabel}>Overall progress</Text>
-              <Text style={styles.gateHeroProgressValue}>{progressPercent}%</Text>
-            </View>
-            <View style={styles.gateHeroProgressTrack} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: progressPercent }}>
-              <View style={[styles.gateHeroProgressFill, { width: `${progressPercent}%` }]} />
-            </View>
-            {button ? (
-              <TouchableOpacity
-                style={styles.gateBtn}
-                onPress={onPress}
-                activeOpacity={0.85}
-                accessibilityRole="button"
-              >
-                <Text style={styles.gateBtnText}>{button}</Text>
-                <ChevronRightIcon size={17} color="#FFFFFF" />
-              </TouchableOpacity>
-            ) : null}
-          </View>
+          <JourneyMap steps={journeySteps} mood={journeyMood} title={title} message={message} button={button} onPress={onPress} />
 
           <View style={styles.gateSummarySection}>
-            <View style={styles.gateSummaryHeadingRow}>
-              <View>
-                <Text style={styles.gateSummarySectionTitle}>Application summary</Text>
-                <Text style={styles.gateSummarySectionSub}>Your saved application details.</Text>
-              </View>
-              {student?.idNumber ? <Text style={styles.gateStudentId}>ID · {student.idNumber}</Text> : null}
-            </View>
-            <View style={styles.gateSummaryGrid}>{summaryItems.map(item => <React.Fragment key={item.title}>
-              {renderSummaryItem(item)}
-              {item.title === 'Company placement' && <MotionTouchableOpacity accessibilityRole="button" onPress={() => navigation.navigate('WorkplaceSupport')} style={[styles.gateSummaryTile, { flexBasis: '100%', minHeight: 48 }]}><Text style={styles.cardAction}>Get workplace support</Text></MotionTouchableOpacity>}
-            </React.Fragment>)}</View>
+            <ApplicationPass
+              name={[student?.firstName, student?.lastName].filter(Boolean).join(' ') || 'Student'}
+              subtitle={student?.department ? `${String(student.department).toUpperCase()} · OJT applicant` : 'OJT applicant'}
+              idNumber={student?.idNumber}
+              uid={student?.uid || auth.currentUser?.uid}
+              rows={passRows}
+            />
+            <MotionTouchableOpacity accessibilityRole="button" onPress={() => navigation.navigate('Notifications', { initialTab: 'messages', openCoordinatorChat: true })} style={styles.gateHelp}>
+              <ChatBubbleIcon size={17} color={COLORS.primary} />
+              <Text style={styles.gateHelpText}>Stuck? <Text style={styles.gateHelpLink}>Ask your coordinator</Text></Text>
+              <ChevronRightIcon size={16} color={COLORS.primary} />
+            </MotionTouchableOpacity>
+            {placementStatus !== 'not_started' && <MotionTouchableOpacity accessibilityRole="button" onPress={() => navigation.navigate('WorkplaceSupport')} style={styles.gateHelp}>
+              <InfoIcon size={17} color={COLORS.primary} />
+              <Text style={styles.gateHelpText}>Workplace concern? <Text style={styles.gateHelpLink}>Get support</Text></Text>
+              <ChevronRightIcon size={16} color={COLORS.primary} />
+            </MotionTouchableOpacity>}
           </View>
         </View>
       </ScrollView>
@@ -2668,7 +2663,10 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     fontSize: 14,
   },
-  gateSummarySection: { marginTop: 24 },
+  gateSummarySection: { marginTop: 20, gap: 12 },
+  gateHelp: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'center', paddingHorizontal: 16, paddingVertical: 11, borderRadius: 999, backgroundColor: '#EDF5FF' },
+  gateHelpText: { color: COLORS.textSecondary, fontSize: 13.5 },
+  gateHelpLink: { color: COLORS.primary, fontWeight: '700' },
   gateSummaryHeadingRow: {
     flexDirection: 'row',
     alignItems: 'center',

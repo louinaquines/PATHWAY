@@ -33,6 +33,7 @@ import StudentScreenSkeleton from '../components/StudentScreenSkeleton';
 import ScrollView from '../components/RefreshableScrollView';
 import StudentSurface from '../components/StudentSurface';
 import JournalHeaderArtwork from '../components/JournalHeaderArtwork';
+import { AttentionBanner, FilterChips, JournalPage, WeekHeader, WeekPages, entryDate, mondayOf } from '../components/JournalPieces';
 import {
   ChevronLeftIcon,
   ChevronIcon,
@@ -248,6 +249,8 @@ export default function LogbookScreen({ navigation }) {
   const [saving, setSaving] = useState(false);
   const [recoveryRequired, setRecoveryRequired] = useState(false);
   const [expanded, setExpanded] = useState(null);
+  const [filter, setFilter] = useState('all');
+  const [fabWide, setFabWide] = useState(true);
   const [pageState, setPageState] = useState({ cursor: null, hasMore: false });
   const [loadingMore, setLoadingMore] = useState(false);
   const [pageError, setPageError] = useState('');
@@ -478,7 +481,7 @@ export default function LogbookScreen({ navigation }) {
         <View style={{ width: 42 }} />
       </View>
 
-      <ScrollView onRefresh={fetchEntries} skeletonVariant="logbook" contentContainerStyle={[styles.scroll, { paddingBottom: 100 + insets.bottom }]} showsVerticalScrollIndicator={false}>
+      <ScrollView onScroll={e => { const wide = e.nativeEvent.contentOffset.y < 40; if (wide !== fabWide) setFabWide(wide); }} scrollEventThrottle={64} onRefresh={fetchEntries} skeletonVariant="logbook" contentContainerStyle={[styles.scroll, { paddingBottom: 100 + insets.bottom }]} showsVerticalScrollIndicator={false}>
         <StudentSurface tone="page" />
 
         <View style={styles.pageIntro}>
@@ -509,43 +512,9 @@ export default function LogbookScreen({ navigation }) {
           </View>
         ) : (
           <>
-        {/* ── Stats summary ── */}
-        <View style={styles.statsBar}>
-          <StudentSurface />
-          <View style={styles.statsHeading}>
-            <LogbookIcon size={15} color={COLORS.primary} />
-            <Text style={styles.statsEyebrow}>ACTIVITY SUMMARY</Text>
-          </View>
-          <View style={styles.statsMetrics}>
-            <View style={styles.statItem}>
-              <Text style={styles.statValue}>{summary.count}</Text>
-              <Text style={styles.statLabel}>Entries</Text>
-            </View>
-            <View style={styles.statDivider} />
-            <View style={styles.statItem}>
-              <Text style={styles.statValue}>
-                {Number(summary.hours).toFixed(1).replace(/\.0$/, '')}
-              </Text>
-              <Text style={styles.statLabel}>Reported journal hours</Text>
-            </View>
-            <View style={styles.statDivider} />
-            <View style={styles.statItem}>
-              <Text style={[styles.statValue, { color: COLORS.successDark }]}>
-                {summary.approved}
-              </Text>
-              <Text style={styles.statLabel}>Approved</Text>
-            </View>
-          </View>
-        </View>
-
-        {/* ── Coordinator review status ── */}
-        <ReviewStatusCard summary={summary} />
-
-        {/* ── Entries section header ── */}
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Journal Entries</Text>
-          <Text style={styles.sectionCount}>{summary.count} logs</Text>
-        </View>
+        <WeekPages entries={entries} daily={activeFrequency === 'daily'} summary={summary} onAdd={openEntry} />
+        <AttentionBanner entries={entries} onRevise={reviseEntry} />
+        {entries.length > 0 && <FilterChips value={filter} onChange={setFilter} counts={{ all: entries.length, pending: entries.filter(e => e.status === 'pending').length, approved: entries.filter(e => e.status === 'approved').length, rejected: entries.filter(e => e.status === 'rejected').length }} />}
 
         {/* ── Empty state ── */}
         {entries.length === 0 && (
@@ -571,48 +540,24 @@ export default function LogbookScreen({ navigation }) {
           </View>
         )}
 
-        {/* ── Log entry cards ── */}
-        {entries.map(entry => (
-          <LogEntryCard
-            key={entry.id}
-            entry={entry}
-            isExpanded={expanded === entry.id}
-            onToggle={() => setExpanded(expanded === entry.id ? null : entry.id)}
-            onRevise={reviseEntry}
-            eligible={eligible}
-          />
-        ))}
-        <LoadMore onPress={loadMoreEntries} loading={loadingMore} hasMore={pageState.hasMore} error={pageError} />
+        {/* ── Journal pages, grouped by week ── */}
+        {(() => {
+          let lastWeek = '';
+          const shown = entries.filter(entry => filter === 'all' || entry.status === filter);
+          if (entries.length && !shown.length) return <Text style={styles.filterEmpty}>No entries here.</Text>;
+          return shown.map(entry => {
+            const d = entryDate(entry), wk = d ? mondayOf(d).toDateString() : '';
+            const header = wk && wk !== lastWeek ? <WeekHeader date={mondayOf(d)} /> : null;
+            lastWeek = wk;
+            return <React.Fragment key={entry.id}>{header}<JournalPage entry={entry} isExpanded={expanded === entry.id} onToggle={() => setExpanded(expanded === entry.id ? null : entry.id)} onRevise={reviseEntry} eligible={eligible} /></React.Fragment>;
+          });
+        })()}
+        <LoadMore label="Show earlier weeks" onPress={loadMoreEntries} loading={loadingMore} hasMore={pageState.hasMore} error={pageError} />
 
-        {/* ── Attendance handoff ── */}
-        <View style={styles.dtrCard}>
-          <StudentSurface /><GhostIcon Icon={FileIcon} size={110} />
-          <View pointerEvents="none" accessible={false} style={styles.attendanceWatermark}><CalendarIcon size={61} color="#CBE4FF" /></View>
-          <View style={styles.dtrHeaderRow}>
-            <View style={styles.dtrIconWrap}>
-              <CalendarIcon size={16} color={COLORS.primary} />
-            </View>
-            <View style={styles.dtrTitleWrap}>
-              <Text style={styles.dtrTitle}>Attendance records</Text>
-              <Text style={styles.dtrSubtitle}>Daily time-in and time-out</Text>
-            </View>
-          </View>
-          <View style={styles.dtrNotice}>
-            <InfoIcon size={16} color={COLORS.textMuted} />
-            <Text style={styles.dtrNoticeText}>Upload your signed Form 48 (DTR) in Requirements. Daily time in/out is recorded in Logs.</Text>
-          </View>
-          <MotionTouchableOpacity
-            style={styles.attendanceBtn}
-            onPress={() => navigation.navigate('LogToday')}
-            activeOpacity={0.8}
-            accessibilityRole="button"
-            accessibilityLabel="Open attendance records"
-          >
-            <Text style={styles.attendanceBtnText}>Open attendance</Text>
-            <ArrowRightIcon size={15} color={COLORS.primary} />
-          </MotionTouchableOpacity>
-        </View>
-
+        <MotionTouchableOpacity onPress={() => navigation.navigate('LogToday')} accessibilityRole="button" style={styles.logsLink}>
+          <Text style={styles.logsLinkText}>Time in and out is on the <Text style={styles.logsLinkStrong}>Logs tab</Text></Text>
+          <ArrowRightIcon size={15} color={COLORS.primary} />
+        </MotionTouchableOpacity>
         <View style={{ height: 32 }} />
           </>
         )}
@@ -621,12 +566,13 @@ export default function LogbookScreen({ navigation }) {
       {/* ── New Log Modal ── */}
       <MotionTouchableOpacity
         onPress={openEntry} disabled={!eligible || !journalSettings}
-        style={[styles.floatingAddButton, { bottom: 40 + insets.bottom, opacity: eligible ? 1 : 0.5 }]}
+        style={[styles.floatingAddButton, fabWide && styles.floatingAddWide, { bottom: 40 + insets.bottom, opacity: eligible ? 1 : 0.5 }]}
         activeOpacity={0.8}
         accessibilityRole="button"
         accessibilityLabel={`New ${activeFrequency} entry`}
       >
-        <PlusIcon size={27} color="#FFFFFF" />
+        <PlusIcon size={fabWide ? 20 : 27} color="#FFFFFF" />
+        {fabWide && <Text style={styles.fabLabel}>New entry</Text>}
       </MotionTouchableOpacity>
       {!eligible && <Text style={{ color: COLORS.textMuted, padding: 16 }}>{PLACEMENT_REQUIRED}</Text>}
       <Modal visible={modal} transparent animationType="slide" onRequestClose={closeModal}>
@@ -796,6 +742,12 @@ export default function LogbookScreen({ navigation }) {
 
 // ─── Styles ──────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
+  filterEmpty: { color: COLORS.textMuted, fontSize: 13.5, textAlign: 'center', marginVertical: 18 },
+  logsLink: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 14 },
+  logsLinkText: { color: COLORS.textSecondary, fontSize: 13.5 },
+  logsLinkStrong: { color: COLORS.primary, fontWeight: '700' },
+  floatingAddWide: { width: 'auto', paddingHorizontal: 18, flexDirection: 'row', gap: 6 },
+  fabLabel: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
   journalHeaderArtwork: { position: 'absolute', right: -3, bottom: -3, width: 108, height: 100 },
   journalModalArtwork: { position: 'absolute', right: 0, bottom: -5, width: 132, height: 112 },
   reviewWatermark: { position: 'absolute', right: -8, bottom: -12, opacity: 0.5 },

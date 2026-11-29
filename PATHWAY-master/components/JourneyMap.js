@@ -87,7 +87,7 @@ export default function JourneyMap({ steps, mood = 'ready', title, message, butt
             <Rect x={6} y={16} width={6} height={6} rx={1} fill="#BFD6F7" /><Rect x={18} y={16} width={6} height={6} rx={1} fill="#BFD6F7" />
             <Rect x={6} y={27} width={6} height={6} rx={1} fill="#BFD6F7" /><Rect x={18} y={27} width={6} height={6} rx={1} fill="#BFD6F7" />
             <Path d="M 15 10 L 15 -6" stroke="#0B3B8C" strokeWidth={2} strokeLinecap="round" />
-            <Path d="M 15 -6 L 27 -2 L 15 2 Z" fill={allDone ? '#10B981' : '#F59E0B'} />
+            <Path d="M 15 -6 L 27 -2 L 15 2 Z" fill={allDone ? '#10B981' : '#F8AA04'} />
           </G>
           {pts.map((p, i) => {
             const st = steps[i].state;

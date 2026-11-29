@@ -423,13 +423,10 @@ export default function NotificationsScreen({ navigation, route }) {
   return (
     <View style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor={COLORS.surface} />
-      <View style={[styles.inboxHeader, { height: 82 + Math.max(insets.top, SPACE.sm), paddingTop: Math.max(insets.top, SPACE.sm) }]}>
-        <StudentSurface waves />
-        <MotionTouchableOpacity onPress={() => navigation.goBack()} style={[styles.headerButton, { position: 'absolute', left: 16, top: Math.max(insets.top, SPACE.sm) + 18 }]} accessibilityRole="button" accessibilityLabel="Go back"><ChevronLeftIcon size={21} color={COLORS.primaryDark} /></MotionTouchableOpacity>
-        <View pointerEvents="none" style={[styles.inboxHeading, { top: Math.max(insets.top, SPACE.sm) + 10 }]}>
-          <Text style={styles.title}>Inbox</Text>
-          <Text style={styles.inboxSubtitle}>Messages and notifications</Text>
-        </View>
+      <View style={[styles.inboxHeader, { paddingTop: insets.top + 12 }]}>
+        <MotionTouchableOpacity onPress={() => navigation.goBack()} style={styles.inboxBack} accessibilityRole="button" accessibilityLabel="Go back"><ChevronLeftIcon size={22} color={COLORS.primaryDark} /></MotionTouchableOpacity>
+        <View style={styles.inboxCaption}><BellIcon size={18} color={COLORS.primary} /><Text style={styles.inboxTitle} numberOfLines={1}>Inbox</Text></View>
+        <View style={{ width: 40 }} />
       </View>
       <View style={styles.tabsWrap}>
         <View style={styles.tabs}>
@@ -482,7 +479,10 @@ function EmptyState({ icon, title, text, pose }) {
 }
 
 const styles = StyleSheet.create({
-  inboxHeader: { position: 'relative', paddingHorizontal: 16, overflow: 'hidden', flexShrink: 0 },
+  inboxHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: COLORS.surface, paddingBottom: 14, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight, flexShrink: 0 },
+  inboxBack: { width: 40, height: 40, borderRadius: RADIUS.md, backgroundColor: COLORS.secondaryLight, alignItems: 'center', justifyContent: 'center' },
+  inboxCaption: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 8 },
+  inboxTitle: { color: COLORS.textPrimary, fontSize: 16, fontWeight: '800', letterSpacing: 0.3 },
   inboxHeading: { position: 'absolute', left: 72, right: 72, alignItems: 'center', gap: 2 },
   inboxSubtitle: { color: COLORS.textMuted, fontSize: 13, lineHeight: 18, textAlign: 'center' },
   inboxGuide: { position: 'absolute', right: 0 },

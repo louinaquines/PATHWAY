@@ -37,6 +37,8 @@ import StudentScreenSkeleton from '../components/StudentScreenSkeleton';
 import ScrollView, { StudentRefreshContext } from '../components/RefreshableScrollView';
 import ApprovalWelcome from '../components/ApprovalWelcome';
 import HomePanel from '../components/ApprovedStudentHome';
+import GuideBubble from '../components/GuideBubble';
+import { logsSummary, progressSummary } from '../services/screenSummary';
 import StudentSurface from '../components/StudentSurface';
 import LogsCalendarArtwork from '../components/LogsCalendarArtwork';
 import ProgressCardArtwork from '../components/ProgressCardArtwork';
@@ -1062,8 +1064,8 @@ function LogsPanel({ logbook, openAttendance, openProgress, logbookRecords = [],
       {/* ── Page header ── */}
       <View style={styles.logsPageHeader}>
         <StudentSurface waves />
-        <View style={styles.logsHeadingCopy}><Text variant="heading" style={styles.logsTitle}>Logs</Text><Text style={styles.pageSub}>Record attendance and journal reports.</Text></View>
         <ScreenEntrance delay={100} style={[styles.logsGuide, width < 370 && styles.logsGuideCompact]}><Image source={require('../assets/pathway-guide-writing.png')} resizeMode="contain" accessible={false} style={{ width: '100%', height: '100%' }} /></ScreenEntrance>
+        <GuideBubble style={styles.guideBubble} parts={attLoading ? ['Checking your logs…'] : logsSummary({ todayLog, attLogs, metrics })} />
       </View>
 
       {/* Hours retain their existing attendance-backed values. */}
@@ -1304,14 +1306,23 @@ function ProgressPanel({ student, metrics, attendance, logbook, openAttendance, 
   const clearanceComplete = student?.clearanceStatus === 'cleared';
   const requirementsApproved = student?.requirementsStatus === 'approved';
   const progressPercent = Math.round(Math.max(0, Math.min(Number(metrics.progress) || 0, 1)) * 100);
+  const [risk, setRisk] = useState(null);
+  useEffect(() => {
+    let on = true;
+    requestBackend('/student/attendance-risk', { method: 'GET', timeoutMs: 12000 })
+      .then(result => { if (on) setRisk(result || {}); })
+      .catch(() => { if (on) setRisk({}); });
+    return () => { on = false; };
+  }, []);
+  const progressBubble = progressSummary({ metrics, risk });
 
   return (
     <ScrollView style={styles.logsPage} contentContainerStyle={[styles.scroll, styles.progressScroll]} showsVerticalScrollIndicator={false}>
       <StudentSurface tone="page" />
       <View style={styles.progressScreenHeader}>
         <StudentSurface waves />
-        <View style={styles.progressScreenCopy}><Text variant="heading" style={styles.logsTitle}>Progress</Text><Text style={styles.pageSub}>Check your hours, attendance, and requirements.</Text></View>
         <ScreenEntrance delay={100} style={styles.progressGuide}><Image source={require('../assets/pathway-guide-progress.png')} resizeMode="contain" accessible={false} style={{ width: '100%', height: '100%' }} /></ScreenEntrance>
+        <GuideBubble style={styles.guideBubble} tone={progressBubble.tone} parts={progressBubble.parts} />
       </View>
 
       <MotionTouchableOpacity onPress={openProgress} accessibilityRole="button" accessibilityLabel={`OJT hours: ${metrics.rendered.toFixed(1)} rendered, ${metrics.required} required, ${metrics.remaining.toFixed(1)} remaining. View detailed OJT progress.`}>
@@ -1988,8 +1999,9 @@ const styles = StyleSheet.create({
   logsPageHeader: { flexDirection: 'row', alignItems: 'center', minHeight: 126, overflow: 'hidden', marginBottom: -30 },
   logsHeadingCopy: { flex: 1, minWidth: 0, gap: 5, paddingVertical: 4 },
   logsTitle: { fontSize: 35, lineHeight: 44, fontWeight: '700', color: '#0A1631' },
-  logsGuide: { width: 140, height: 131, alignSelf: 'flex-end' },
-  logsGuideCompact: { width: 105, height: 125 },
+  logsGuide: { width: 120, height: 128, alignSelf: 'flex-end' },
+  guideBubble: { marginLeft: 4, marginBottom: 36, alignSelf: 'center' },
+  logsGuideCompact: { width: 92, height: 112 },
   logsAccumulationCard: { backgroundColor: COLORS.surface, borderRadius: 22, padding: 14, borderWidth: 1, borderColor: '#E7EEF8', gap: 4, overflow: 'hidden', shadowColor: '#56729E', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.07, shadowRadius: 12, elevation: 2 },
   logsAccumulationHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   logsAccumulationLabelGroup: { flexDirection: 'row', alignItems: 'center', gap: 9, flexShrink: 1 },
@@ -2121,7 +2133,7 @@ const styles = StyleSheet.create({
   progressScroll: { maxWidth: 656, paddingTop: 4, paddingBottom: 130 },
   progressScreenHeader: { minHeight: 128, flexDirection: 'row', alignItems: 'center', overflow: 'hidden', marginBottom: -34 },
   progressScreenCopy: { flex: 1, minWidth: 0, gap: 5 },
-  progressGuide: { width: 128, height: 134, alignSelf: 'flex-end' },
+  progressGuide: { width: 116, height: 128, alignSelf: 'flex-end' },
   progressHeroCard: { backgroundColor: COLORS.surface, borderColor: '#E3ECFA', borderRadius: 22, overflow: 'hidden', ...SHADOWS.card },
   progressHeroIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: '#EAF4FF', alignItems: 'center', justifyContent: 'center' },
   progressHeroHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },

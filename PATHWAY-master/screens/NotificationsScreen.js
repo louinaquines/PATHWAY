@@ -176,6 +176,17 @@ export default function NotificationsScreen({ navigation, route }) {
     const nextTab = route?.params?.initialTab;
     if (nextTab === 'messages' || nextTab === 'notifications') setTab(nextTab);
   }, [route?.params?.initialTab]);
+  // Opened from a workplace report: go straight into the coordinator conversation.
+  const autoOpened = useRef(false);
+  useEffect(() => {
+    if (!route?.params?.openCoordinatorChat || autoOpened.current || loading || conversation) return;
+    const existing = conversations.find(item => coordinator && item.participantId === coordinator.id) || conversations[0];
+    if (existing) { autoOpened.current = true; openConversation(existing); return; }
+    if (coordinator) {
+      autoOpened.current = true; activeChat.current = 'new';
+      setConversation({ id: 'new', conversationId: [uid, coordinator.id].sort().join('__'), participantId: coordinator.id, name: coordinator.name, messages: [], cursor: null, hasMore: false });
+    }
+  }, [route?.params?.openCoordinatorChat, loading, conversations, coordinator, conversation]);
   useEffect(() => {
     const onBack = () => {
       if (!conversation) return false;

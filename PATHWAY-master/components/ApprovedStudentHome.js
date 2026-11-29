@@ -6,6 +6,7 @@ import { AppText as Text } from './AppText';
 import ScrollView from './RefreshableScrollView';
 import { MotionTouchableOpacity, ScreenEntrance } from './Motion';
 import { BuildingIcon, CalendarIcon, CheckCircleIcon, CheckIcon, ChevronRightIcon, ClockIcon, LogbookIcon, ProgressIcon } from './Icons';
+import { VerifiedRing, PendingClock } from './HomeStatIcons';
 import usePlacementEligibility from '../services/usePlacementEligibility';
 import { COLORS } from '../theme';
 
@@ -59,20 +60,18 @@ export default function ApprovedStudentHome({ student, metrics, recent, width, g
           <MotionTouchableOpacity onPress={() => go('LogToday')} accessibilityRole="button" accessibilityLabel={`${metrics.verifiedShifts} of ${metrics.totalShifts} shifts verified${metrics.attendancePercent === null ? '' : `, ${metrics.attendancePercent}%`}. View attendance.`} style={[styles.card, styles.stat, styles.verified]}>
             <HomeSurface tone="mint" />
             <View style={styles.statLayout}>
-              <View style={[styles.statIcon, styles.verifiedIcon]}><CheckCircleIcon size={21} color="#079D6D" /></View>
+              <VerifiedRing percent={metrics.attendancePercent} />
               <View style={styles.statCopy}><Text style={styles.statLabel}>VERIFIED SHIFTS</Text><Text style={styles.statValue}>{metrics.attendancePercent === null ? '—' : `${metrics.attendancePercent}%`}</Text><Text style={styles.statHint}>{metrics.verifiedShifts} of {metrics.totalShifts} verified</Text></View>
             </View>
             <View pointerEvents="none" style={[styles.statArrow, styles.verifiedArrow]}><ChevronRightIcon size={15} color="#079D6D" /></View>
-            <View pointerEvents="none" accessible={false} style={styles.statDecoration}><ProgressIcon size={35} color="#609E93" /></View>
           </MotionTouchableOpacity>
           <MotionTouchableOpacity onPress={() => go('Logbook')} accessibilityRole="button" accessibilityLabel={`${metrics.pendingLogs} pending logbook entries awaiting coordinator review. View logbook.`} style={[styles.card, styles.stat, styles.pending]}>
             <HomeSurface tone="peach" />
             <View style={styles.statLayout}>
-              <View style={[styles.statIcon, styles.pendingIcon]}><ClockIcon size={21} color="#EF850A" /></View>
+              <PendingClock waiting={metrics.pendingLogs} />
               <View style={styles.statCopy}><Text style={styles.statLabel}>PENDING LOGS</Text><Text style={styles.statValue}>{metrics.pendingLogs}</Text><Text style={styles.statHint}>awaiting coordinator</Text></View>
             </View>
             <View pointerEvents="none" style={[styles.statArrow, styles.pendingArrow]}><ChevronRightIcon size={15} color="#D87808" /></View>
-            <View pointerEvents="none" accessible={false} style={styles.statDecoration}><LogbookIcon size={35} color="#D2A274" /></View>
           </MotionTouchableOpacity>
         </ScreenEntrance>
 
@@ -166,16 +165,16 @@ const styles = StyleSheet.create({
   stat: { flex: 1, minWidth: 0, padding: 12, overflow: 'hidden', borderRadius: 18 },
   verified: { backgroundColor: '#F0FBF6', borderColor: '#E2F4EA' },
   pending: { backgroundColor: '#FFF7EE', borderColor: '#FAEDDE' },
-  statLayout: { flexDirection: 'row', alignItems: 'flex-start', gap: 7 },
+  statLayout: { flexDirection: 'column', alignItems: 'flex-start', gap: 8 },
   statIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   verifiedIcon: { backgroundColor: '#D5F6E6' },
   pendingIcon: { backgroundColor: '#FFE6CE' },
   statCopy: { flex: 1, minWidth: 0, gap: 1 },
-  statArrow: { position: 'absolute', right: 8, top: 10, width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  statArrow: { position: 'absolute', right: 10, top: 12, width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   verifiedArrow: { backgroundColor: '#E2F9ED' },
   pendingArrow: { backgroundColor: '#FFEBD8' },
   statDecoration: { position: 'absolute', right: 6, bottom: 4, opacity: 0.14 },
-  statLabel: { fontSize: 8, lineHeight: 12, fontWeight: '500', color: COLORS.textSecondary, letterSpacing: 0.2, paddingRight: 10 },
+  statLabel: { fontSize: 10, lineHeight: 13, fontWeight: '600', color: COLORS.textSecondary, letterSpacing: 0.4, paddingRight: 10 },
   statValue: { fontVariant: ['tabular-nums'], fontSize: 25, lineHeight: 31, fontWeight: '700', color: '#0A1631' },
   statHint: { fontSize: 10, lineHeight: 14, color: COLORS.textSecondary },
   sectionTitle: { flexDirection: 'row', alignItems: 'center', flexShrink: 1, gap: 7 },

@@ -1308,6 +1308,26 @@ function ProgressPanel({ student, metrics, attendance, logbook, openAttendance, 
   const clearanceComplete = student?.clearanceStatus === 'cleared';
   const requirementsApproved = student?.requirementsStatus === 'approved';
   const progressPercent = Math.round(Math.max(0, Math.min(Number(metrics.progress) || 0, 1)) * 100);
+  // "Next step": the single most useful action right now (the bubble above covers risk and pace).
+  const nextStep = (() => {
+    const now = new Date();
+    const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const today = attendance.find(item => item.date === todayKey);
+    const pastOpen = attendance.filter(item => item.date !== todayKey && item.timeIn && !item.timeOut).length;
+    const returned = logbook.filter(item => item.status === 'rejected').length;
+    const drafts = logbook.filter(item => item.status === 'draft').length;
+    const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+    if (today?.timeIn && !today?.timeOut) return { parts: [{ bold: 'Time out' }, ' before you leave work today.'], go: openAttendance };
+    if (pastOpen) return { parts: ['Ask your coordinator about ', { bold: plural(pastOpen, 'missing time-out') }, '.'], go: openAttendance };
+    if (returned) return { parts: ['Revise ', { bold: plural(returned, 'returned journal') }, ' and send again.'], go: openLogbook };
+    if (drafts) return { parts: ['Finish and submit ', { bold: plural(drafts, 'draft journal') }, '.'], go: openLogbook };
+    if (!requirementsApproved && requirementTotal) return { parts: ['Complete your requirements: ', { bold: `${approvedRequirements} of ${requirementTotal}` }, ' approved.'], go: openRequirements };
+    if (metrics.remaining <= 0 && !clearanceComplete) return { parts: ['Hours done. Wait for your ', { bold: 'clearance' }, ' from your coordinator.'], go: openProgress };
+    if (clearanceComplete) return { parts: ["You're ", { bold: 'cleared' }, '. Nothing left to do.'], go: openProgress };
+    if (!today && now.getDay() >= 1 && now.getDay() <= 5) return { parts: [{ bold: 'Time in' }, ' when you arrive at work today.'], go: openAttendance };
+    if (pendingLogs) return { parts: [{ bold: plural(pendingLogs, 'journal') }, ` ${pendingLogs === 1 ? 'is' : 'are'} waiting for review. Nothing to do yet.`], go: openLogbook };
+    return { parts: ["You're all caught up. Keep logging each shift."], go: openAttendance };
+  })();
   const [risk, setRisk] = useState(null);
   useEffect(() => {
     let on = true;
@@ -1361,18 +1381,21 @@ function ProgressPanel({ student, metrics, attendance, logbook, openAttendance, 
       </Card>
       </MotionTouchableOpacity>
 
-      <ScreenEntrance style={styles.progressInsight}>
+      <ScreenEntrance>
+      <MotionTouchableOpacity onPress={nextStep.go} accessibilityRole="button" accessibilityLabel={`Next step: ${nextStep.parts.map(p => typeof p === 'string' ? p : p.bold).join('')}`} style={styles.progressInsight}>
         <StudentSurface waves />
         <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.progressSnapshotArtwork}><ProgressCardArtwork kind="snapshot" /></View>
         <View style={styles.progressInsightIcon}>
           <ProgressIcon size={16} color={COLORS.primary} />
         </View>
         <View style={[styles.progressInsightCopy, styles.progressSnapshotCopy]}>
-          <Text style={styles.progressInsightEyebrow}>CURRENT SNAPSHOT</Text>
+          <Text style={styles.progressInsightEyebrow}>NEXT STEP</Text>
           <Text style={styles.progressInsightText}>
-            {metrics.remaining > 0 ? `${metrics.remaining.toFixed(1)} hours remaining.` : 'Required hours completed.'} {attendance.length ? `${verifiedDays} attendance day${verifiedDays === 1 ? '' : 's'} verified.` : 'Record attendance to track your hours.'}
+            {nextStep.parts.map((p, i) => typeof p === 'string' ? <Text key={i} style={styles.progressInsightText}>{p}</Text> : <Text key={i} style={[styles.progressInsightText, { fontWeight: '700', color: COLORS.primaryDark }]}>{p.bold}</Text>)}
           </Text>
         </View>
+        <ChevronRightIcon size={18} color={COLORS.primary} />
+      </MotionTouchableOpacity>
       </ScreenEntrance>
 
       <View style={styles.progressSectionHeader}><Text style={styles.homeSectionTitle}>Your records</Text><Text style={styles.progressSectionCaption}>Updated from your submissions</Text></View>

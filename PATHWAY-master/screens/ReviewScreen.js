@@ -515,7 +515,7 @@ export default function ReviewScreen({ navigation, route }) {
 function Card({ title, icon, action, children }) {
   return (
     <View style={styles.card}>
-      <StudentSurface tone={title === 'Document checklist' ? 'mint' : 'blue'} waves />
+      <StudentSurface tone={title === 'Document checklist' ? 'mint' : 'blue'} />
       <View style={styles.cardHeader}>
         <View style={styles.cardIcon}>{icon}</View>
         <Text style={styles.cardTitle} numberOfLines={2}>{title}</Text>

@@ -1,4 +1,5 @@
 // screens/ApprovalScreen.js
+import GhostIcon from '../components/GhostIcon';
 import React, { useEffect, useState } from 'react';
 import {
   BackHandler,
@@ -143,7 +144,7 @@ export default function ApprovalScreen({ navigation, route }) {
         {readOnlyStep && <Text style={{ color: '#526174', fontSize: 14, marginBottom: 16 }}>Completed step — view only. Return to your current step to continue.</Text>}
 
         <View style={[styles.statusCard, status === 'approved' && styles.statusCardApproved]}>
-          <StudentSurface tone={status === 'approved' ? 'mint' : 'blue'} waves />
+          <StudentSurface tone={status === 'approved' ? 'mint' : 'blue'} /><GhostIcon Icon={CheckCircleIcon} size={110} />
           {status === 'approved' && (
             <Image source={require('../assets/pathway-guide-progress.png')} style={styles.successCharacter} resizeMode="contain" />
           )}

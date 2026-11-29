@@ -142,7 +142,7 @@ export default function ProgressScreen({ navigation, route }) {
         </View>
         {/* Hours Progress Hero Card */}
         <View style={styles.hoursCard}>
-          <StudentSurface waves />
+          <StudentSurface />
           <View style={styles.hoursCaption}><Text style={styles.hoursTitle}>Total hours</Text></View>
 
           <View style={styles.hoursRow}>

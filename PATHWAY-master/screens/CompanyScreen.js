@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import GhostIcon from '../components/GhostIcon';
 import {
   BackHandler,
   Image,
@@ -332,7 +333,7 @@ export default function CompanyScreen({ navigation, route }) {
         {readOnlyStep && <Text style={{ color: '#526174', fontSize: 14, marginBottom: 16 }}>Completed step — view only. Return to your current step to continue.</Text>}
 
         {(!dedicatedChange || !placementApproved || loadFailed || cleared) && <View style={styles.statusCard}>
-          <StudentSurface waves />
+          <StudentSurface /><GhostIcon Icon={BuildingIcon} size={110} />
           {loadFailed && <TouchableOpacity accessibilityRole="button" onPress={loadCompanyData}><Text style={styles.secondaryButtonText}>Retry loading placement</Text></TouchableOpacity>}
           {cleared && <TouchableOpacity accessibilityRole="button" onPress={() => navigation.replace('StudentDashboard')}><Text style={styles.secondaryButtonText}>OJT cleared — records are read-only. Back to dashboard</Text></TouchableOpacity>}
           <View style={styles.statusHeadingRow}>
@@ -476,7 +477,7 @@ export default function CompanyScreen({ navigation, route }) {
 
         {proposalStatus === 'approved' && (
           <View style={[styles.approvedCard, dedicatedChange && styles.changeSummary]}>
-            {!dedicatedChange && <StudentSurface tone="mint" waves />}
+            {!dedicatedChange && <StudentSurface tone="mint" />}
             <View style={styles.approvedHeadingRow}>
               <View style={styles.approvedIcon}><CheckCircleIcon size={22} color={COLORS.successDark} /></View>
               <View style={styles.flex}>

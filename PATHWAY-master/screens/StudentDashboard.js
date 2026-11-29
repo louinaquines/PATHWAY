@@ -38,6 +38,7 @@ import ScrollView, { StudentRefreshContext } from '../components/RefreshableScro
 import ApprovalWelcome from '../components/ApprovalWelcome';
 import HomePanel from '../components/ApprovedStudentHome';
 import GuideBubble from '../components/GuideBubble';
+import GhostIcon from '../components/GhostIcon';
 import JourneyMap from '../components/JourneyMap';
 import HoursTrack from '../components/HoursTrack';
 import ApplicationPass from '../components/ApplicationPass';
@@ -63,6 +64,7 @@ import {
   CheckCircleIcon,
   ChevronIcon,
   ChevronRightIcon,
+  ArrowRightIcon,
   ClockIcon,
   FileIcon,
   HomeIcon,
@@ -1063,7 +1065,7 @@ function LogsPanel({ logbook, openAttendance, openProgress, logbookRecords = [],
 
       {/* Hours retain their existing attendance-backed values. */}
       <ScreenEntrance style={styles.logsAccumulationCard}>
-        <StudentSurface waves />
+        <StudentSurface />
         <Text style={styles.logsAccumulationLabel}>Total hours</Text>
 
         <View style={styles.logsHoursRow}>
@@ -1343,7 +1345,7 @@ function ProgressPanel({ student, metrics, attendance, logbook, openAttendance, 
 
       <MotionTouchableOpacity onPress={openProgress} accessibilityRole="button" accessibilityLabel={`OJT hours: ${metrics.rendered.toFixed(1)} rendered, ${metrics.required} required, ${metrics.remaining.toFixed(1)} remaining. View detailed OJT progress.`}>
       <Card style={styles.progressHeroCard}>
-        <StudentSurface waves />
+        <StudentSurface />
         <View style={styles.progressHeroHeader}>
           <Text style={styles.progressHeroLabel}>Total hours</Text>
           <Text style={styles.progressHeroPercent}>{progressPercent}% complete</Text>
@@ -1360,7 +1362,7 @@ function ProgressPanel({ student, metrics, attendance, logbook, openAttendance, 
 
       <ScreenEntrance>
       <MotionTouchableOpacity onPress={nextStep.go} accessibilityRole="button" accessibilityLabel={`Next step: ${nextStep.parts.map(p => typeof p === 'string' ? p : p.bold).join('')}`} style={styles.progressInsight}>
-        <StudentSurface waves />
+        <StudentSurface /><GhostIcon Icon={ArrowRightIcon} size={96} />
         <View style={styles.progressInsightIcon}>
           <ProgressIcon size={16} color={COLORS.primary} />
         </View>
@@ -1443,7 +1445,7 @@ function ProfilePanel({ student, onLogout, onSettings, onPhotoPress, onViewPlace
 
       <Card entrance delay={70} style={styles.profileDetailsCard}>
         <View style={styles.profileSectionBanner}>
-          <StudentSurface waves />
+          <StudentSurface />
           <View pointerEvents="none" style={styles.profileWatermark}><ProfileIcon filled size={76} color="#C8E3FF" /></View>
           <View style={styles.profileBannerHeading}><View style={styles.profileBannerIcon}><ProfileIcon size={23} color={COLORS.primary} /></View><Text style={styles.profileBannerTitle}>Student details</Text></View>
         </View>
@@ -1458,7 +1460,7 @@ function ProfilePanel({ student, onLogout, onSettings, onPhotoPress, onViewPlace
 
       <Card entrance delay={130} style={styles.profilePlacementCard}>
         <View style={styles.profileSectionBanner}>
-          <StudentSurface waves />
+          <StudentSurface />
           <View pointerEvents="none" style={styles.profileWatermark}><BuildingIcon filled size={76} color="#C8E3FF" /></View>
           <View style={styles.profileBannerHeading}><View style={styles.profileBannerIcon}><BuildingIcon size={23} color={COLORS.primary} /></View><Text style={styles.profileBannerTitle}>Official placement</Text></View>
         </View>
@@ -1487,7 +1489,7 @@ function ProfilePanel({ student, onLogout, onSettings, onPhotoPress, onViewPlace
       </Card>
 
       <MotionTouchableOpacity style={[styles.settingsCard, styles.profileSettingsSurface]} onPress={onSettings} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel="Open settings">
-        <StudentSurface waves />
+        <StudentSurface />
         <View style={styles.settingIcon}><SettingsIcon size={18} color={COLORS.secondary} /></View>
         <View style={styles.settingCopy}><Text style={styles.settingTitle}>Settings</Text><Text style={styles.settingValue}>Account, notifications, and support</Text></View>
         <ChevronRightIcon size={18} color={COLORS.textMuted} />
@@ -1530,7 +1532,7 @@ function SettingsPanel({ student, notificationsEnabled, notificationPreferenceLo
       </View>
 
       <Card style={styles.settingsAccountCard}>
-        <StudentSurface waves />
+        <StudentSurface />
         <View style={styles.settingsIdentityHeader}>
           <View style={styles.settingsAvatar} accessibilityLabel={`${fullName} ${student?.profilePhotoUrl ? 'profile photo' : 'initials'}`}>
             {student?.profilePhotoUrl

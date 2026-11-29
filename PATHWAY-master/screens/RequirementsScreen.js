@@ -556,7 +556,7 @@ export default function RequirementsScreen({ navigation, route }) {
 
         {activeStep === 1 && <>
           <View style={[styles.checklistCard, isDocumentHub && styles.documentHubChecklist, { overflow: 'hidden' }]}>
-            <StudentSurface waves />
+            <StudentSurface />
             <View style={styles.checklistTopRow}>
               <View style={styles.checklistIcon}>
                 <FileIcon size={18} color={COLORS.primary} />
@@ -626,7 +626,7 @@ export default function RequirementsScreen({ navigation, route }) {
                 accessibilityLabel={`${docItem.label}. ${isApproved ? 'Approved' : isRejected ? 'Action needed' : isSubmitted ? 'In review' : 'Required'}. ${isExpanded ? 'Tap to collapse.' : 'Tap to expand.'}`}
               >
                 {/* Card Title & Status Badge Header */}
-                {!isDocumentHub && <StudentSurface tone={isApproved ? 'mint' : 'blue'} waves />}
+                {!isDocumentHub && <StudentSurface tone={isApproved ? 'mint' : 'blue'} />}
                 <View style={[styles.docHeaderRow, isExpanded && styles.docHeaderExpanded]}>
                   <View style={[
                     styles.docStatusIcon,

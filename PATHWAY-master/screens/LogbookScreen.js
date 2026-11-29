@@ -1,4 +1,5 @@
 // screens/LogbookScreen.js
+import GhostIcon from '../components/GhostIcon';
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import {
   View,
@@ -115,7 +116,7 @@ function ReviewStatusCard({ summary }) {
 
   return (
     <View style={styles.reviewCard}>
-      <StudentSurface waves />
+      <StudentSurface />
       <View pointerEvents="none" accessible={false} style={styles.reviewWatermark}><FileIcon filled size={67} color="#DCEEFF" /></View>
       <View style={styles.reviewIconWrap}>
         <Icon size={17} color={iconColor} />
@@ -585,7 +586,7 @@ export default function LogbookScreen({ navigation }) {
 
         {/* ── Attendance handoff ── */}
         <View style={styles.dtrCard}>
-          <StudentSurface waves />
+          <StudentSurface /><GhostIcon Icon={FileIcon} size={110} />
           <View pointerEvents="none" accessible={false} style={styles.attendanceWatermark}><CalendarIcon size={61} color="#CBE4FF" /></View>
           <View style={styles.dtrHeaderRow}>
             <View style={styles.dtrIconWrap}>
@@ -641,7 +642,7 @@ export default function LogbookScreen({ navigation }) {
 
             {/* Modal header */}
             <View style={styles.modalHeader}>
-              <StudentSurface waves />
+              <StudentSurface />
               <View pointerEvents="none" accessible={false} style={styles.journalModalArtwork}><JournalHeaderArtwork /></View>
               <View style={styles.modalHeaderCopy}>
                 <Text style={styles.modalTitle}>{editingEntry ? `${editingEntry.status === 'draft' ? 'Continue' : 'Revise'} ${daily ? 'Daily' : 'Weekly'} Entry` : `New ${daily ? 'Daily' : 'Weekly'} Entry`}</Text>

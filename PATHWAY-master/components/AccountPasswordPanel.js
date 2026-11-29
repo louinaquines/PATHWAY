@@ -1,4 +1,5 @@
 // components/AccountPasswordPanel.js
+import GhostIcon from './GhostIcon';
 // Change password from Settings for students who already set their own password.
 // Stays inside Settings; asks for the current password (not a temporary one).
 import React, { useState } from 'react';
@@ -57,7 +58,7 @@ export default function AccountPasswordPanel({ onBack, onSignedOut }) {
       <Text style={styles.title}>Change password</Text>
       <Text style={styles.sub}>Enter your current password, then choose a new one. You'll sign in again after saving.</Text>
       <View style={styles.card}>
-        <StudentSurface tone="blue" waves />
+        <StudentSurface tone="blue" /><GhostIcon Icon={LockIcon} size={110} />
         {field('current', 'Current password', current, setCurrent)}
         {field('next', 'New password', next, setNext)}
         <View style={styles.rules}>

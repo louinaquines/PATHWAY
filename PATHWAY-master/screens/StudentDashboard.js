@@ -1321,7 +1321,7 @@ function ProgressPanel({ student, metrics, attendance, logbook, openAttendance, 
       <StudentSurface tone="page" />
       <View style={styles.progressScreenHeader}>
         <StudentSurface waves />
-        <ScreenEntrance delay={100} style={styles.progressGuide}><Image source={require('../assets/pathway-guide-progress.png')} resizeMode="contain" accessible={false} style={{ width: '100%', height: '100%' }} /></ScreenEntrance>
+        <ScreenEntrance delay={100} style={styles.progressGuide}><Image source={progressBubble.tone === 'danger' ? require('../assets/pathway-guide-worried.png') : require('../assets/pathway-guide-progress.png')} resizeMode="contain" accessible={false} style={{ width: '100%', height: '100%' }} /></ScreenEntrance>
         <GuideBubble style={styles.guideBubble} tone={progressBubble.tone} parts={progressBubble.parts} />
       </View>
 

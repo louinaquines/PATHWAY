@@ -58,7 +58,7 @@ export function ClearanceRings({ docs, hours, cleared }) {
     <View style={styles.rings}>
       <Ring label="Documents" value={docs.value} done={docs.done} sub={docs.sub} />
       <Ring label="Hours" value={hours.value} done={hours.done} sub={hours.sub} delay={150} />
-      <Ring label="Sign-off" value={cleared ? 1 : 0} done={cleared} sub={cleared ? 'Cleared' : docs.done && hours.done ? 'With coordinator' : 'Locked'} delay={300}
+      <Ring label="Clearance" value={cleared ? 1 : 0} done={cleared} sub={cleared ? 'Cleared' : docs.done && hours.done ? 'With coordinator' : 'Locked'} delay={300}
         icon={<Svg width={22} height={22} viewBox="0 0 24 24"><Path d="M12 3l7 3v5c0 4.4-3 8.4-7 9.5C8 19.4 5 15.4 5 11V6z" stroke="#94A3B8" strokeWidth={1.8} fill="none" strokeLinejoin="round" /></Svg>} />
     </View>
     {cleared && <View style={styles.clearedStamp}><Text style={styles.clearedText}>READY · CLEARED</Text></View>}

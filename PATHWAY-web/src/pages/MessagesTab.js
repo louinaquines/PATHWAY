@@ -187,6 +187,7 @@ export default function MessagesTab({ selectedSection, sections = [], onSectionC
     adminRequest(`/coordinator/workplace-support/${encodeURIComponent(selectedReport.id)}`).then(data => { if (on) setReportDetail(data); }).catch(() => {});
     return () => { on = false; };
   }, [selectedReport?.id, selectedReport?.version]);
+  const reportAnswered = !!selectedReport && !['Submitted', 'Under review'].includes((reportDetail || selectedReport).status);
   const [reportReply, setReportReply] = useState(null);
   useEffect(() => { setReportReply(null); }, [selectedReport?.id]);
   const postReportEvent = async (report, action, extra = {}) => {
@@ -214,7 +215,7 @@ export default function MessagesTab({ selectedSection, sections = [], onSectionC
     if (!report || !text || reportBusy) return;
     setReportBusy(true);
     try {
-      const sent = await send(`About your workplace report: ${text}`);
+      const sent = await send(text);
       if (!sent) return;
       // Record the contact on the report; the message itself is already delivered.
       await postReportEvent(report, 'contact', { contactOutcome: 'successful', note: text.slice(0, 8000) }).catch(() => {});
@@ -314,7 +315,7 @@ export default function MessagesTab({ selectedSection, sections = [], onSectionC
       {selected ? <>
         <header className="msg-chat-head"><span className="msg-av" aria-hidden="true">{initialsOf(selected.name)}</span><div><h2>{selected.name}</h2><p>{selectedSection?.name}</p></div>
           <button className="plt-x" type="button" aria-label="Close conversation" onClick={() => setSelected(null)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button></header>
-        {selectedReport && <aside className="msg-report" data-priority={selectedReport.priority} aria-label="Workplace report">
+        {selectedReport && !reportAnswered && <aside className="msg-report" data-priority={selectedReport.priority} aria-label="Workplace report">
           <div className="msg-report-head">
             <strong>{selectedReport.priority === 'high' ? 'Urgent workplace report' : 'Workplace report'}</strong>
             <span>{reportTime(selectedReport.createdAt)} · {(reportDetail || selectedReport).status}</span>
@@ -338,9 +339,9 @@ export default function MessagesTab({ selectedSection, sections = [], onSectionC
         <div className="msg-thread" role="log" aria-label="Conversation">
           {!selected.messages.length && <div className="msg-hello"><h3>Start the conversation</h3><p>Send a message to {selected.name} about their OJT progress.</p></div>}
           {threadPage.pageCount > 1 && <div className="msg-older"><Pager page={threadPage.page} pages={threadPage.pageCount} onGo={threadPage.onPageChange} label="Message history (newest page first)" /></div>}
-          {[...threadPage.items].reverse().map((message, i, arr) => { const mine = message.senderId === coordinatorId; const day = new Date(message.createdAt).toDateString(); const showDay = i === 0 || new Date(arr[i - 1].createdAt).toDateString() !== day;
+          {[...threadPage.items].reverse().concat(reportAnswered && threadPage.page === 1 ? [{ id: `report-${selectedReport.id}`, isReport: true, createdAt: selectedReport.createdAt }] : []).sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt)).map((message, i, arr) => { const mine = message.senderId === coordinatorId; const day = new Date(message.createdAt).toDateString(); const showDay = i === 0 || new Date(arr[i - 1].createdAt).toDateString() !== day;
             return <div key={message.id}>{showDay && <p className="msg-day">{day === new Date().toDateString() ? 'Today' : new Date(message.createdAt).toLocaleDateString('en-PH', { weekday: 'short', month: 'short', day: 'numeric' })}</p>}
-              <div className={`msg-b-row${mine ? ' is-out' : ''}`}><div className="msg-b">{message.body}</div><small>{new Date(message.createdAt).toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })}{mine && message.read ? ' · Seen' : ''}</small></div></div>; })}
+              {message.isReport ? <div className="msg-b-row"><div className="msg-b msg-b-report" data-priority={selectedReport.priority}><strong>{selectedReport.priority === 'high' ? 'Urgent workplace report' : 'Workplace report'}</strong>{reportDetail?.description || 'Loading report…'}{reportDetail?.incidentDate && <em>When it happened: {new Date(reportDetail.incidentDate).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' })}</em>}</div><small>{new Date(message.createdAt).toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })}</small></div> : <div className={`msg-b-row${mine ? ' is-out' : ''}`}><div className="msg-b">{message.body}</div><small>{new Date(message.createdAt).toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })}{mine && message.read ? ' · Seen' : ''}</small></div>}</div>; })}
         </div>
         <div className="msg-compose"><textarea aria-label="Message reply" value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.keyCode !== 229) { event.preventDefault(); if (!event.repeat) send(); } }} placeholder="Write a message" rows={1} />
           <button type="button" className="rq-btn rq-primary" onClick={send} disabled={!draft.trim() || sending}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4z" /><path d="M22 2 11 13" /></svg>{sending ? 'Sending...' : 'Send'}</button></div>

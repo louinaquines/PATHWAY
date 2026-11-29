@@ -110,3 +110,6 @@
 .msg-row-report[data-reviewed] { color: #64748b; font-weight: 600; }
 .msg-report-reply textarea { width: 100%; box-sizing: border-box; margin-top: 10px; padding: 9px 11px; border: 1px solid #fca5a5; border-radius: 10px; background: #fff; font: inherit; font-size: 14px; resize: vertical; }
 .msg-report-reply textarea:focus { outline: 2px solid #dc2626; outline-offset: 1px; }
+.msg-b.msg-b-report { background: #fef2f2; border: 1px solid #fecaca; border-left: 4px solid #dc2626; color: #1f2937; display: flex; flex-direction: column; gap: 4px; max-width: 70%; }
+.msg-b.msg-b-report strong { color: #b91c1c; font-size: 13px; }
+.msg-b.msg-b-report em { color: #991b1b; font-size: 12px; font-style: normal; }

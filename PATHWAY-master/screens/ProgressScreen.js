@@ -143,6 +143,7 @@ export default function ProgressScreen({ navigation, route }) {
         {/* Hours Progress Hero Card */}
         <View style={styles.hoursCard}>
           <StudentSurface waves />
+          <View style={styles.hoursCaption}><Text style={styles.hoursTitle}>Total hours</Text></View>
 
           <View style={styles.hoursRow}>
             <View style={styles.hoursStat}>
@@ -175,6 +176,7 @@ export default function ProgressScreen({ navigation, route }) {
 
           <View style={styles.progressMeta}>
             <Text style={styles.progressSub}>Training Target</Text>
+            <Text style={styles.progressPct}>{Math.round(progress * 100)}% Complete</Text>
           </View>
         </View>
 
@@ -493,9 +495,8 @@ const styles = StyleSheet.create({
   },
   hoursTitle: {
     color: COLORS.primaryDark,
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.8,
+    fontSize: 13,
+    fontWeight: '700',
     marginBottom: 0,
   },
   hoursRow: {

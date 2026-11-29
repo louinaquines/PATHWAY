@@ -1331,6 +1331,10 @@ function ProgressPanel({ student, metrics, attendance, logbook, openAttendance, 
       <MotionTouchableOpacity onPress={openProgress} accessibilityRole="button" accessibilityLabel={`OJT hours: ${metrics.rendered.toFixed(1)} rendered, ${metrics.required} required, ${metrics.remaining.toFixed(1)} remaining. View detailed OJT progress.`}>
       <Card style={styles.progressHeroCard}>
         <StudentSurface waves />
+        <View style={styles.progressHeroHeader}>
+          <Text style={styles.progressHeroLabel}>Total hours</Text>
+          <Text style={styles.progressHeroPercent}>{progressPercent}% complete</Text>
+        </View>
 
         <View style={styles.progressHeroStats}>
           <View style={styles.progressHeroStat}>
@@ -2141,7 +2145,7 @@ const styles = StyleSheet.create({
   progressHeroIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: '#EAF4FF', alignItems: 'center', justifyContent: 'center' },
   progressHeroHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   progressHeroLabelGroup: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  progressHeroLabel: { color: COLORS.primaryDark, fontSize: 10, fontWeight: '800', letterSpacing: 0.75 },
+  progressHeroLabel: { color: COLORS.primaryDark, fontSize: 13, fontWeight: '700' },
   progressHeroStats: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginVertical: 13, paddingVertical: 13, paddingHorizontal: 3, borderRadius: 15, backgroundColor: '#F4F7FD', borderWidth: 1, borderColor: '#E7EDFA' },
   progressHeroStat: { flex: 1, minWidth: 0, alignItems: 'center' },
   progressHeroNumber: { fontVariant: ['tabular-nums'], color: '#0A1631', fontSize: 24, fontWeight: '700', textAlign: 'center', letterSpacing: -0.3 },

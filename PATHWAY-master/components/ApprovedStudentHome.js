@@ -8,7 +8,7 @@ import ScrollView from './RefreshableScrollView';
 import { MotionTouchableOpacity, ScreenEntrance } from './Motion';
 import { BuildingIcon, CalendarIcon, CheckCircleIcon, CheckIcon, ChevronRightIcon, ClockIcon, LogbookIcon, ProgressIcon } from './Icons';
 import { VerifiedRing, PendingClock } from './HomeStatIcons';
-import { BadgeClip, BarStrip, InkStamp, PunchHoles, SerialNo, Tape, TornEdge } from './Stationery';
+import { Tape, TornEdge } from './Stationery';
 import usePlacementEligibility from '../services/usePlacementEligibility';
 import { COLORS } from '../theme';
 
@@ -52,15 +52,10 @@ export default function ApprovedStudentHome({ student, metrics, recent, width, g
           <Image source={waving} style={[styles.wavingGuide, compact && styles.wavingGuideCompact]} resizeMode="contain" accessible={false} />
         </ScreenEntrance>
 
-        <ScreenEntrance style={[styles.card, styles.hero, styles.timeCard]}>
-          <PunchHoles />
+        <ScreenEntrance style={[styles.card, styles.hero]}>
           <View style={styles.heroTop}>
             <Text style={styles.blueLabel}>Total hours</Text>
-            <SerialNo value={student?.idNumber} />
           </View>
-          {metrics.remaining <= 0
-            ? <InkStamp text="DONE" color="#0C8A5F" style={styles.timeStamp} />
-            : lastTimeIn ? <InkStamp text={`IN ${new Date(lastTimeIn).toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M$/i, '')}`} color="#0B5FD3" style={styles.timeStamp} /> : null}
           <View style={styles.hoursRow}>
             <Text style={styles.hours} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{metrics.rendered.toFixed(1)}<Text style={styles.hoursTotal}>  /  {metrics.required} hrs</Text></Text>
             <View style={styles.percentPill}><Text style={styles.percentPillText}>{percent}%</Text></View>
@@ -100,11 +95,9 @@ export default function ApprovedStudentHome({ student, metrics, recent, width, g
         <View style={[styles.column, wideLayout && styles.columnWide]}>
         <View style={styles.sectionTitle}><Text style={styles.sectionHeading}>My company</Text><BuildingIcon size={19} color={COLORS.primary} /></View>
         <MotionTouchableOpacity disabled={!placement.assigned} onPress={() => go('PlacementDetails')} accessibilityRole="button" accessibilityLabel={`My company: ${placement.companyName || 'not assigned yet'}. View company placement.`} style={[styles.card, styles.placement]}>
-          <BadgeClip />
           <View style={styles.placementCopy}>
             <Text style={styles.company}>{placement.companyName || 'Company not assigned yet'}</Text>
             <Text style={styles.detail}>{placement.assigned ? (student?.supervisorName ? `Supervisor · ${student.supervisorName}` : 'Approved placement.') : 'No approved placement.'}</Text>
-            {placement.assigned && <BarStrip seed={student?.idNumber} />}
           </View>
           {placement.assigned
             ? <View accessible accessibilityLabel="Confirmed" style={styles.confirmedCheck}><CheckIcon size={16} color="#FFFFFF" /></View>
@@ -211,17 +204,17 @@ const styles = StyleSheet.create({
   sectionTitle: { flexDirection: 'row', alignItems: 'center', flexShrink: 1, gap: 7 },
   sectionHeading: { fontSize: 17, lineHeight: 24, fontWeight: '700', color: '#0A1631', flexShrink: 1 },
   confirmedCheck: { width: 28, height: 28, borderRadius: 14, backgroundColor: COLORS.success, alignItems: 'center', justifyContent: 'center' },
-  placement: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', padding: 15, paddingTop: 20, gap: 10, marginTop: 6, overflow: 'visible' },
+  placement: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', padding: 15, gap: 10, marginTop: -8 },
   placementCopy: { flex: 1, minWidth: 130, gap: 5 },
   company: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: COLORS.textPrimary },
   detail: { fontSize: 12, lineHeight: 18, color: COLORS.textMuted },
   status: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 12 },
   statusText: { fontSize: 11, fontWeight: '600' },
-  support: { backgroundColor: '#FFF8D6', borderColor: '#F1E3A8', borderRadius: 6, borderBottomRightRadius: 22, transform: [{ rotate: '-0.8deg' }], flexDirection: 'row', alignItems: 'center', gap: 10, overflow: 'visible', paddingRight: 14, paddingTop: 10, marginTop: 6 },
+  support: { backgroundColor: COLORS.surface, borderColor: '#E9EEF7', borderRadius: 6, borderBottomRightRadius: 22, transform: [{ rotate: '-0.8deg' }], flexDirection: 'row', alignItems: 'center', gap: 10, overflow: 'visible', paddingRight: 14, paddingTop: 10, marginTop: 6 },
   supportCopy: { flex: 1, minWidth: 0, gap: 7, paddingVertical: 16 },
   supportArrow: { width: 44, height: 44, flexShrink: 0, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F9FBFF', shadowColor: '#6A88B7', shadowOffset: { width: 0, height: 3 }, shadowRadius: 7, shadowOpacity: 0.14, elevation: 2 },
-  supportTitle: { fontSize: 15, lineHeight: 21, fontWeight: '700', color: '#5C4A08' },
-  supportDetail: { fontSize: 12, lineHeight: 18, color: '#7A6514' },
+  supportTitle: { fontSize: 15, lineHeight: 21, fontWeight: '700', color: COLORS.primary },
+  supportDetail: { fontSize: 12, lineHeight: 18, color: COLORS.textSecondary },
   activityHeading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 5, marginBottom: -10 },
   activityList: { gap: 9 },
   activity: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 18 },

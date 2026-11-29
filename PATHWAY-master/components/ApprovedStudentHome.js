@@ -8,13 +8,14 @@ import ScrollView from './RefreshableScrollView';
 import { MotionTouchableOpacity, ScreenEntrance } from './Motion';
 import { BuildingIcon, CalendarIcon, CheckCircleIcon, CheckIcon, ChevronRightIcon, ClockIcon, LogbookIcon, ProgressIcon } from './Icons';
 import { VerifiedRing, PendingClock } from './HomeStatIcons';
+import { BadgeClip, BarStrip, InkStamp, PunchHoles, SerialNo, Tape, TornEdge } from './Stationery';
 import usePlacementEligibility from '../services/usePlacementEligibility';
 import { COLORS } from '../theme';
 
 const guide = require('../assets/pathway-guide-poses.png');
 const waving = require('../assets/pathway-guide-waving.png');
 
-export default function ApprovedStudentHome({ student, metrics, recent, width, go }) {
+export default function ApprovedStudentHome({ student, metrics, recent, width, go, lastTimeIn }) {
   const placement = usePlacementEligibility();
   // Attendance rate from the same rule-based check the coordinator sees (respects excused dates).
   const [rate, setRate] = useState(undefined);
@@ -51,11 +52,15 @@ export default function ApprovedStudentHome({ student, metrics, recent, width, g
           <Image source={waving} style={[styles.wavingGuide, compact && styles.wavingGuideCompact]} resizeMode="contain" accessible={false} />
         </ScreenEntrance>
 
-        <ScreenEntrance style={[styles.card, styles.hero]}>
-          <HomeSurface waves />
+        <ScreenEntrance style={[styles.card, styles.hero, styles.timeCard]}>
+          <PunchHoles />
           <View style={styles.heroTop}>
             <Text style={styles.blueLabel}>Total hours</Text>
+            <SerialNo value={student?.idNumber} />
           </View>
+          {metrics.remaining <= 0
+            ? <InkStamp text="DONE" color="#0C8A5F" style={styles.timeStamp} />
+            : lastTimeIn ? <InkStamp text={`IN ${new Date(lastTimeIn).toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M$/i, '')}`} color="#0B5FD3" style={styles.timeStamp} /> : null}
           <View style={styles.hoursRow}>
             <Text style={styles.hours} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{metrics.rendered.toFixed(1)}<Text style={styles.hoursTotal}>  /  {metrics.required} hrs</Text></Text>
             <View style={styles.percentPill}><Text style={styles.percentPillText}>{percent}%</Text></View>
@@ -74,20 +79,20 @@ export default function ApprovedStudentHome({ student, metrics, recent, width, g
 
         <ScreenEntrance style={styles.stats}>
           <MotionTouchableOpacity onPress={() => go('LogToday')} accessibilityRole="button" accessibilityLabel={`Attendance rate ${rate == null ? 'not available yet' : `${rate}%`}. View attendance.`} style={[styles.card, styles.stat, styles.verified]}>
-            <HomeSurface tone="mint" />
             <View style={styles.statLayout}>
               <VerifiedRing percent={rate || 0} size={38} />
               <View style={styles.statCopy}><Text style={styles.statValue}>{rateText}</Text><Text style={styles.statLabel} numberOfLines={1}>Attendance</Text></View>
             </View>
             <View pointerEvents="none" style={[styles.statArrow, styles.verifiedArrow]}><ChevronRightIcon size={15} color="#079D6D" /></View>
+            <TornEdge />
           </MotionTouchableOpacity>
           <MotionTouchableOpacity onPress={() => go('Logbook')} accessibilityRole="button" accessibilityLabel={`${metrics.pendingLogs} pending logbook entries awaiting coordinator review. View logbook.`} style={[styles.card, styles.stat, styles.pending]}>
-            <HomeSurface tone="peach" />
             <View style={styles.statLayout}>
               <PendingClock waiting={metrics.pendingLogs} size={38} />
               <View style={styles.statCopy}><Text style={styles.statValue}>{metrics.pendingLogs}</Text><Text style={styles.statLabel} numberOfLines={1}>Pending logs</Text></View>
             </View>
             <View pointerEvents="none" style={[styles.statArrow, styles.pendingArrow]}><ChevronRightIcon size={15} color="#D87808" /></View>
+            <TornEdge />
           </MotionTouchableOpacity>
         </ScreenEntrance>
 
@@ -95,9 +100,11 @@ export default function ApprovedStudentHome({ student, metrics, recent, width, g
         <View style={[styles.column, wideLayout && styles.columnWide]}>
         <View style={styles.sectionTitle}><Text style={styles.sectionHeading}>My company</Text><BuildingIcon size={19} color={COLORS.primary} /></View>
         <MotionTouchableOpacity disabled={!placement.assigned} onPress={() => go('PlacementDetails')} accessibilityRole="button" accessibilityLabel={`My company: ${placement.companyName || 'not assigned yet'}. View company placement.`} style={[styles.card, styles.placement]}>
+          <BadgeClip />
           <View style={styles.placementCopy}>
             <Text style={styles.company}>{placement.companyName || 'Company not assigned yet'}</Text>
             <Text style={styles.detail}>{placement.assigned ? (student?.supervisorName ? `Supervisor · ${student.supervisorName}` : 'Approved placement.') : 'No approved placement.'}</Text>
+            {placement.assigned && <BarStrip seed={student?.idNumber} />}
           </View>
           {placement.assigned
             ? <View accessible accessibilityLabel="Confirmed" style={styles.confirmedCheck}><CheckIcon size={16} color="#FFFFFF" /></View>
@@ -106,7 +113,7 @@ export default function ApprovedStudentHome({ student, metrics, recent, width, g
 
         <ScreenEntrance>
           <MotionTouchableOpacity onPress={() => go('WorkplaceSupport')} accessibilityRole="button" accessibilityLabel="Get workplace support. Send a private concern to your coordinator." style={[styles.card, styles.support]}>
-            <HomeSurface waves />
+            <Tape />
             {/* The first pose is wider than a third of the sheet; retain its speech bubble. */}
             <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: guideSize * 1.08, height: guideSize, overflow: 'hidden', alignSelf: 'flex-end' }}>
               {/* Remove the sprite's transparent bottom margin so the torso meets the card edge. */}
@@ -158,6 +165,8 @@ const styles = StyleSheet.create({
   initials: { fontSize: 20, fontWeight: '700', color: COLORS.primary },
   card: { backgroundColor: COLORS.surface, borderWidth: 1, borderColor: '#E9EEF7', borderRadius: 22, shadowColor: '#56729E', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.07, shadowRadius: 12, elevation: 2 },
   hero: { padding: 14, overflow: 'hidden' },
+  timeCard: { paddingTop: 24 },
+  timeStamp: { right: 70, top: 44 },
   heroIcon: { width: 32, height: 32, borderRadius: 10 },
   heroTop: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
@@ -185,8 +194,8 @@ const styles = StyleSheet.create({
   linkText: { fontSize: 12, fontWeight: '600', color: COLORS.primary },
   stats: { flexDirection: 'row', gap: 12 },
   stat: { flex: 1, minWidth: 0, paddingVertical: 11, paddingLeft: 11, paddingRight: 26, overflow: 'hidden', borderRadius: 18 },
-  verified: { backgroundColor: '#F0FBF6', borderColor: '#E2F4EA' },
-  pending: { backgroundColor: '#FFF7EE', borderColor: '#FAEDDE' },
+  verified: { backgroundColor: '#F0FBF6', borderColor: '#E2F4EA', paddingBottom: 15 },
+  pending: { backgroundColor: '#FFF7EE', borderColor: '#FAEDDE', paddingBottom: 15 },
   statLayout: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   statIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   verifiedIcon: { backgroundColor: '#D5F6E6' },
@@ -202,17 +211,17 @@ const styles = StyleSheet.create({
   sectionTitle: { flexDirection: 'row', alignItems: 'center', flexShrink: 1, gap: 7 },
   sectionHeading: { fontSize: 17, lineHeight: 24, fontWeight: '700', color: '#0A1631', flexShrink: 1 },
   confirmedCheck: { width: 28, height: 28, borderRadius: 14, backgroundColor: COLORS.success, alignItems: 'center', justifyContent: 'center' },
-  placement: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', padding: 15, gap: 10, marginTop: -8 },
+  placement: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', padding: 15, paddingTop: 20, gap: 10, marginTop: 6, overflow: 'visible' },
   placementCopy: { flex: 1, minWidth: 130, gap: 5 },
   company: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: COLORS.textPrimary },
   detail: { fontSize: 12, lineHeight: 18, color: COLORS.textMuted },
   status: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 12 },
   statusText: { fontSize: 11, fontWeight: '600' },
-  support: { backgroundColor: '#F0F6FF', flexDirection: 'row', alignItems: 'center', gap: 10, overflow: 'hidden', paddingRight: 14, paddingTop: 10 },
+  support: { backgroundColor: '#FFF8D6', borderColor: '#F1E3A8', borderRadius: 6, borderBottomRightRadius: 22, transform: [{ rotate: '-0.8deg' }], flexDirection: 'row', alignItems: 'center', gap: 10, overflow: 'visible', paddingRight: 14, paddingTop: 10, marginTop: 6 },
   supportCopy: { flex: 1, minWidth: 0, gap: 7, paddingVertical: 16 },
   supportArrow: { width: 44, height: 44, flexShrink: 0, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F9FBFF', shadowColor: '#6A88B7', shadowOffset: { width: 0, height: 3 }, shadowRadius: 7, shadowOpacity: 0.14, elevation: 2 },
-  supportTitle: { fontSize: 15, lineHeight: 21, fontWeight: '700', color: COLORS.primary },
-  supportDetail: { fontSize: 12, lineHeight: 18, color: COLORS.textSecondary },
+  supportTitle: { fontSize: 15, lineHeight: 21, fontWeight: '700', color: '#5C4A08' },
+  supportDetail: { fontSize: 12, lineHeight: 18, color: '#7A6514' },
   activityHeading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 5, marginBottom: -10 },
   activityList: { gap: 9 },
   activity: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 18 },

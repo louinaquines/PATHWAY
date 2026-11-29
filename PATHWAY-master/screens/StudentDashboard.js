@@ -511,6 +511,7 @@ export default function StudentDashboard({ navigation }) {
             recent={recent}
             width={width}
             go={screen => navigation.navigate(screen)}
+            lastTimeIn={[...attendance].filter(a => a.timeIn).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0]?.timeIn}
           />
         )}
         {tab === 'logs' && (

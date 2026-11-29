@@ -24,67 +24,18 @@ export default function StudentSurface({ tone = 'blue', waves = false, ambient =
         <Rect width="600" height="260" fill={`url(#${id}-glow)`} />
       </>}
     </Svg>
-    {waves && <Contours seed={id} tone={tone} />}
-    {!waves && !ambient && tone !== 'page' && <DotPaper tone={tone} />}
+    {waves && <PaperLayers tone={tone} />}
   </View>;
 }
 
-const INK = { mint: '#9FE0C3', gold: '#F3D58A', peach: '#F8C79E' };
-const hash = text => [...text].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
-
-// A. Map contour lines rising from the bottom-right corner; each card gets its own fixed pattern.
-function Contours({ seed, tone }) {
-  const highlight = tone === 'welcome';
-  const drift = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (!highlight) return undefined;
-    let loop;
-    AccessibilityInfo.isReduceMotionEnabled?.().then(reduce => {
-      if (reduce) return;
-      loop = Animated.loop(Animated.sequence([
-        Animated.timing(drift, { toValue: 1, duration: 9000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(drift, { toValue: 0, duration: 9000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      ]));
-      loop.start();
-    }).catch(() => {});
-    return () => loop?.stop();
-  }, [highlight]);
-  const lines = useMemo(() => {
-    const h = hash(seed), cx = 300 - (h % 40), cy = 200 - ((h >> 5) % 30);
-    return Array.from({ length: 7 }, (_, i) => {
-      const r = 26 + i * 22, wob = 4 + ((h >> (i + 2)) % 7), n = 9;
-      const pts = Array.from({ length: n + 1 }, (_, k) => {
-        const a = Math.PI + (k / n) * (Math.PI / 2) - 0.25, rr = r + Math.sin(k * 1.7 + i + (h % 5)) * wob;
-        return [cx + Math.cos(a) * rr * 1.25, cy + Math.sin(a) * rr];
-      });
-      return pts.reduce((d, [x, y], k) => (k ? `${d} L ${x.toFixed(1)} ${y.toFixed(1)}` : `M ${x.toFixed(1)} ${y.toFixed(1)}`), '');
-    });
-  }, [seed]);
-  const stroke = INK[tone] || '#B9D3F7';
-  return <Animated.View style={[styles.surfaceArtwork, { transform: [{ translateX: drift.interpolate({ inputRange: [0, 1], outputRange: [0, -4] }) }, { translateY: drift.interpolate({ inputRange: [0, 1], outputRange: [0, -3] }) }] }]}>
-    <Svg width="100%" height="100%" viewBox="0 0 300 200" preserveAspectRatio="xMaxYMax slice">
-      {lines.map((d, i) => <Path key={i} d={d} fill="none" stroke={stroke} strokeWidth={1.1} strokeOpacity={0.75 - i * 0.08} strokeLinejoin="round" />)}
-      {highlight && <><Circle cx={300 - (hash(seed) % 40) - 8} cy={200 - ((hash(seed) >> 5) % 30) - 8} r={3.5} fill="#5B9BF0" opacity={0.7} />
-        <Circle cx={300 - (hash(seed) % 40) - 8} cy={200 - ((hash(seed) >> 5) % 30) - 8} r={8} fill="none" stroke="#5B9BF0" strokeOpacity={0.35} /></>}
-    </Svg>
-  </Animated.View>;
-}
-
-// B. Logbook paper: a faint dot grid that fades out toward the text on the left.
-function DotPaper({ tone }) {
-  const fill = INK[tone] || '#C9DBF5';
-  const dots = useMemo(() => {
-    const out = [];
-    for (let x = 12; x < 600; x += 18) for (let y = 12; y < 260; y += 18) {
-      const fade = Math.max(0, (x - 260) / 340);
-      if (fade > 0.05) out.push({ x, y, o: fade * 0.8 });
-    }
-    return out;
-  }, []);
+// Paper cut-outs: three flat curved layers in the bottom-right corner, one warm.
+function PaperLayers({ tone }) {
+  const cool = tone === 'mint' ? ['#E3F7EE', '#C7EEDC'] : tone === 'gold' || tone === 'peach' ? ['#FFF1DE', '#FCE0BC'] : ['#E1ECFE', '#C7DBFA'];
   return <View style={styles.surfaceArtwork}>
-    <Svg width="100%" height="100%" viewBox="0 0 600 260" preserveAspectRatio="xMaxYMid slice">
-      {dots.map((d, i) => <Circle key={i} cx={d.x} cy={d.y} r={1.5} fill={fill} opacity={d.o} />)}
+    <Svg width="100%" height="100%" viewBox="0 0 300 200" preserveAspectRatio="xMaxYMax slice">
+      <Path d="M300 40 C252 48 232 98 196 120 C160 142 138 160 122 200 L300 200 Z" fill={cool[0]} />
+      <Path d="M300 92 C262 98 248 132 222 150 C200 165 186 176 176 200 L300 200 Z" fill={cool[1]} />
+      <Path d="M300 146 C278 150 266 168 252 180 C242 188 236 194 232 200 L300 200 Z" fill="#FFD9B8" opacity={0.85} />
     </Svg>
   </View>;
 }
-

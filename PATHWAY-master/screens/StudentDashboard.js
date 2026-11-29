@@ -1071,7 +1071,7 @@ function LogsPanel({ logbook, openAttendance, openProgress, logbookRecords = [],
         <StudentSurface waves />
 
         <View style={styles.logsHoursRow}>
-          <Text variant="heading" style={styles.logsAccumulationValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{metrics.rendered.toFixed(1)}<Text style={styles.logsAccumulationUnit}>  /  {metrics.required} hrs</Text></Text>
+          <Text style={styles.logsAccumulationValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{metrics.rendered.toFixed(1)}<Text style={styles.logsAccumulationUnit}>  /  {metrics.required} hrs</Text></Text>
           <View style={styles.logsPercentPill}><Text style={styles.logsPercentPillText}>{progressPercent}%</Text></View>
         </View>
         <View style={styles.logsTickWrap}>
@@ -2006,7 +2006,7 @@ const styles = StyleSheet.create({
   logsAccumulationPercentValue: { color: COLORS.primaryDark, fontSize: 12, fontWeight: '800' },
   logsAccumulationPercentLabel: { color: COLORS.textSecondary, fontSize: 10, fontWeight: '600' },
   logsAccumulationValueRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  logsAccumulationValue: { color: '#0A1631', fontSize: 34, lineHeight: 38, fontWeight: '700', flexShrink: 1, minWidth: 0 },
+  logsAccumulationValue: { fontVariant: ['tabular-nums'], color: '#0A1631', fontSize: 34, lineHeight: 38, fontWeight: '700', flexShrink: 1, minWidth: 0 },
   logsHoursRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 8 },
   logsPercentPill: { backgroundColor: '#EEF2F8', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4 },
   logsPercentPillText: { fontSize: 15, fontWeight: '700', color: '#0A1631' },
@@ -2136,8 +2136,8 @@ const styles = StyleSheet.create({
   progressHeroLabel: { color: COLORS.primaryDark, fontSize: 10, fontWeight: '800', letterSpacing: 0.75 },
   progressHeroStats: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginVertical: 13, paddingVertical: 13, paddingHorizontal: 3, borderRadius: 15, backgroundColor: '#F4F7FD', borderWidth: 1, borderColor: '#E7EDFA' },
   progressHeroStat: { flex: 1, minWidth: 0, alignItems: 'center' },
-  progressHeroNumber: { color: '#0A1631', fontSize: 24, fontWeight: '700', textAlign: 'center', letterSpacing: -0.3 },
-  progressHeroNumberAccent: { color: COLORS.warningDark, fontSize: 24, fontWeight: '700', textAlign: 'center', letterSpacing: -0.3 },
+  progressHeroNumber: { fontVariant: ['tabular-nums'], color: '#0A1631', fontSize: 24, fontWeight: '700', textAlign: 'center', letterSpacing: -0.3 },
+  progressHeroNumberAccent: { fontVariant: ['tabular-nums'], color: COLORS.warningDark, fontSize: 24, fontWeight: '700', textAlign: 'center', letterSpacing: -0.3 },
   progressHeroCaption: { color: COLORS.textMuted, fontSize: 10, fontWeight: '700', textAlign: 'center', marginTop: 3 },
   progressHeroDivider: { width: 1, height: 34, backgroundColor: COLORS.border },
   progressHeroTrack: { height: 9, borderRadius: RADIUS.full, backgroundColor: COLORS.secondaryLight, overflow: 'hidden' },

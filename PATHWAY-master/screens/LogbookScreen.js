@@ -995,7 +995,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
   },
-  statValue: {
+  statValue: { fontVariant: ['tabular-nums'],
     fontSize: 22,
     fontWeight: '800',
     color: COLORS.primary,

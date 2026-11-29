@@ -508,7 +508,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
     alignItems: 'center',
   },
-  hoursNum: {
+  hoursNum: { fontVariant: ['tabular-nums'],
     fontSize: 22,
     fontWeight: '800',
     color: COLORS.textPrimary,

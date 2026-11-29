@@ -40,7 +40,7 @@ export default function ApprovedStudentHome({ student, metrics, recent, width, g
           <View style={styles.heroTop}>
           </View>
           <View style={styles.hoursRow}>
-            <Text variant="heading" style={styles.hours} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{metrics.rendered.toFixed(1)}<Text style={styles.hoursTotal}>  /  {metrics.required} hrs</Text></Text>
+            <Text style={styles.hours} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{metrics.rendered.toFixed(1)}<Text style={styles.hoursTotal}>  /  {metrics.required} hrs</Text></Text>
             <View style={styles.percentPill}><Text style={styles.percentPillText}>{percent}%</Text></View>
           </View>
           <View style={styles.tickWrap}>
@@ -60,7 +60,7 @@ export default function ApprovedStudentHome({ student, metrics, recent, width, g
             <HomeSurface tone="mint" />
             <View style={styles.statLayout}>
               <View style={[styles.statIcon, styles.verifiedIcon]}><CheckCircleIcon size={21} color="#079D6D" /></View>
-              <View style={styles.statCopy}><Text style={styles.statLabel}>VERIFIED SHIFTS</Text><Text variant="heading" style={styles.statValue}>{metrics.attendancePercent === null ? '—' : `${metrics.attendancePercent}%`}</Text><Text style={styles.statHint}>{metrics.verifiedShifts} of {metrics.totalShifts} verified</Text></View>
+              <View style={styles.statCopy}><Text style={styles.statLabel}>VERIFIED SHIFTS</Text><Text style={styles.statValue}>{metrics.attendancePercent === null ? '—' : `${metrics.attendancePercent}%`}</Text><Text style={styles.statHint}>{metrics.verifiedShifts} of {metrics.totalShifts} verified</Text></View>
             </View>
             <View pointerEvents="none" style={[styles.statArrow, styles.verifiedArrow]}><ChevronRightIcon size={15} color="#079D6D" /></View>
             <View pointerEvents="none" accessible={false} style={styles.statDecoration}><ProgressIcon size={35} color="#609E93" /></View>
@@ -69,7 +69,7 @@ export default function ApprovedStudentHome({ student, metrics, recent, width, g
             <HomeSurface tone="peach" />
             <View style={styles.statLayout}>
               <View style={[styles.statIcon, styles.pendingIcon]}><ClockIcon size={21} color="#EF850A" /></View>
-              <View style={styles.statCopy}><Text style={styles.statLabel}>PENDING LOGS</Text><Text variant="heading" style={styles.statValue}>{metrics.pendingLogs}</Text><Text style={styles.statHint}>awaiting coordinator</Text></View>
+              <View style={styles.statCopy}><Text style={styles.statLabel}>PENDING LOGS</Text><Text style={styles.statValue}>{metrics.pendingLogs}</Text><Text style={styles.statHint}>awaiting coordinator</Text></View>
             </View>
             <View pointerEvents="none" style={[styles.statArrow, styles.pendingArrow]}><ChevronRightIcon size={15} color="#D87808" /></View>
             <View pointerEvents="none" accessible={false} style={styles.statDecoration}><LogbookIcon size={35} color="#D2A274" /></View>
@@ -145,7 +145,7 @@ const styles = StyleSheet.create({
   blueLabel: { fontSize: 11, fontWeight: '600', color: COLORS.primary, letterSpacing: 0.7 },
   percentBadge: { backgroundColor: '#EDF5FF', borderRadius: 20, paddingHorizontal: 10, paddingVertical: 6 },
   percent: { fontSize: 11, fontWeight: '700', color: COLORS.primary },
-  hours: { flexShrink: 1, fontSize: 34, lineHeight: 38, fontWeight: '700', color: '#0A1631' },
+  hours: { fontVariant: ['tabular-nums'], flexShrink: 1, fontSize: 34, lineHeight: 38, fontWeight: '700', color: '#0A1631' },
   hoursTotal: { fontSize: 17, color: '#465066', fontWeight: '500' },
   hoursRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 8 },
   percentPill: { backgroundColor: '#EEF2F8', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4 },
@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
   pendingArrow: { backgroundColor: '#FFEBD8' },
   statDecoration: { position: 'absolute', right: 6, bottom: 4, opacity: 0.14 },
   statLabel: { fontSize: 8, lineHeight: 12, fontWeight: '500', color: COLORS.textSecondary, letterSpacing: 0.2, paddingRight: 10 },
-  statValue: { fontSize: 25, lineHeight: 31, fontWeight: '700', color: '#0A1631' },
+  statValue: { fontVariant: ['tabular-nums'], fontSize: 25, lineHeight: 31, fontWeight: '700', color: '#0A1631' },
   statHint: { fontSize: 10, lineHeight: 14, color: COLORS.textSecondary },
   sectionTitle: { flexDirection: 'row', alignItems: 'center', flexShrink: 1, gap: 7 },
   sectionHeading: { fontSize: 17, lineHeight: 24, fontWeight: '700', color: '#0A1631', flexShrink: 1 },

@@ -423,14 +423,13 @@ export default function NotificationsScreen({ navigation, route }) {
   return (
     <View style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor={COLORS.surface} />
-      <View style={[styles.inboxHeader, { height: 100 + insets.top, paddingTop: Math.max(insets.top, SPACE.sm) }]}>
+      <View style={[styles.inboxHeader, { height: 82 + Math.max(insets.top, SPACE.sm), paddingTop: Math.max(insets.top, SPACE.sm) }]}>
         <StudentSurface waves />
-        <MotionTouchableOpacity onPress={() => navigation.goBack()} style={[styles.headerButton, { position: 'absolute', left: 16, top: Math.max(insets.top, SPACE.sm) + 32 }]} accessibilityRole="button" accessibilityLabel="Go back"><ChevronLeftIcon size={21} color={COLORS.primaryDark} /></MotionTouchableOpacity>
-        <View pointerEvents="none" style={[styles.inboxHeading, { top: Math.max(insets.top, SPACE.sm) + 28 }]}>
+        <MotionTouchableOpacity onPress={() => navigation.goBack()} style={[styles.headerButton, { position: 'absolute', left: 16, top: Math.max(insets.top, SPACE.sm) + 18 }]} accessibilityRole="button" accessibilityLabel="Go back"><ChevronLeftIcon size={21} color={COLORS.primaryDark} /></MotionTouchableOpacity>
+        <View pointerEvents="none" style={[styles.inboxHeading, { top: Math.max(insets.top, SPACE.sm) + 10 }]}>
           <Text style={styles.title}>Inbox</Text>
           <Text style={styles.inboxSubtitle}>Messages and notifications</Text>
         </View>
-        <View pointerEvents="none" accessible={false} style={[styles.inboxGuide, { top: Math.max(insets.top, SPACE.sm) - 6 }]}><StudentGuidePose pose={2} size={110} /></View>
       </View>
       <View style={styles.tabsWrap}>
         <View style={styles.tabs}>
@@ -448,10 +447,10 @@ export default function NotificationsScreen({ navigation, route }) {
       </View>
       <View style={styles.searchWrap}><View style={styles.searchField}><SearchIcon size={17} color={COLORS.textMuted} /><TextInput value={search} onChangeText={setSearch} placeholder={tab === 'messages' ? 'Search conversations' : 'Search notifications'} placeholderTextColor={COLORS.textMuted} style={styles.searchInput} accessibilityLabel={tab === 'messages' ? 'Search conversations' : 'Search notifications'} /></View></View>
       <RefreshableScrollView onRefresh={load} skeletonVariant="inbox" style={styles.listViewport} contentContainerStyle={[styles.scroll, listIsEmpty && styles.scrollEmpty]} showsVerticalScrollIndicator={false}>
-        {tab === 'notifications' ? (!notificationsEnabled ? <EmptyState icon="bell" title="Notifications are off" text="Coordinator updates are paused on this device. Turn them back on in Profile → Settings. Your messages remain available in the Messages tab." /> : filteredNotifications.length ? filteredNotifications.map(item => {
+        {tab === 'notifications' ? (!notificationsEnabled ? <EmptyState pose={2} icon="bell" title="Notifications are off" text="Coordinator updates are paused on this device. Turn them back on in Profile → Settings. Your messages remain available in the Messages tab." /> : filteredNotifications.length ? filteredNotifications.map(item => {
           const unread = !item.read;
           return <MotionTouchableOpacity key={item.id} accessibilityRole="button" accessibilityLabel={`${item.title || 'Notification'}${unread ? ', unread' : ''}. ${item.message || 'No additional details.'}`} style={[styles.notificationCard, unread && styles.notificationUnread]} onPress={() => markRead(item)} activeOpacity={0.88}><View style={styles.notificationIcon}><BellIcon size={18} color={unread ? COLORS.primary : COLORS.textMuted} /></View><View style={styles.rowBody}><View style={styles.rowTitleLine}><Text style={[styles.cardTitle, unread && styles.unreadTitle]} numberOfLines={1}>{item.title || 'Notification'}</Text></View><Text style={styles.message} numberOfLines={2}>{item.message || 'No additional details.'}</Text><Text style={styles.date}>{formatDate(item.createdAt)}</Text></View>{unread && <View style={styles.unreadDot} />}{item.read && <CheckCircleIcon size={15} color={COLORS.textMuted} />}</MotionTouchableOpacity>;
-        }) : <EmptyState icon="bell" title={search ? 'No matching notifications' : 'No notifications'} text={search ? 'Try a different search.' : 'No coordinator updates yet.'} />) : (filteredConversations.length ? filteredConversations.map(item => {
+        }) : <EmptyState pose={2} icon="bell" title={search ? 'No matching notifications' : 'No notifications'} text={search ? 'Try a different search.' : 'No coordinator updates yet.'} />) : (filteredConversations.length ? filteredConversations.map(item => {
           const latest = item.messages[item.messages.length - 1];
           const unread = item.unread;
           return <MotionTouchableOpacity key={item.id} accessibilityRole="button" accessibilityLabel={`Conversation with ${item.name}${unread ? ', unread' : ''}. ${latest.body || latest.message || latest.title || 'Open conversation'}`} style={[styles.conversationCard, unread && styles.unreadCard]} onPress={() => openConversation(item)} activeOpacity={0.88}><View style={styles.avatar}><Text style={styles.avatarText}>{item.name.slice(0, 1).toUpperCase()}</Text></View><View style={styles.rowBody}><View style={styles.rowTitleLine}><Text style={[styles.cardTitle, unread && styles.unreadTitle]}>{item.name}</Text><Text style={styles.date}>{formatDate(latest.createdAt)}</Text></View><Text style={styles.message} numberOfLines={2}>{latest.body || latest.message || latest.title || 'Open conversation'}</Text></View>{unread && <View style={styles.unreadDot} />}</MotionTouchableOpacity>;
@@ -478,13 +477,13 @@ export default function NotificationsScreen({ navigation, route }) {
   );
 }
 
-function EmptyState({ icon, title, text }) {
-  return <View style={styles.emptyCard}><StudentGuidePose size={156} /><Text style={styles.emptyTitle}>{title}</Text><Text style={styles.emptySub}>{text}</Text></View>;
+function EmptyState({ icon, title, text, pose }) {
+  return <View style={styles.emptyCard}><StudentGuidePose pose={pose} size={156} /><Text style={styles.emptyTitle}>{title}</Text><Text style={styles.emptySub}>{text}</Text></View>;
 }
 
 const styles = StyleSheet.create({
   inboxHeader: { position: 'relative', paddingHorizontal: 16, overflow: 'hidden', flexShrink: 0 },
-  inboxHeading: { position: 'absolute', left: 66, right: 72, alignItems: 'center', gap: 6 },
+  inboxHeading: { position: 'absolute', left: 72, right: 72, alignItems: 'center', gap: 2 },
   inboxSubtitle: { color: COLORS.textMuted, fontSize: 13, lineHeight: 18, textAlign: 'center' },
   inboxGuide: { position: 'absolute', right: 0 },
   announcementBackdrop: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.45)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 20 },

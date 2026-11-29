@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { collection, getDocs, query, updateDoc, doc, where, orderBy } from 'firebase/firestore';
 import { auth, db } from '../firebase';
 import { adminDownload, adminRequest } from '../adminApi';
-import { fetchOpenWorkplaceReports } from '../workplaceReports';
+import { fetchOpenWorkplaceReports, markReportNoticesRead } from '../workplaceReports';
 import './MessagesTab.css';
 import './MessagesRedesign.css';
 import { createPortal } from 'react-dom';
@@ -219,6 +219,7 @@ export default function MessagesTab({ selectedSection, sections = [], onSectionC
       if (!sent) return;
       // Record the contact on the report; the message itself is already delivered.
       await postReportEvent(report, 'contact', { contactOutcome: 'successful', note: text.slice(0, 8000) }).catch(() => {});
+      await markReportNoticesRead(selectedSection?.id, selected.studentId);
       setReportReply(null);
       showSuccess('Reply sent', 'It is now the latest message in your conversation.');
       await loadReports();

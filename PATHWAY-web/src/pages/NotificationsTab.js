@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { hideAnsweredReportNotices } from "../workplaceReports";
 import { adminRequest } from "../adminApi";
 import { PortalFormDialog } from "../components/PortalStates";
 import Icon from "../components/Icons";
@@ -158,6 +159,7 @@ export function NotificationWorkspace({
     });
     if (cursors[index]) params.set("cursor", cursors[index]);
     adminRequest(`/coordinator/inbox/${kind}?${params}`)
+      .then(async (result) => ({ ...result, records: await hideAnsweredReportNotices(result.records) }))
       .then((result) => {
         if (request !== version.current || !access.isCurrent()) return;
         setPage(result);

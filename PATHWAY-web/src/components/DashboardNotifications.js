@@ -1,6 +1,7 @@
 // src/components/DashboardNotifications.js
 // Bell on the coordinator dashboard. Groups same-type notifications, names the students,
 // and every row opens the screen where the coordinator can act on it.
+import { hideAnsweredReportNotices } from '../workplaceReports';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { adminRequest } from '../adminApi';
 import Icon from './Icons';
@@ -70,7 +71,8 @@ export default function DashboardNotifications({ section, students = [], onOpen 
         records = records.concat(second.records || []);
       }
       const counts = await adminRequest(`/coordinator/inbox/activity/counts?sectionId=${encodeURIComponent(section.id)}`).catch(() => ({ unread: records.filter(r => !r.read).length }));
-      setItems(records); setUnread(counts.unread || 0); setState('ready');
+      const shown = await hideAnsweredReportNotices(records);
+      setItems(shown); setUnread(Math.max(0, (counts.unread || 0) - records.filter(r => !r.read && !shown.includes(r)).length)); setState('ready');
     } catch { setState('error'); }
   }, [section?.id]);
   useEffect(() => { load(); }, [load]);

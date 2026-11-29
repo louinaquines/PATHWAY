@@ -35,7 +35,7 @@ export default function CoordinatorOverview({ section, students, requirementsCou
   useEffect(() => {
     let on = true;
     const ids = new Set((students || []).map(item => item.id));
-    fetchOpenWorkplaceReports().then(open => { if (on) setReportCount([...open.keys()].filter(id => ids.has(id)).length); }).catch(() => { if (on) setReportCount(0); });
+    fetchOpenWorkplaceReports({ unansweredOnly: true }).then(open => { if (on) setReportCount([...open.keys()].filter(id => ids.has(id)).length); }).catch(() => { if (on) setReportCount(0); });
     return () => { on = false; };
   }, [students, section?.id]);
   const studentsRef = useRef(students);

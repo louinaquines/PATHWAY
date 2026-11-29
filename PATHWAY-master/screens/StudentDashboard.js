@@ -39,6 +39,7 @@ import ApprovalWelcome from '../components/ApprovalWelcome';
 import HomePanel from '../components/ApprovedStudentHome';
 import GuideBubble from '../components/GuideBubble';
 import JourneyMap from '../components/JourneyMap';
+import HoursGauge from '../components/HoursGauge';
 import ApplicationPass from '../components/ApplicationPass';
 import { logsSummary, logsTone, progressSummary } from '../services/screenSummary';
 import StudentSurface from '../components/StudentSurface';
@@ -1347,26 +1348,17 @@ function ProgressPanel({ student, metrics, attendance, logbook, openAttendance, 
           <Text style={styles.progressHeroPercent}>{progressPercent}% complete</Text>
         </View>
 
-        <View style={styles.progressHeroStats}>
-          <View style={styles.progressHeroStat}>
-            <Text style={styles.progressHeroNumber}>{metrics.rendered.toFixed(1)}</Text>
-            <Text style={styles.progressHeroCaption}>Rendered</Text>
-          </View>
-          <View style={styles.progressHeroDivider} />
-          <View style={styles.progressHeroStat}>
-            <Text style={styles.progressHeroNumber}>{metrics.required}</Text>
-            <Text style={styles.progressHeroCaption}>Required</Text>
-          </View>
-          <View style={styles.progressHeroDivider} />
-          <View style={styles.progressHeroStat}>
-            <Text style={styles.progressHeroNumberAccent}>{metrics.remaining.toFixed(1)}</Text>
-            <Text style={styles.progressHeroCaption}>Remaining</Text>
-          </View>
+        <HoursGauge rendered={metrics.rendered} required={metrics.required} percent={progressPercent} />
+
+        <View style={styles.progressChips}>
+          <View style={[styles.progressChip, { backgroundColor: '#E8F1FF' }]}><Text style={[styles.progressChipValue, { color: '#1D5FD0' }]}>{metrics.rendered.toFixed(1)}</Text><Text style={styles.progressChipLabel}>Rendered</Text></View>
+          <View style={[styles.progressChip, { backgroundColor: '#F1F5F9' }]}><Text style={styles.progressChipValue}>{metrics.required}</Text><Text style={styles.progressChipLabel}>Required</Text></View>
+          <View style={[styles.progressChip, { backgroundColor: metrics.remaining > 0 ? '#FFF4E0' : '#E6F8F0' }]}><Text style={[styles.progressChipValue, { color: metrics.remaining > 0 ? '#B45309' : '#0C8A5F' }]}>{metrics.remaining.toFixed(1)}</Text><Text style={styles.progressChipLabel}>To go</Text></View>
         </View>
 
         <View style={styles.progressHeroMeta}>
-          <Text style={styles.progressHeroMetaLabel}>{metrics.remaining.toFixed(1)} hours to go</Text>
-          <View style={styles.progressCardCue}><Text style={styles.progressHeroMetaText}>{metrics.required} hours goal</Text><ChevronRightIcon size={20} color={COLORS.primary} /></View>
+          <Text style={styles.progressHeroMetaLabel}>See full progress</Text>
+          <View style={styles.progressChevron}><ChevronRightIcon size={16} color={COLORS.primary} /></View>
         </View>
       </Card>
       </MotionTouchableOpacity>
@@ -1374,7 +1366,6 @@ function ProgressPanel({ student, metrics, attendance, logbook, openAttendance, 
       <ScreenEntrance>
       <MotionTouchableOpacity onPress={nextStep.go} accessibilityRole="button" accessibilityLabel={`Next step: ${nextStep.parts.map(p => typeof p === 'string' ? p : p.bold).join('')}`} style={styles.progressInsight}>
         <StudentSurface waves />
-        <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.progressSnapshotArtwork}><ProgressCardArtwork kind="snapshot" /></View>
         <View style={styles.progressInsightIcon}>
           <ProgressIcon size={16} color={COLORS.primary} />
         </View>
@@ -1384,7 +1375,7 @@ function ProgressPanel({ student, metrics, attendance, logbook, openAttendance, 
             {nextStep.parts.map((p, i) => typeof p === 'string' ? <Text key={i} style={styles.progressInsightText}>{p}</Text> : <Text key={i} style={[styles.progressInsightText, { fontWeight: '700', color: COLORS.primaryDark }]}>{p.bold}</Text>)}
           </Text>
         </View>
-        <ChevronRightIcon size={18} color={COLORS.primary} />
+        <View style={styles.progressChevron}><ChevronRightIcon size={16} color={COLORS.primary} /></View>
       </MotionTouchableOpacity>
       </ScreenEntrance>
 
@@ -2174,7 +2165,7 @@ const styles = StyleSheet.create({
   progressHeroFill: { height: '100%', borderRadius: RADIUS.full, backgroundColor: COLORS.primary },
   progressHeroMeta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 9 },
   progressHeroPercent: { fontSize: 11, color: COLORS.primaryDark, fontWeight: '700', backgroundColor: '#EAF4FF', paddingHorizontal: 10, paddingVertical: 7, borderRadius: 18 },
-  progressHeroMetaLabel: { color: COLORS.textMuted, fontSize: 10, fontWeight: '600' },
+  progressHeroMetaLabel: { color: COLORS.primary, fontSize: 13, fontWeight: '600' },
   progressHeroMetaText: { color: COLORS.textSecondary, fontSize: 11, fontWeight: '600' },
   progressMetricGrid: { flexDirection: 'row', gap: 12 },
   progressMetricCard: { flex: 1, minHeight: 100 },
@@ -2186,7 +2177,12 @@ const styles = StyleSheet.create({
   insightText: { color: COLORS.textSecondary, fontSize: 13, lineHeight: 20 },
   progressInsight: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 21, backgroundColor: COLORS.surface, borderWidth: 1, borderColor: '#DFE9FA', overflow: 'hidden', ...SHADOWS.soft },
   progressSnapshotArtwork: { position: 'absolute', width: 70, height: 67, right: 3, bottom: -7, opacity: 0.85 },
-  progressSnapshotCopy: { paddingRight: 48 },
+  progressSnapshotCopy: { paddingRight: 4 },
+  progressChevron: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#E8F1FF', alignItems: 'center', justifyContent: 'center' },
+  progressChips: { flexDirection: 'row', gap: 8, marginTop: 6 },
+  progressChip: { flex: 1, minWidth: 0, borderRadius: 14, paddingVertical: 9, alignItems: 'center', gap: 1 },
+  progressChipValue: { color: '#0A1631', fontSize: 17, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  progressChipLabel: { color: COLORS.textMuted, fontSize: 11.5 },
   progressRequirementsArtwork: { position: 'absolute', width: 190, height: 80, right: 44, bottom: -3, opacity: 0.55 },
   progressJournalArtworkClip: { position: 'absolute', top: 0, left: 0, right: 0, height: 70, overflow: 'hidden' },
   progressJournalArtwork: { position: 'absolute', width: 100, height: 76, right: 61, top: 18, opacity: 0.18 },

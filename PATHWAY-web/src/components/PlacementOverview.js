@@ -79,6 +79,9 @@ export default function PlacementOverview({ section, summary, refreshKey, onAppr
         <h3>{waiting.length ? `${waiting.length}${waiting.length >= 25 ? '+' : ''} student${waiting.length === 1 ? '' : 's'} have no company yet` : 'Every student has a company'}</h3>
         {waiting.length > 0 && <div className="plo-card">
           <div className="plo-bulk" data-on={picked.length > 0 || undefined}>
+            {(() => { const all = waiting.length > 0 && waiting.every(s => picked.includes(s.id)); const some = !all && picked.length > 0;
+              return <label className="plo-selectall"><input type="checkbox" checked={all} ref={el => { if (el) el.indeterminate = some; }}
+                aria-label={all ? 'Clear selection' : `Select all ${waiting.length} students`} onChange={() => setPicked(all ? [] : waiting.map(s => s.id))} />Select all</label>; })()}
             <span>{picked.length ? `${picked.length} student${picked.length === 1 ? '' : 's'} picked` : 'Pick students to place them together'}</span>
             <span className="plo-grow" />
             <label className="plo-place">Place them at

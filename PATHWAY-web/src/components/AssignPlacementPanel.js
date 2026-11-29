@@ -79,6 +79,11 @@ export default function AssignPlacementPanel({ section, initialIds = [], onClose
           {(students?.length || 0) > 6 && <CoordinatorSearch value={term} onChange={setTerm} label="Find a student" placeholder="Find a student" />}
           <span className="apl-count"><b>{picked.length} picked</b>{slots != null ? ` · ${slots} slot${slots === 1 ? '' : 's'} open` : ''}</span>
         </div>
+        {list.length > 1 && (() => { const ids = list.map(s => s.id); const all = ids.every(id => picked.includes(id));
+          const cap = slots != null ? Math.max(0, slots) : ids.length; const take = ids.slice(0, cap);
+          return <label className="apl-selectall"><input type="checkbox" checked={all} ref={el => { if (el) el.indeterminate = !all && ids.some(id => picked.includes(id)); }}
+            onChange={() => setPicked(p => all ? p.filter(id => !ids.includes(id)) : [...new Set([...p.filter(id => !ids.includes(id)), ...take])])} />
+            {all ? 'Clear selection' : slots != null && slots < ids.length ? `Select first ${cap} (open slots)` : `Select all ${ids.length}`}</label>; })()}
         {over && <p className="apl-warn">Only {slots} slot{slots === 1 ? '' : 's'} open at {company.name}.</p>}
         <div className="apl-list">
           {!students && <p className="apl-empty">Loading students…</p>}

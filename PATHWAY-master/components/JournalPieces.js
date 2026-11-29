@@ -38,39 +38,24 @@ export function Mark({ kind, color, size = 16 }) {
   </Svg>;
 }
 
-// ── This week: one page tab per workday (daily) or per recent week (weekly) ──
+// ── Current period: one simple status line plus totals ──
 export function WeekPages({ entries, daily, summary, onAdd }) {
-  const reduced = useReducedMotion();
   const today = new Date(); today.setHours(0, 0, 0, 0);
-  const monday = mondayOf(today);
-  const slots = daily
-    ? Array.from({ length: 5 }, (_, i) => { const d = new Date(monday); d.setDate(monday.getDate() + i); return { key: dayKey(d), label: ['M', 'T', 'W', 'T', 'F'][i], date: d, future: d > today }; })
-    : Array.from({ length: 5 }, (_, i) => { const d = new Date(monday); d.setDate(monday.getDate() - (4 - i) * 7); return { key: dayKey(d), label: `W${d.getDate()}`, date: d, future: false, week: true }; });
-  const find = slot => entries.find(e => { const d = entryDate(e); return d && (slot.week ? dayKey(mondayOf(d)) === slot.key : dayKey(d) === slot.key); });
-  const flips = useRef(slots.map(() => new Animated.Value(reduced ? 1 : 0))).current;
-  useEffect(() => {
-    if (reduced) return;
-    flips.forEach(f => f.setValue(0));
-    Animated.stagger(90, flips.map(f => Animated.timing(f, { toValue: 1, duration: 320, easing: Easing.out(Easing.back(1.6)), useNativeDriver: true }))).start();
-  }, [reduced]);
-  const written = slots.filter(s => find(s)).length;
+  const current = entries.find(e => { const d = entryDate(e); return d && (daily ? dayKey(d) === dayKey(today) : dayKey(mondayOf(d)) === dayKey(mondayOf(today))); });
+  const st = current ? STAMP[current.status] || STAMP.pending : null;
+  const label = daily ? "Today's entry" : "This week's entry";
   return <View style={styles.card}>
-    <View style={styles.head}><Text style={styles.title}>{daily ? 'This week' : 'Recent weeks'}</Text><Text style={styles.meta}>{written} of {slots.length} written</Text></View>
-    <View style={styles.pages}>
-      {slots.map((slot, i) => {
-        const e = find(slot), st = e ? STAMP[e.status] || STAMP.pending : null;
-        const missing = !e && !slot.future;
-        return <Animated.View key={slot.key} style={{ flex: 1, opacity: flips[i], transform: [{ perspective: 400 }, { rotateX: flips[i].interpolate({ inputRange: [0, 1], outputRange: ['70deg', '0deg'] }) }] }}>
-          <MotionTouchableOpacity disabled={!!e || slot.future} onPress={onAdd} accessibilityRole="button"
-            accessibilityLabel={`${slot.date.toDateString()}: ${e ? st.text : slot.future ? 'upcoming' : 'not written, tap to write'}`}
-            style={[styles.page, st && { backgroundColor: st.bg, borderColor: 'transparent' }, missing && styles.pageMissing, slot.future && styles.pageFuture]}>
-            <Text style={[styles.pageLabel, st && { color: st.color }]}>{slot.label}</Text>
-            <View style={styles.pageMark}>{st ? <Mark kind={e.status in STAMP ? e.status : 'pending'} color={st.color} /> : missing ? <Mark kind="add" color="#5B7BB4" /> : null}</View>
-          </MotionTouchableOpacity>
-        </Animated.View>;
-      })}
+    <View style={styles.currentRow}>
+      <View style={[styles.currentIcon, st ? { backgroundColor: st.bg } : styles.currentIconEmpty]}>
+        <Mark kind={current ? (current.status in STAMP ? current.status : 'pending') : 'add'} color={st ? st.color : '#5B7BB4'} />
+      </View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={styles.title}>{label}</Text>
+        <Text style={[styles.currentStatus, st && { color: st.color }]}>{st ? st.text : 'Not written yet'}</Text>
+      </View>
+      {!current && <MotionTouchableOpacity onPress={onAdd} accessibilityRole="button" style={styles.writeBtn}><Text style={styles.writeText}>Write</Text></MotionTouchableOpacity>}
     </View>
-    <Text style={styles.totals}>{summary.count} {summary.count === 1 ? 'entry' : 'entries'} · {Number(summary.hours || 0).toFixed(1).replace(/\.0$/, '')} h logged{summary.count && summary.approved === summary.count ? ' · all approved' : ` · ${summary.approved} approved`}</Text>
+    <Text style={styles.totals}>{summary.count} {summary.count === 1 ? 'entry' : 'entries'} · {Number(summary.hours || 0).toFixed(1).replace(/\.0$/, '')} h logged · {summary.count && summary.approved === summary.count ? 'all approved' : `${summary.approved} approved`}</Text>
   </View>;
 }
 
@@ -128,6 +113,12 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   title: { color: INK, fontSize: 16, fontWeight: '700' },
   meta: { color: COLORS.textMuted, fontSize: 12.5, fontVariant: ['tabular-nums'] },
+  currentRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  currentIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  currentIconEmpty: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#B9CCEA' },
+  currentStatus: { color: COLORS.textMuted, fontSize: 13, marginTop: 1 },
+  writeBtn: { paddingHorizontal: 16, paddingVertical: 9, borderRadius: 999, backgroundColor: COLORS.primary },
+  writeText: { color: '#FFFFFF', fontSize: 13.5, fontWeight: '700' },
   pages: { flexDirection: 'row', gap: 8 },
   page: { height: 58, borderRadius: 12, borderWidth: 1.5, borderColor: '#DCE6F5', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', gap: 2 },
   pageMissing: { borderStyle: 'dashed', borderColor: '#B9CCEA' },

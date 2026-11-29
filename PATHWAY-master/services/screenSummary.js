@@ -3,6 +3,7 @@
 const hrs = n => `${Number(n || 0).toFixed(1).replace(/\.0$/, '')} hrs`;
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
+export function logsTone(parts) { return parts[0] === 'Nice work! ' ? 'happy' : 'normal'; }
 export function logsSummary({ todayLog, attLogs = [], metrics = {}, today = new Date() }) {
   if (todayLog?.timeIn && !todayLog?.timeOut) return ["You're on shift. ", { bold: "Don't forget to time out." }];
   const weekday = today.getDay() >= 1 && today.getDay() <= 5;
@@ -25,7 +26,7 @@ const workdaysUntil = (deadline, from = new Date()) => {
 export function progressSummary({ metrics = {}, risk }) {
   const remaining = Number(metrics.remaining) || 0;
   const percent = Math.round((Number(metrics.progress) || 0) * 100);
-  if (remaining <= 0) return { tone: 'normal', parts: ["You've completed your ", { bold: 'required hours' }, '. Great job!'] };
+  if (remaining <= 0) return { tone: 'happy', parts: ["You've completed your ", { bold: 'required hours' }, '. Great job!'] };
   if (!risk) return { tone: 'normal', parts: ['Checking your progress…'] };
   const days = workdaysUntil(risk.deadline);
   const codes = risk.reasonCodes || [];
@@ -39,5 +40,5 @@ export function progressSummary({ metrics = {}, risk }) {
     return { tone: 'normal', parts: ["You're a bit behind.", ...(perDay ? [' Aim for about ', { bold: hrs(perDay) }, ' a day to catch up.'] : [' Try not to miss your next shifts.'])] };
   }
   if (risk.riskTier !== 'Low') return { tone: 'normal', parts: [{ bold: `${percent}%` }, ' done, ', { bold: hrs(remaining) }, ' to go.'] };
-  return { tone: 'normal', parts: ["You're on track: ", { bold: `${percent}%` }, ' done', ...(days != null ? [', about ', { bold: plural(days, 'working day') }, ' to go'] : []), '.'] };
+  return { tone: 'happy', parts: ["You're on track: ", { bold: `${percent}%` }, ' done', ...(days != null ? [', about ', { bold: plural(days, 'working day') }, ' to go'] : []), '.'] };
 }

@@ -38,7 +38,7 @@ import ScrollView, { StudentRefreshContext } from '../components/RefreshableScro
 import ApprovalWelcome from '../components/ApprovalWelcome';
 import HomePanel from '../components/ApprovedStudentHome';
 import GuideBubble from '../components/GuideBubble';
-import { logsSummary, progressSummary } from '../services/screenSummary';
+import { logsSummary, logsTone, progressSummary } from '../services/screenSummary';
 import StudentSurface from '../components/StudentSurface';
 import LogsCalendarArtwork from '../components/LogsCalendarArtwork';
 import ProgressCardArtwork from '../components/ProgressCardArtwork';
@@ -1065,7 +1065,7 @@ function LogsPanel({ logbook, openAttendance, openProgress, logbookRecords = [],
       <View style={styles.logsPageHeader}>
         <StudentSurface waves />
         <ScreenEntrance delay={100} style={[styles.logsGuide, width < 370 && styles.logsGuideCompact]}><Image source={require('../assets/pathway-guide-writing.png')} resizeMode="contain" accessible={false} style={{ width: '100%', height: '100%' }} /></ScreenEntrance>
-        <GuideBubble style={styles.guideBubble} parts={attLoading ? ['Checking your logs…'] : logsSummary({ todayLog, attLogs, metrics })} />
+        {(() => { const parts = attLoading ? ['Checking your logs…'] : logsSummary({ todayLog, attLogs, metrics }); return <GuideBubble style={styles.guideBubble} tone={logsTone(parts)} parts={parts} />; })()}
       </View>
 
       {/* Hours retain their existing attendance-backed values. */}

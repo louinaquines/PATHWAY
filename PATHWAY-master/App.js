@@ -30,6 +30,7 @@ import ForgotPasswordScreen from './screens/AccountRecoveryScreen';
 import LogbookScreen from './screens/LogbookScreen';
 import AttendanceScreen from './screens/AttendanceScreen';
 import ProgressScreen from './screens/ProgressScreen';
+import PlacementDetailsScreen from './screens/PlacementDetailsScreen';
 import NotificationsScreen from './screens/NotificationsScreen';
 import WorkplaceSupportScreen from './screens/WorkplaceSupportScreen';
 import ActivityHistoryScreen from './screens/ActivityHistoryScreen';
@@ -64,6 +65,7 @@ const ForgotPasswordWithMotion = withStudentMotion(ForgotPasswordScreen);
 const LogbookWithMotion = withStudentMotion(LogbookScreen);
 const AttendanceWithMotion = withStudentMotion(AttendanceScreen);
 const ProgressWithMotion = withStudentMotion(ProgressScreen);
+const PlacementDetailsWithMotion = withStudentMotion(PlacementDetailsScreen);
 const NotificationsWithMotion = withStudentMotion(NotificationsScreen);
 const WorkplaceSupportWithMotion = withStudentMotion(WorkplaceSupportScreen);
 const ActivityHistoryWithMotion = withStudentMotion(ActivityHistoryScreen);
@@ -201,6 +203,7 @@ export default function App() {
         <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} options={{ gestureEnabled: false }} />
         <Stack.Screen name="ForgotPassword" component={ForgotPasswordWithMotion} />
         <Stack.Screen name="Progress" component={ProgressWithMotion} />
+        <Stack.Screen name="PlacementDetails" component={PlacementDetailsWithMotion} />
         <Stack.Screen name="Notifications" component={NotificationsWithMotion} />
         <Stack.Screen name="WorkplaceSupport" component={WorkplaceSupportWithMotion} />
         <Stack.Screen name="ActivityHistory" component={ActivityHistoryWithMotion} />

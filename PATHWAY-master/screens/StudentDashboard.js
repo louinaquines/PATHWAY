@@ -543,7 +543,7 @@ export default function StudentDashboard({ navigation }) {
             onChangePassword={async () => { await firebaseSignOut(auth).catch(() => {}); navigation.reset({ index: 0, routes: [{ name: 'Login' }] }); }}
             onOpenScreen={name => navigation.navigate(name)}
           />
-          : <ProfilePanel student={student} onLogout={logout} onSettings={() => setSettingsVisible(true)} onPhotoPress={updateProfilePhoto} onViewPlacement={() => navigation.navigate('Company')} />)}
+          : <ProfilePanel student={student} onLogout={logout} onSettings={() => setSettingsVisible(true)} onPhotoPress={updateProfilePhoto} onViewPlacement={() => navigation.navigate('PlacementDetails')} />)}
       </Animated.View>
       </StudentRefreshContext.Provider>
 

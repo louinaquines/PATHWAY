@@ -77,7 +77,7 @@ export default function ApprovedStudentHome({ student, metrics, recent, width, g
         </ScreenEntrance>
 
         <View style={styles.sectionTitle}><Text style={styles.sectionHeading}>Official placement</Text><BuildingIcon size={19} color={COLORS.primary} /></View>
-        <View style={[styles.card, styles.placement]}>
+        <MotionTouchableOpacity disabled={!placement.assigned} onPress={() => go('PlacementDetails')} accessibilityRole="button" accessibilityLabel={`Official placement: ${placement.companyName || 'not assigned yet'}. View company placement.`} style={[styles.card, styles.placement]}>
           <View style={styles.blueIcon}><BuildingIcon size={23} color={COLORS.primary} /></View>
           <View style={styles.placementCopy}>
             <Text style={styles.company}>{placement.companyName || 'Company not assigned yet'}</Text>
@@ -86,7 +86,7 @@ export default function ApprovedStudentHome({ student, metrics, recent, width, g
           <View style={[styles.status, { backgroundColor: placement.assigned ? COLORS.successLight : COLORS.warningLight }]}>
             <Text style={[styles.statusText, { color: placement.assigned ? COLORS.successDark : COLORS.warningDark }]}>{placement.assigned ? 'Confirmed' : 'Pending'}</Text>
           </View>
-        </View>
+        </MotionTouchableOpacity>
 
         <ScreenEntrance>
           <MotionTouchableOpacity onPress={() => go('WorkplaceSupport')} accessibilityRole="button" accessibilityLabel="Get workplace support. Send a private concern to your coordinator." style={[styles.card, styles.support]}>

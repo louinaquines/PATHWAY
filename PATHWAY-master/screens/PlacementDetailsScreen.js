@@ -1,7 +1,7 @@
 // screens/PlacementDetailsScreen.js
 // Read-only view of an approved student's company placement (opened from Profile).
 import React, { useCallback, useEffect, useState } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { Linking, StatusBar, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { doc, getDoc } from 'firebase/firestore';
 import { auth, db } from '../firebaseConfig';
@@ -10,7 +10,7 @@ import { MotionTouchableOpacity } from '../components/Motion';
 import ScrollView from '../components/RefreshableScrollView';
 import StudentSurface from '../components/StudentSurface';
 import { BuildingIcon, CalendarIcon, ChevronLeftIcon, MailIcon, UserIcon, CheckCircleIcon } from '../components/Icons';
-import { COLORS, SPACE } from '../theme';
+import { COLORS, RADIUS } from '../theme';
 
 const clean = value => (typeof value === 'string' ? value.trim() : value) || '';
 const formatDate = value => {
@@ -74,11 +74,13 @@ export default function PlacementDetailsScreen({ navigation }) {
   );
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top }]}>
+    <View style={styles.screen}>
       <StudentSurface tone="page" />
-      <View style={styles.header}>
-        <MotionTouchableOpacity accessibilityRole="button" accessibilityLabel="Back" onPress={() => navigation.goBack()} style={styles.headerButton}><ChevronLeftIcon size={21} color={COLORS.primary} /></MotionTouchableOpacity>
-        <Text style={styles.title} numberOfLines={1}>Company placement</Text>
+      <StatusBar barStyle="dark-content" backgroundColor={COLORS.surface} />
+      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+        <MotionTouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={() => navigation.goBack()} style={styles.headerButton}><ChevronLeftIcon size={22} color={COLORS.primaryDark} /></MotionTouchableOpacity>
+        <View style={styles.headerCaption}><BuildingIcon size={18} color={COLORS.primary} /><Text style={styles.title} numberOfLines={1}>Company Placement</Text></View>
+        <View style={styles.headerSpacer} />
       </View>
       <ScrollView onRefresh={load} contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 32 }]} showsVerticalScrollIndicator={false}>
         {error ? <Text style={styles.note}>{error}</Text> : !data ? <Text style={styles.note}>Loading your placement…</Text> : <>
@@ -116,10 +118,12 @@ export default function PlacementDetailsScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLORS.background },
-  header: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, paddingHorizontal: 18, paddingVertical: 10 },
-  headerButton: { width: 44, minHeight: 44, borderRadius: 14, backgroundColor: COLORS.primaryLight, alignItems: 'center', justifyContent: 'center' },
-  title: { color: COLORS.textPrimary, fontSize: 20, fontWeight: '700', flexShrink: 1 },
-  scroll: { width: '100%', maxWidth: 620, alignSelf: 'center', paddingHorizontal: 18, paddingTop: 6, gap: 14 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: COLORS.surface, paddingBottom: 14, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight },
+  headerButton: { width: 40, height: 40, borderRadius: RADIUS.md, backgroundColor: COLORS.secondaryLight, alignItems: 'center', justifyContent: 'center' },
+  headerCaption: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 8 },
+  headerSpacer: { width: 40 },
+  title: { color: COLORS.textPrimary, fontSize: 16, fontWeight: '800', letterSpacing: 0.3, flexShrink: 1 },
+  scroll: { width: '100%', maxWidth: 620, alignSelf: 'center', paddingHorizontal: 18, paddingTop: 18, gap: 14 },
   note: { color: COLORS.textMuted, textAlign: 'center', marginTop: 40 },
   hero: { paddingVertical: 6, gap: 4 },
   heroName: { color: '#0A1631', fontSize: 24, lineHeight: 30, fontWeight: '700' },

@@ -83,10 +83,10 @@ export default function ApprovedStudentHome({ student, metrics, recent, width, g
             <View pointerEvents="none" style={[styles.statArrow, styles.verifiedArrow]}><ChevronRightIcon size={15} color="#079D6D" /></View>
             <TornEdge />
           </MotionTouchableOpacity>
-          <MotionTouchableOpacity onPress={() => go('Logbook')} accessibilityRole="button" accessibilityLabel={`${metrics.pendingLogs} pending logbook entries awaiting coordinator review. View logbook.`} style={[styles.card, styles.stat, styles.pending]}>
+          <MotionTouchableOpacity onPress={() => go('Logbook')} accessibilityRole="button" accessibilityLabel={`${metrics.submittedLogs || 0} submitted logbook entries. View logbook.`} style={[styles.card, styles.stat, styles.pending]}>
             <View style={styles.statLayout}>
               <PendingClock waiting={metrics.pendingLogs} size={38} />
-              <View style={styles.statCopy}><Text style={styles.statValue}>{metrics.pendingLogs}</Text><Text style={styles.statLabel} numberOfLines={1}>Pending logs</Text></View>
+              <View style={styles.statCopy}><Text style={styles.statValue}>{metrics.submittedLogs || 0}</Text><Text style={styles.statLabel} numberOfLines={1}>Submitted logs</Text></View>
             </View>
             <View pointerEvents="none" style={[styles.statArrow, styles.pendingArrow]}><ChevronRightIcon size={15} color="#D87808" /></View>
             <TornEdge />

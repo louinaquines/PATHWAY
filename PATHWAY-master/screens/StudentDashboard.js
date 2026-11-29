@@ -380,6 +380,7 @@ export default function StudentDashboard({ navigation }) {
         ? Math.round((verified / attendance.length) * 100)
         : null,
       pendingLogs: logbook.filter(item => item.status === 'pending').length,
+      submittedLogs: logbook.filter(item => item.status && item.status !== 'draft').length,
       unread: notificationsEnabled ? notifications.filter(item => !item.read).length : 0,
     };
   }, [student, attendance, logbook, notifications, notificationsEnabled]);

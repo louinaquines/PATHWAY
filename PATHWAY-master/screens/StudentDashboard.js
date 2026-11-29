@@ -39,6 +39,7 @@ import ApprovalWelcome from '../components/ApprovalWelcome';
 import HomePanel from '../components/ApprovedStudentHome';
 import GuideBubble from '../components/GuideBubble';
 import GhostIcon from '../components/GhostIcon';
+import { InkStamp } from '../components/Stationery';
 import JourneyMap from '../components/JourneyMap';
 import HoursTrack from '../components/HoursTrack';
 import ApplicationPass from '../components/ApplicationPass';
@@ -1015,12 +1016,17 @@ function LogsPanel({ logbook, openAttendance, openProgress, logbookRecords = [],
     setSelectedDate(current => localDateKey(addDays(new Date(`${current}T00:00:00`), dayOffset)));
   };
 
+  const [justPunched, setJustPunched] = useState(null);
+  const [nowTick, setNowTick] = useState(Date.now());
+  useEffect(() => { const id = setInterval(() => setNowTick(Date.now()), 60000); return () => clearInterval(id); }, []);
+  const swipeX = useRef(null);
   const handleTimeIn = async () => {
     setSaving(true);
     try {
       const newLog = await punchAttendance('/attendance/time-in');
       setTodayLog(newLog);
       setAttLogs(prev => [newLog, ...prev]);
+      setJustPunched({ kind: 'IN', at: newLog?.timeIn || new Date().toISOString() });
       showStudentSuccess('Time-in recorded', 'Your shift has started.');
     } catch (e) {
       showStudentError('Time-in not recorded', e.message || 'Failed to record time-in. Try again.');
@@ -1036,6 +1042,7 @@ function LogsPanel({ logbook, openAttendance, openProgress, logbookRecords = [],
       setTodayLog(updated);
       setAttLogs(prev => prev.map(l => l.id === todayLog.id ? updated : l));
       if (onHoursUpdate) onHoursUpdate(); // refresh parent metrics
+      setJustPunched({ kind: 'OUT', at: updated?.timeOut || new Date().toISOString() });
       showStudentSuccess('Time-out recorded', 'Your shift has been saved.');
     } catch (e) {
       showStudentError('Time-out not recorded', e.message || 'Failed to record time-out. Try again.');
@@ -1090,7 +1097,6 @@ function LogsPanel({ logbook, openAttendance, openProgress, logbookRecords = [],
       {/* ── Calendar and shift grouped as one attendance workspace ── */}
       <Card entrance delay={90} style={styles.calendarCard}>
         <StudentSurface />
-        <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.logsCalendarArtwork}><LogsCalendarArtwork /></View>
         <View style={styles.calendarHeader}>
           <View style={styles.calendarTitleGroup}>
           <MotionTouchableOpacity onPress={() => { setWeekStart(weekStartFor(new Date())); setSelectedDate(todayStr); }} activeOpacity={0.75} accessibilityRole="button" accessibilityLabel="Return to today">
@@ -1106,60 +1112,64 @@ function LogsPanel({ logbook, openAttendance, openProgress, logbookRecords = [],
             </MotionTouchableOpacity>
           </View>
         </View>
-        <View style={styles.calendarWeekRow}>
+        <View style={styles.calendarWeekRow} onTouchStart={e => { swipeX.current = e.nativeEvent.pageX; }} onTouchEnd={e => { const dx = e.nativeEvent.pageX - (swipeX.current ?? e.nativeEvent.pageX); swipeX.current = null; if (Math.abs(dx) > 50) changeWeek(dx < 0 ? 1 : -1); }}>
           {weekDays.map(day => {
             const key = localDateKey(day);
             const active = key === selectedDate;
             const isToday = key === todayStr;
-            const hasRecord = attLogs.some(log => log.date === key) || logbookRecords.some(item => localDateKey(item.date || item.createdAt || item.updatedAt) === key);
+            const rec = attLogs.find(log => log.date === key);
+            const isWorkday = day.getDay() >= 1 && day.getDay() <= 5;
+            const mark = rec?.timeIn && rec?.timeOut ? 'done' : rec?.timeIn ? 'open' : isWorkday && key < todayStr ? 'none' : null;
             return (
               <MotionTouchableOpacity key={key} style={styles.calendarDay} onPress={() => setSelectedDate(key)} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel={`Select ${key}`} accessibilityState={{ selected: active }}>
                 <Text style={styles.calendarWeekday}>{day.toLocaleDateString('en-PH', { weekday: 'short' }).slice(0, 1)}</Text>
                 <View style={[styles.calendarDateCircle, active && styles.calendarDateActive, isToday && !active && styles.calendarDateToday]}>
                   <Text style={[styles.calendarDateText, active && styles.calendarDateTextActive]}>{day.getDate()}</Text>
                 </View>
-                <View style={[styles.calendarRecordDot, !hasRecord && styles.calendarRecordDotHidden]} />
+                <View style={[styles.calendarRecordDot, mark === 'done' && styles.markDone, mark === 'open' && styles.markOpen, mark === 'none' && styles.markNone, !mark && styles.calendarRecordDotHidden]} />
               </MotionTouchableOpacity>
             );
           })}
         </View>
 
         <View style={styles.attShiftDivider} />
-        <View style={styles.attTodayHeader}>
-          <View style={styles.attTodayTag}>
-            <ClockIcon size={13} color={COLORS.secondaryDark} />
-            <Text style={styles.attTodayTagText}>{selectedIsToday ? "TODAY'S SHIFT" : 'SELECTED DAY'}</Text>
-          </View>
-          <Text style={styles.attTodayDate} numberOfLines={1}>{selectedDateLabel}</Text>
-        </View>
+        {(() => {
+          const state = selectedLog?.timeIn && selectedLog?.timeOut ? 'done' : selectedLog?.timeIn ? (selectedIsToday ? 'on' : 'open') : selectedIsToday ? 'idle' : 'none';
+          const pill = { done: ['Done', '#E8F1FF', '#1D5FD0'], on: ['On shift', '#E6F8F0', '#0C8A5F'], open: ['Open time-out', '#FFF4E0', '#B45309'], idle: ['Not started', '#F1F5F9', '#64748B'], none: ['No record', '#F1F5F9', '#64748B'] }[state];
+          return <View style={styles.shiftHead}>
+            <Text style={styles.shiftDate} numberOfLines={1}>{selectedIsToday ? `Today · ${new Date(`${selectedDate}T00:00:00`).toLocaleDateString('en-PH', { weekday: 'short', month: 'short', day: 'numeric' })}` : new Date(`${selectedDate}T00:00:00`).toLocaleDateString('en-PH', { weekday: 'long', month: 'short', day: 'numeric' })}</Text>
+            <View style={[styles.shiftPill, { backgroundColor: pill[1] }]}>{state === 'on' && <View style={styles.shiftPulse} />}<Text style={[styles.shiftPillText, { color: pill[2] }]}>{pill[0]}</Text></View>
+          </View>;
+        })()}
 
         {/* TIME IN / OUT / DURATION columns */}
         <View style={styles.attTimeRow}>
           <View style={styles.attTimeBox}>
-            <Text style={styles.attTimeLabel}>TIME IN</Text>
+            <Text style={styles.attTimeLabel}>In</Text>
             <Text style={[styles.attTimeValue, !(selectedLog?.timeIn) && styles.attTimeMuted]}>
               {selectedLog?.timeIn ? attFormatTime(selectedLog.timeIn) : '--:--'}
             </Text>
           </View>
           <View style={styles.attTimeDivider} />
           <View style={styles.attTimeBox}>
-            <Text style={styles.attTimeLabel}>TIME OUT</Text>
+            <Text style={styles.attTimeLabel}>Out</Text>
             <Text style={[styles.attTimeValue, !(selectedLog?.timeOut) && styles.attTimeMuted]}>
               {selectedLog?.timeOut ? attFormatTime(selectedLog.timeOut) : '--:--'}
             </Text>
           </View>
           <View style={styles.attTimeDivider} />
           <View style={styles.attTimeBox}>
-            <Text style={styles.attTimeLabel}>DURATION</Text>
-            <Text style={[styles.attTimeValue, { color: COLORS.secondary }, !(selectedLog?.timeIn && selectedLog?.timeOut) && styles.attTimeMuted]}>
-              {selectedLog?.timeIn && selectedLog?.timeOut ? formatHours(selectedLog.hoursToday) : '--'}
+            <Text style={styles.attTimeLabel}>Worked</Text>
+            <Text style={[styles.attTimeValue, { color: COLORS.secondary }, !(selectedLog?.timeIn) && styles.attTimeMuted]}>
+              {selectedLog?.timeIn && selectedLog?.timeOut ? formatHours(selectedLog.hoursToday)
+                : selectedIsToday && selectedLog?.timeIn ? (() => { const mins = Math.max(0, Math.floor((nowTick - new Date(selectedLog.timeIn).getTime()) / 60000)); return `${Math.floor(mins / 60)}h ${mins % 60}m`; })() : '--'}
             </Text>
           </View>
         </View>
 
         {/* Punch buttons */}
         {!selectedIsToday ? (
-          selectedLog ? <View style={styles.selectedDayStatus}><Text style={styles.selectedDayStatusText}>{selectedLog.status === 'verified' ? 'Attendance verified' : 'Attendance under review'}</Text></View> : <Text style={styles.selectedDayEmpty}>No attendance for this date.</Text>
+          selectedLog ? <View style={styles.selectedDayStatus}><Text style={styles.selectedDayStatusText}>{selectedLog.timeOut ? `Completed · ${formatHours(selectedLog.hoursToday)}` : 'Open time-out · ask your coordinator'}</Text></View> : <Text style={styles.selectedDayEmpty}>No attendance for this date.</Text>
         ) : attLoading ? (
           <ActivityIndicator color={COLORS.secondary} style={{ marginTop: 12 }} />
         ) : !hasTimeIn ? (
@@ -1190,6 +1200,7 @@ function LogsPanel({ logbook, openAttendance, openProgress, logbookRecords = [],
             </Text>
           </View>
         )}
+        {justPunched && selectedIsToday && <InkStamp key={justPunched.at} text={`${justPunched.kind} ${new Date(justPunched.at).toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M$/i, '')}`} color={justPunched.kind === 'IN' ? '#0B5FD3' : '#0C8A5F'} style={styles.punchStamp} />}
       </Card>
 
       {!eligible && <Text style={styles.pageSub}>{PLACEMENT_REQUIRED}</Text>}
@@ -2067,7 +2078,7 @@ const styles = StyleSheet.create({
   calendarDateToday: { borderWidth: 1, borderColor: COLORS.secondary },
   calendarDateText: { color: COLORS.textSecondary, fontSize: 12, fontWeight: '700' },
   calendarDateTextActive: { color: '#FFFFFF', fontWeight: '900' },
-  calendarRecordDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: COLORS.secondary },
+  calendarRecordDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: COLORS.secondary },
   calendarRecordDotHidden: { opacity: 0 },
   attShiftDivider: { height: 1, backgroundColor: COLORS.borderLight, marginVertical: 14 },
   attTodayHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12 },
@@ -2077,7 +2088,7 @@ const styles = StyleSheet.create({
   attTimeRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 16 },
   attTimeBox: { flex: 1, alignItems: 'center' },
   attTimeDivider: { width: 1, height: 38, backgroundColor: COLORS.borderLight },
-  attTimeLabel: { color: COLORS.textMuted, fontSize: 9, fontWeight: '900', letterSpacing: 0.7 },
+  attTimeLabel: { color: COLORS.textMuted, fontSize: 12, fontWeight: '600' },
   attTimeValue: { color: COLORS.textPrimary, fontSize: 16, fontWeight: '900', marginTop: 6 },
   attTimeMuted: { color: COLORS.textMuted },
   attPunchBtn: { minHeight: 52, borderRadius: RADIUS.md, borderWidth: 1.5, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, ...SHADOWS.soft },
@@ -2496,6 +2507,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   tabIconContainerEmphasized: { transform: [{ translateY: -1 }] },
+  shiftHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 10 },
+  shiftDate: { flex: 1, color: '#0A1631', fontSize: 15, fontWeight: '700' },
+  shiftPill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  shiftPillText: { fontSize: 12, fontWeight: '700' },
+  shiftPulse: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#10B981' },
+  markDone: { backgroundColor: '#10B981' },
+  markOpen: { backgroundColor: '#F59E0B' },
+  markNone: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: '#E2A9A9' },
+  punchStamp: { right: 22, bottom: 78 },
   tabLabel: { color: COLORS.textMuted, fontSize: 11, fontWeight: '600', marginTop: 2 },
   tabLabelActive: { color: COLORS.primaryDark, fontWeight: '700' },
   centerNavLabelColumn: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', gap: 1, borderWidth: 1, borderColor: 'transparent' },

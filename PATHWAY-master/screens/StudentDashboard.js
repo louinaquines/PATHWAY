@@ -86,7 +86,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 const TABS = [
   { key: 'home', label: 'Home', Icon: HomeIcon },
   { key: 'logs', label: 'Logs', Icon: LogbookIcon },
-  { key: 'progress', label: 'Progress', Icon: ProgressIcon },
+  { key: 'progress', label: 'Stats', Icon: ProgressIcon },
   { key: 'settings', label: 'Settings', Icon: SettingsIcon },
 ];
 
@@ -616,7 +616,7 @@ export default function StudentDashboard({ navigation }) {
                       hasUnread={key === 'notifications' && metrics.unread > 0}
                     />
                   </View>
-                  {emphasized && <View style={styles.tabIndicatorDot} />}
+                  <Text style={[styles.tabLabel, active && styles.tabLabelActive]} numberOfLines={1}>{label}</Text>
                 </Pressable>
                 {index === 1 && (
                   <View style={styles.centerNavSlot}>
@@ -640,6 +640,7 @@ export default function StudentDashboard({ navigation }) {
                     >
                       <PlusIcon size={25} color="#FFFFFF" />
                     </Pressable>
+                    <Text style={styles.centerNavLabel} numberOfLines={1}>Add</Text>
                   </View>
                 )}
               </React.Fragment>
@@ -2492,6 +2493,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   tabIconContainerEmphasized: { transform: [{ translateY: -1 }] },
+  tabLabel: { color: COLORS.textMuted, fontSize: 11, fontWeight: '600', marginTop: 2 },
+  tabLabelActive: { color: COLORS.primaryDark, fontWeight: '700' },
+  centerNavLabel: { position: 'absolute', bottom: 3, color: COLORS.textMuted, fontSize: 11, fontWeight: '600' },
   tabIndicatorDot: { width: 5, height: 5, borderRadius: RADIUS.full, backgroundColor: COLORS.primary, marginTop: 1 },
   centerNavSlot: { flex: 1, minHeight: 54, position: 'relative', alignItems: 'center', justifyContent: 'center' },
   centerNavHalo: { position: 'absolute', top: -32, left: '50%', marginLeft: -38, width: 76, height: 76, borderRadius: 38, backgroundColor: COLORS.background, zIndex: 2 },

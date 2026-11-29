@@ -10,6 +10,7 @@ import { BuildingIcon, CalendarIcon, CheckCircleIcon, CheckIcon, ChevronRightIco
 import { VerifiedRing, PendingClock } from './HomeStatIcons';
 import { Tape, TornEdge } from './Stationery';
 import StickerSheet from './StickerSheet';
+import GhostIcon from './GhostIcon';
 import usePlacementEligibility from '../services/usePlacementEligibility';
 import { COLORS } from '../theme';
 
@@ -55,6 +56,7 @@ export default function ApprovedStudentHome({ student, metrics, recent, width, g
         </ScreenEntrance>
 
         <ScreenEntrance style={[styles.card, styles.hero]}>
+          <GhostIcon Icon={ClockIcon} size={190} />
           <View style={styles.heroTop}>
             <Text style={styles.blueLabel}>Total hours</Text>
           </View>

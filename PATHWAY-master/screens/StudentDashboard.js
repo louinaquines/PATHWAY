@@ -1067,6 +1067,7 @@ function LogsPanel({ logbook, openAttendance, openProgress, logbookRecords = [],
       {/* Hours retain their existing attendance-backed values. */}
       <ScreenEntrance style={styles.logsAccumulationCard}>
         <StudentSurface />
+        <GhostIcon Icon={ClockIcon} size={190} />
         <Text style={styles.logsAccumulationLabel}>Total hours</Text>
 
         <View style={styles.logsHoursRow}>

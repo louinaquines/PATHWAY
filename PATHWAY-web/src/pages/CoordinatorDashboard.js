@@ -260,7 +260,10 @@ export default function CoordinatorDashboard() {
 
   // New coordinators must replace the initial password before using the portal.
   useEffect(() => {
-    if (coordinatorProfile?.mustChangePassword && activeTab !== 'profile') navigate('/coordinator/profile', { replace: true });
+    if (coordinatorProfile?.mustChangePassword && activeTab !== 'profile') {
+      navigate('/coordinator/profile', { replace: true });
+      showNotice('You are using the temporary password from your admin. Set your own password in the Password card, then every page unlocks.', 'Change your password first');
+    }
   }, [coordinatorProfile?.mustChangePassword, activeTab]); // eslint-disable-line react-hooks/exhaustive-deps
   const [dashTerms, setDashTerms] = useState([]);
   const [dashTerm, setDashTerm] = useState(null);

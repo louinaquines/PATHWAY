@@ -153,7 +153,13 @@ function PasswordCard({ lastSignIn, required, onChanged }) {
     try {
       await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, form.current));
       await updatePassword(user, form.next);
-      await adminRequest('/coordinator/password-changed', { method: 'POST' }).catch(() => {});
+      // Unlock the portal; retry once, and say so plainly if it still fails.
+      const unlock = () => adminRequest('/coordinator/password-changed', { method: 'POST' });
+      try { await unlock(); } catch { try { await unlock(); } catch {
+        onChanged?.(); setForm(empty);
+        setError('Your new password is saved, but the portal could not unlock yet. Refresh the page and sign in with your new password.');
+        return;
+      } }
       onChanged?.();
       setForm(empty);
       showToast('Password changed', 'Use your new password next time you sign in.');

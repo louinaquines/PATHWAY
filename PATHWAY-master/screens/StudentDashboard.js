@@ -39,7 +39,7 @@ import ApprovalWelcome from '../components/ApprovalWelcome';
 import HomePanel from '../components/ApprovedStudentHome';
 import GuideBubble from '../components/GuideBubble';
 import JourneyMap from '../components/JourneyMap';
-import HoursGauge from '../components/HoursGauge';
+import HoursTrack from '../components/HoursTrack';
 import ApplicationPass from '../components/ApplicationPass';
 import { logsSummary, logsTone, progressSummary } from '../services/screenSummary';
 import StudentSurface from '../components/StudentSurface';
@@ -1348,16 +1348,10 @@ function ProgressPanel({ student, metrics, attendance, logbook, openAttendance, 
           <Text style={styles.progressHeroPercent}>{progressPercent}% complete</Text>
         </View>
 
-        <HoursGauge rendered={metrics.rendered} required={metrics.required} percent={progressPercent} />
-
-        <View style={styles.progressChips}>
-          <View style={[styles.progressChip, { backgroundColor: '#E8F1FF' }]}><Text style={[styles.progressChipValue, { color: '#1D5FD0' }]}>{metrics.rendered.toFixed(1)}</Text><Text style={styles.progressChipLabel}>Rendered</Text></View>
-          <View style={[styles.progressChip, { backgroundColor: '#F1F5F9' }]}><Text style={styles.progressChipValue}>{metrics.required}</Text><Text style={styles.progressChipLabel}>Required</Text></View>
-          <View style={[styles.progressChip, { backgroundColor: metrics.remaining > 0 ? '#FFF4E0' : '#E6F8F0' }]}><Text style={[styles.progressChipValue, { color: metrics.remaining > 0 ? '#B45309' : '#0C8A5F' }]}>{metrics.remaining.toFixed(1)}</Text><Text style={styles.progressChipLabel}>To go</Text></View>
-        </View>
+        <HoursTrack rendered={metrics.rendered} required={metrics.required} percent={progressPercent} />
 
         <View style={styles.progressHeroMeta}>
-          <Text style={styles.progressHeroMetaLabel}>See full progress</Text>
+          <Text style={styles.progressHeroMetaLabel}><Text style={[styles.progressHeroMetaLabel, { color: metrics.remaining > 0 ? '#B45309' : '#0C8A5F', fontWeight: '700' }]}>{metrics.remaining > 0 ? `${metrics.remaining.toFixed(1)} hrs` : 'All hours'}</Text>{metrics.remaining > 0 ? ' to go' : ' done'}</Text>
           <View style={styles.progressChevron}><ChevronRightIcon size={16} color={COLORS.primary} /></View>
         </View>
       </Card>
@@ -2163,9 +2157,9 @@ const styles = StyleSheet.create({
   progressHeroDivider: { width: 1, height: 34, backgroundColor: COLORS.border },
   progressHeroTrack: { height: 9, borderRadius: RADIUS.full, backgroundColor: COLORS.secondaryLight, overflow: 'hidden' },
   progressHeroFill: { height: '100%', borderRadius: RADIUS.full, backgroundColor: COLORS.primary },
-  progressHeroMeta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 9 },
+  progressHeroMeta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12 },
   progressHeroPercent: { fontSize: 11, color: COLORS.primaryDark, fontWeight: '700', backgroundColor: '#EAF4FF', paddingHorizontal: 10, paddingVertical: 7, borderRadius: 18 },
-  progressHeroMetaLabel: { color: COLORS.primary, fontSize: 13, fontWeight: '600' },
+  progressHeroMetaLabel: { color: COLORS.textSecondary, fontSize: 13.5, fontWeight: '500' },
   progressHeroMetaText: { color: COLORS.textSecondary, fontSize: 11, fontWeight: '600' },
   progressMetricGrid: { flexDirection: 'row', gap: 12 },
   progressMetricCard: { flex: 1, minHeight: 100 },

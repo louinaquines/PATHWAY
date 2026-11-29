@@ -51,6 +51,8 @@ export default function NotificationsScreen({ navigation, route }) {
   const [tab, setTab] = useState(route?.params?.initialTab || 'notifications');
   const [search, setSearch] = useState('');
   const [conversation, setConversation] = useState(null);
+  const [supportReports, setSupportReports] = useState([]);
+  useEffect(() => { loadSupportPage('reports').then(result => setSupportReports(result?.records || [])).catch(() => {}); }, []);
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
@@ -350,6 +352,18 @@ export default function NotificationsScreen({ navigation, route }) {
           <LoadMore label="Load older messages" hasMore={conversation.hasMore} loading={olderBusy || chatBusy} error={chatError} onPress={() => loadChat(conversation, { older: !!conversation.cursor })} />
           {chatBusy && <Text style={styles.chatNote}>Loading conversation…</Text>}
           <Text style={styles.chatNote}>Messages</Text>
+          {(() => {
+            // The coordinator's first message after a replied report is labelled as the reply to it.
+            const replyIds = new Set();
+            supportReports.filter(report => report.status === 'Following up' || report.status === 'Resolved').forEach(report => {
+              const start = toDate(report.createdAt)?.getTime() || 0;
+              const reply = conversation.messages.filter(m => m.senderId !== uid && (toDate(m.createdAt)?.getTime() || 0) >= start)
+                .sort((a, b) => (toDate(a.createdAt)?.getTime() || 0) - (toDate(b.createdAt)?.getTime() || 0))[0];
+              if (reply) replyIds.add(reply.id);
+            });
+            conversation.replyIds = replyIds;
+            return null;
+          })()}
           {conversation.messages.map((item, index) => {
             const previous = conversation.messages[index - 1];
             const next = conversation.messages[index + 1];
@@ -361,6 +375,7 @@ export default function NotificationsScreen({ navigation, route }) {
                 {!mine && <View style={styles.avatarSlot}>{!groupedBelow && <View style={styles.messageAvatar}><Text style={styles.messageAvatarText}>{conversation.name.slice(0, 1).toUpperCase()}</Text></View>}</View>}
                 <View style={styles.messageContent}>
                   {!groupedAbove && <Text style={[styles.senderLabel, mine && styles.senderLabelEnd]}>{mine ? 'You' : conversation.name}</Text>}
+                  {conversation.replyIds?.has(item.id) && <Text style={styles.reportReplyLabel}>Reply to your workplace report</Text>}
                   <View accessible accessibilityRole="text" accessibilityLabel={`${mine ? 'You' : conversation.name}: ${item.message || item.title || 'No message content.'}`} style={[styles.bubble, mine ? styles.bubbleDefault : styles.bubbleSecondary, groupedAbove && styles.bubbleGroupedTop, groupedBelow && styles.bubbleGroupedBottom]}>
                     <Text style={[styles.bubbleText, mine && styles.bubbleTextLight]}>{item.message || item.title || 'No message content.'}</Text>
                     <View style={styles.bubbleMeta}><Text style={[styles.bubbleDate, mine && styles.bubbleDateLight]}>{formatDate(item.createdAt)}</Text>{item.read && <CheckCircleIcon size={12} color={mine ? '#BAE6FD' : COLORS.successDark} />}</View>
@@ -510,6 +525,7 @@ const styles = StyleSheet.create({
   messageAvatarMine: { backgroundColor: COLORS.primaryDark },
   messageAvatarText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
   messageContent: { maxWidth: '84%', minWidth: 0, flexShrink: 1 },
+  reportReplyLabel: { color: COLORS.textMuted, fontSize: TYPE.micro, fontStyle: 'italic', marginHorizontal: SPACE.xs, marginBottom: SPACE.xxs },
   senderLabel: { color: COLORS.textMuted, fontSize: TYPE.micro, fontWeight: '600', marginHorizontal: SPACE.xs, marginBottom: SPACE.xxs },
   senderLabelEnd: { color: COLORS.secondaryDark, textAlign: 'right' },
   bubble: { maxWidth: '100%', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 11, borderWidth: 1 },

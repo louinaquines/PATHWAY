@@ -225,7 +225,8 @@ export default function WorkplaceSupportScreen({ navigation, route }) {
         {!!detail.incidentDate && <Text style={styles.body}>Incident date: {detail.incidentDate}</Text>}
         {detail.immediateSafety && <Text style={styles.label}>High priority safety concern</Text>}
         {detail.attachment && button('Open private attachment', openAttachment)}
-        <Text style={styles.body}>Submitted reports cannot be edited, messaged or given additional attachments.</Text>
+        <Text style={styles.body}>Submitted reports cannot be edited or given additional attachments. Your coordinator may reply in Messages.</Text>
+        {button('Open Messages', () => navigation.navigate('Notifications', { initialTab: 'messages' }), false, true)}
       </View> : <Text style={styles.body}>{busy ? 'Loading report…' : 'Refresh to load this report.'}</Text>}
     </ScrollView>
   </KeyboardAvoidingView>;

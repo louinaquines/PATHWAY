@@ -3033,6 +3033,26 @@ if (process.env.PATHWAY_LOCAL_WORKFLOW !== '1' && !process.env.FIRESTORE_EMULATO
 }
 require('./documentAiReview').installDocumentAiReview({ app, db: adminDb, requireStaff, coordinatorOwnsStudent, allowRate, ai: anthropicAnalysis });
 require('./attendanceAiReview').installAttendanceAiReview({ app, db: adminDb, requireStaff, coordinatorSection, allowRate, ai: anthropicAnalysis });
+// Student's own attendance risk, using the same rules (and excused dates) the coordinator sees.
+app.get('/student/attendance-risk', requireUser, async (req, res) => {
+  res.set('Cache-Control', 'private, no-store');
+  if (!allowRate(req, res, { limit: 60, windowMs: 60 * 60_000, key: request => `student-risk:${request.user.uid}` })) return;
+  try {
+    const student = req.user.data || {};
+    if (student.role !== 'student' || !student.sectionId) return res.json({ riskTier: null, dataStatus: 'Unavailable' });
+    const sectionSnap = await adminDb.collection('sections').doc(student.sectionId).get();
+    if (!sectionSnap.exists) return res.json({ riskTier: null, dataStatus: 'Unavailable' });
+    const section = sectionSnap.data();
+    const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+    const metrics = await require('./attendanceAiReview').loadAttendanceMetrics(adminDb.collection('users').doc(req.user.uid), student, section, today);
+    res.json({ riskTier: metrics.riskTier || null, progressStatus: metrics.progressStatus, dataStatus: metrics.dataStatus,
+      attendanceRate: metrics.attendanceRate, missedShifts: metrics.missedShifts, projectedCompletion: metrics.projectedCompletion,
+      deadline: section.attendanceSchedule?.deadline || null, reasonCodes: (metrics.reasonCodes || []).map(r => r?.code || r) });
+  } catch (error) {
+    console.error('student attendance risk:', error.message);
+    res.json({ riskTier: null, dataStatus: 'Unavailable' });
+  }
+});
 require('./journalAiReview').installJournalAiReview({ app, db: adminDb, requireStaff, coordinatorOwnsStudent, allowRate, ai: anthropicAnalysis });
 require('./companyEmailRouter').installCompanyEmailRouter({ app, db: adminDb, requireStaff, allowRate, ai: anthropicAnalysis, intervalMs: Math.max(BACKGROUND_FAST_MS, 10 * 60_000) });
 require('./demoSeed').installDemoSeed({ app, db: adminDb, auth: adminAuth, requireAdmin });

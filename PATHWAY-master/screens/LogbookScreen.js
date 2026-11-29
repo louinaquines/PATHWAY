@@ -252,14 +252,7 @@ export default function LogbookScreen({ navigation }) {
   const [recoveryRequired, setRecoveryRequired] = useState(false);
   const [expanded, setExpanded] = useState(null);
   const [filter, setFilter] = useState('all');
-  // Android modals don't resize for the keyboard, so lift the sheet by the keyboard's height.
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
-  useEffect(() => {
-    if (Platform.OS !== 'android') return undefined;
-    const show = Keyboard.addListener('keyboardDidShow', e => setKeyboardHeight(e.endCoordinates?.height || 0));
-    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardHeight(0));
-    return () => { show.remove(); hide.remove(); };
-  }, []);
+  // Android already shrinks the window for the keyboard; the sheet just needs to fit and scroll.
   const [fabWide, setFabWide] = useState(true);
   const [pageState, setPageState] = useState({ cursor: null, hasMore: false });
   const [loadingMore, setLoadingMore] = useState(false);
@@ -588,7 +581,7 @@ export default function LogbookScreen({ navigation }) {
       <Modal visible={modal} transparent animationType="slide" onRequestClose={closeModal}>
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={[styles.modalOverlay, Platform.OS === 'android' && keyboardHeight > 0 && { paddingBottom: keyboardHeight }]}
+          style={styles.modalOverlay}
         >
           <View style={[styles.modalSheet, { marginTop: insets.top + 8, paddingBottom: Math.max(16, insets.bottom) }]}>
             <StudentSurface tone="page" />
@@ -612,7 +605,7 @@ export default function LogbookScreen({ navigation }) {
               </View>;
             })()}
 
-            <ScrollView style={styles.modalFormScroll} contentContainerStyle={styles.modalFormContent} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets={false}>
+            <ScrollView style={styles.modalFormScroll} contentContainerStyle={styles.modalFormContent} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="none" automaticallyAdjustKeyboardInsets={false}>
               {revisingRejected && (
                 <View style={styles.revisionBox} accessibilityRole="alert">
                   <View style={styles.revisionTape} />

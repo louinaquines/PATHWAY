@@ -7,12 +7,12 @@ import { useReducedMotion } from './Motion';
 
 // Positions are percentages of the card so the layout holds on any width.
 const STICKERS = [
-  { left: '52%', top: '12%', size: 18, rotate: 0, draw: s => <Circle cx={s / 2} cy={s / 2} r={s / 2 - 1} fill="#FFD9B8" /> },
+  { left: '52%', top: '12%', size: 18, rotate: 0, draw: s => <Circle cx={s / 2} cy={s / 2} r={s / 2 - 1} fill="#FCE7A6" /> },
   { left: '44%', top: '62%', size: 20, rotate: -10, draw: s => <Path d={`M ${s / 2} 2 L ${s - 2} ${s - 3} L 2 ${s - 3} Z`} fill="#BFD7FA" /> },
   { left: '60%', top: '78%', size: 30, rotate: 0, draw: s => <Path d={`M 2 ${s / 2} q ${s / 6} -${s / 4} ${s / 3} 0 t ${s / 3} 0 t ${s / 3 - 4} 0`} stroke="#7DB4FF" strokeWidth={3} fill="none" strokeLinecap="round" /> },
-  { left: '36%', top: '8%', size: 14, rotate: 18, draw: s => <Rect x={1} y={1} width={s - 2} height={s - 2} rx={3} fill="#CFF3E1" /> },
-  { left: '88%', top: '10%', size: 18, rotate: 0, draw: s => <Path d={`M ${s / 2} 1 L ${s / 2} ${s - 1} M 1 ${s / 2} L ${s - 1} ${s / 2} M 4 4 L ${s - 4} ${s - 4} M ${s - 4} 4 L 4 ${s - 4}`} stroke="#F59E0B" strokeWidth={2} strokeLinecap="round" /> },
-  { left: '30%', top: '84%', size: 9, rotate: 0, draw: s => <Circle cx={s / 2} cy={s / 2} r={s / 2 - 0.5} fill="#FDE68A" /> },
+  { left: '36%', top: '8%', size: 14, rotate: 18, draw: s => <Rect x={1} y={1} width={s - 2} height={s - 2} rx={3} fill="#C7DBFA" /> },
+  { left: '88%', top: '10%', size: 18, rotate: 0, draw: s => <Path d={`M ${s / 2} 1 L ${s / 2} ${s - 1} M 1 ${s / 2} L ${s - 1} ${s / 2} M 4 4 L ${s - 4} ${s - 4} M ${s - 4} 4 L 4 ${s - 4}`} stroke="#E0A800" strokeWidth={2} strokeLinecap="round" /> },
+  { left: '30%', top: '84%', size: 9, rotate: 0, draw: s => <Circle cx={s / 2} cy={s / 2} r={s / 2 - 0.5} fill="#FCE7A6" /> },
 ];
 
 export default function StickerSheet() {

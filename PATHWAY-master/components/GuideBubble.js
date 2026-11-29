@@ -70,7 +70,7 @@ export default function GuideBubble({ parts = [], tone = 'normal', style }) {
           <Circle cx={LEFT - 7} cy={cy + 8} r={5} fill="#FFFFFF" stroke={ink} strokeWidth={2} />
           <Circle cx={6} cy={cy + 18} r={3} fill="#FFFFFF" stroke={ink} strokeWidth={1.8} />
         </>}
-        {tone === 'happy' && <Path d={`M ${w - 22} 2 L ${w - 22} 9 M ${w - 12} 5 L ${w - 16} 11 M ${w - 6} 14 L ${w - 13} 16`} stroke="#F59E0B" strokeWidth={2.2} strokeLinecap="round" />}
+        {tone === 'happy' && <Path d={`M ${w - 22} 2 L ${w - 22} 9 M ${w - 12} 5 L ${w - 16} 11 M ${w - 6} 14 L ${w - 13} 16`} stroke="#E0A800" strokeWidth={2.2} strokeLinecap="round" />}
         {danger && <>
           <Path d={`M ${w - 14} 0 L ${w - 15} 10`} stroke={ink} strokeWidth={2.6} strokeLinecap="round" />
           <Circle cx={w - 15.5} cy={15} r={1.6} fill={ink} />

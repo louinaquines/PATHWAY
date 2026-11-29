@@ -82,7 +82,7 @@ export default function ApprovedStudentHome({ student, metrics, recent, width, g
               <VerifiedRing percent={rate || 0} size={38} />
               <View style={styles.statCopy}><Text style={styles.statValue}>{rateText}</Text><Text style={styles.statLabel} numberOfLines={1}>Attendance</Text></View>
             </View>
-            <View pointerEvents="none" style={[styles.statArrow, styles.verifiedArrow]}><ChevronRightIcon size={15} color="#079D6D" /></View>
+            <View pointerEvents="none" style={[styles.statArrow, styles.verifiedArrow]}><ChevronRightIcon size={15} color={COLORS.primary} /></View>
             <TornEdge />
           </MotionTouchableOpacity>
           <MotionTouchableOpacity onPress={() => go('Logbook')} accessibilityRole="button" accessibilityLabel={`${metrics.submittedLogs || 0} submitted logbook entries. View logbook.`} style={[styles.card, styles.stat, styles.pending]}>
@@ -90,7 +90,7 @@ export default function ApprovedStudentHome({ student, metrics, recent, width, g
               <PendingClock waiting={metrics.pendingLogs} size={38} />
               <View style={styles.statCopy}><Text style={styles.statValue}>{metrics.submittedLogs || 0}</Text><Text style={styles.statLabel} numberOfLines={1}>Submitted logs</Text></View>
             </View>
-            <View pointerEvents="none" style={[styles.statArrow, styles.pendingArrow]}><ChevronRightIcon size={15} color="#D87808" /></View>
+            <View pointerEvents="none" style={[styles.statArrow, styles.pendingArrow]}><ChevronRightIcon size={15} color={COLORS.primary} /></View>
             <TornEdge />
           </MotionTouchableOpacity>
         </ScreenEntrance>
@@ -191,16 +191,16 @@ const styles = StyleSheet.create({
   linkText: { fontSize: 12, fontWeight: '600', color: COLORS.primary },
   stats: { flexDirection: 'row', gap: 12 },
   stat: { flex: 1, minWidth: 0, paddingVertical: 11, paddingLeft: 11, paddingRight: 26, overflow: 'hidden', borderRadius: 18 },
-  verified: { backgroundColor: '#F0FBF6', borderColor: '#E2F4EA', paddingBottom: 15 },
-  pending: { backgroundColor: '#FFF7EE', borderColor: '#FAEDDE', paddingBottom: 15 },
+  verified: { backgroundColor: COLORS.surface, borderColor: '#E9EEF7', paddingBottom: 15 },
+  pending: { backgroundColor: COLORS.surface, borderColor: '#E9EEF7', paddingBottom: 15 },
   statLayout: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   statIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   verifiedIcon: { backgroundColor: '#D5F6E6' },
   pendingIcon: { backgroundColor: '#FFE6CE' },
   statCopy: { flex: 1, minWidth: 0, gap: 1 },
   statArrow: { position: 'absolute', right: 8, top: '50%', marginTop: -10, width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  verifiedArrow: { backgroundColor: '#E2F9ED' },
-  pendingArrow: { backgroundColor: '#FFEBD8' },
+  verifiedArrow: { backgroundColor: '#EAF2FF' },
+  pendingArrow: { backgroundColor: '#EAF2FF' },
   statDecoration: { position: 'absolute', right: 6, bottom: 4, opacity: 0.14 },
   statLabel: { fontSize: 11.5, lineHeight: 15, fontWeight: '500', color: COLORS.textSecondary },
   statValue: { fontVariant: ['tabular-nums'], fontSize: 22, lineHeight: 26, fontWeight: '700', color: '#0A1631' },

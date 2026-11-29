@@ -69,8 +69,13 @@ export default function AuthHero({
   const scale = clamp(Math.min(measuredWidth / 390, bodyH / 320), 0.78, 1.45);
   const sidePad = wide ? clamp(measuredWidth * 0.06, 32, 72) : clamp(measuredWidth * 0.066, 18, 28);
   const brandTop = insets.top + clamp(Math.round(bodyH * 0.07), 14, 28);
-  const guideH = Math.round(clamp(bodyH * 0.96, 190, 500));
-  const guideW = Math.round(Math.min(measuredWidth * (wide ? 0.48 : 0.62), guideH * 1.05));
+  // Size the box to the picture's own shape. A box with a different shape letterboxes the
+  // picture ("contain"), which leaves a gap under the character on narrow or tall phones.
+  const guideAsset = Image.resolveAssetSource?.(guideSource || require('../assets/pathway-guide-thumbsup-plain-laptop.png'));
+  const guideRatio = guideAsset?.width && guideAsset?.height ? guideAsset.width / guideAsset.height : 1.07;
+  const guideMaxW = measuredWidth * (wide ? 0.48 : 0.62);
+  const guideH = Math.round(Math.min(clamp(bodyH * 0.96, 190, 500), guideMaxW / guideRatio));
+  const guideW = Math.round(guideH * guideRatio);
   const guideRight = wide ? Math.round(measuredWidth * 0.04) : -Math.round(guideW * 0.1);
   // Stop the copy before the character's left edge (its spark lines start there), with a gap.
   const copyW = Math.round(clamp(measuredWidth - sidePad - guideW - guideRight - 14, measuredWidth * 0.4, measuredWidth * 0.6));

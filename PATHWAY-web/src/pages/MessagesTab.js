@@ -140,9 +140,10 @@ export default function MessagesTab({ selectedSection, sections = [], onSectionC
     setItems(previous => previous.map(message => item.messages.some(current => current.id === message.id) ? { ...message, read: true } : message));
   };
 
-  const send = async () => {
-    const body = draft.trim();
-    if (!body || !selected || sending) return;
+  const send = async (text) => {
+    const fromReport = typeof text === 'string';
+    const body = (fromReport ? text : draft).trim();
+    if (!body || !selected || sending) return false;
     setSending(true);
     try {
       const result = await adminRequest('/messages', {
@@ -152,14 +153,16 @@ export default function MessagesTab({ selectedSection, sections = [], onSectionC
       const created = { id: result.messageId, ...payload };
       setItems(previous => [...previous, created]);
       setSelected(previous => previous?.id === selected.id ? { ...previous, messages: [...previous.messages, created] } : previous);
-      setDraft(previous => previous === draft ? '' : previous);
-    } catch (error) { showNotice(error.message || 'Unable to send message.'); }
+      if (!fromReport) setDraft(previous => previous === draft ? '' : previous);
+      return true;
+    } catch (error) { showNotice(error.message || 'Unable to send message.'); return false; }
     finally { setSending(false); }
   };
 
   const threadsByStudent = new Map(conversations.map(thread => [thread.studentId, thread]));
   const sortedStudents = [...students].sort((a, b) => {
-    const ra = reports.get(a.id), rb = reports.get(b.id);
+    const pinned = id => { const r = reports.get(id); return r && r.status === 'Submitted' ? r : null; };
+    const ra = pinned(a.id), rb = pinned(b.id);
     if (ra || rb) {
       if (!ra) return 1; if (!rb) return -1;
       if (ra.priority !== rb.priority) return ra.priority === 'high' ? -1 : 1;
@@ -184,22 +187,43 @@ export default function MessagesTab({ selectedSection, sections = [], onSectionC
     adminRequest(`/coordinator/workplace-support/${encodeURIComponent(selectedReport.id)}`).then(data => { if (on) setReportDetail(data); }).catch(() => {});
     return () => { on = false; };
   }, [selectedReport?.id, selectedReport?.version]);
-  const reportAction = async (action) => {
+  const [reportReply, setReportReply] = useState(null);
+  useEffect(() => { setReportReply(null); }, [selectedReport?.id]);
+  const postReportEvent = async (report, action, extra = {}) => {
+    let version = report.version;
+    if (report.status === 'Submitted' && action !== 'acknowledge') {
+      const ack = await adminRequest(`/coordinator/workplace-support/${encodeURIComponent(report.id)}/events`, { method: 'POST', quietError: true, body: JSON.stringify({ requestId: requestId(), expectedVersion: version, action: 'acknowledge' }) });
+      version = ack.version;
+    }
+    return adminRequest(`/coordinator/workplace-support/${encodeURIComponent(report.id)}/events`, { method: 'POST', quietError: true, body: JSON.stringify({ requestId: requestId(), expectedVersion: version, action, ...extra }) });
+  };
+  const reportAction = async () => {
     const report = reportDetail || selectedReport;
     if (!report || reportBusy) return;
     setReportBusy(true);
     try {
-      let version = report.version;
-      if (action === 'resolve' && report.status === 'Submitted') {
-        const ack = await adminRequest(`/coordinator/workplace-support/${encodeURIComponent(report.id)}/events`, { method: 'POST', body: JSON.stringify({ requestId: requestId(), expectedVersion: version, action: 'acknowledge' }) });
-        version = ack.version;
-      }
-      await adminRequest(`/coordinator/workplace-support/${encodeURIComponent(report.id)}/events`, { method: 'POST', body: JSON.stringify({ requestId: requestId(), expectedVersion: version, action, ...(action === 'resolve' ? { reason: 'Handled by coordinator.' } : {}) }) });
-      showSuccess(action === 'resolve' ? 'Report resolved' : 'Report reviewed', action === 'resolve' ? 'It moves out of the priority list.' : 'The student can see it is being reviewed.');
+      await postReportEvent(report, 'acknowledge');
+      showSuccess('Report reviewed', 'The student can see it is being reviewed.');
       await loadReports();
     } catch (failure) { showNotice(failure.message || 'Could not update the report.'); }
     finally { setReportBusy(false); }
   };
+  const replyToReport = async () => {
+    const report = reportDetail || selectedReport;
+    const text = (reportReply || '').trim();
+    if (!report || !text || reportBusy) return;
+    setReportBusy(true);
+    try {
+      const sent = await send(`About your workplace report: ${text}`);
+      if (!sent) return;
+      // Record the contact on the report; the message itself is already delivered.
+      await postReportEvent(report, 'contact', { contactOutcome: 'successful', note: text.slice(0, 8000) }).catch(() => {});
+      setReportReply(null);
+      showSuccess('Reply sent', 'It is now the latest message in your conversation.');
+      await loadReports();
+    } finally { setReportBusy(false); }
+  };
+
   const visibleStudents = sortedStudents.filter(student => {
             const thread = threadsByStudent.get(student.id);
             return `${student.firstName || ''} ${student.lastName || ''} ${student.idNumber || ''} ${thread?.messages.at(-1)?.body || ''}`.toLowerCase().includes(search.toLowerCase());
@@ -269,9 +293,10 @@ export default function MessagesTab({ selectedSection, sections = [], onSectionC
             const last = thread?.messages.at(-1);
             const unread = thread?.messages.filter(message => message.recipientId === coordinatorId && !message.read).length || 0;
             const report = reports.get(student.id);
-            return <button key={student.id} type="button" aria-label={report ? `${name}, workplace report` : name} aria-pressed={selected?.studentId === student.id} className="msg-row" data-report={report ? report.priority : undefined} data-unread={unread > 0 || undefined} onClick={() => openConversation(thread || { id: [coordinatorId, student.id].sort().join('__'), studentId: student.id, name, messages: [] })}>
+            const unreviewed = report && report.status === 'Submitted';
+            return <button key={student.id} type="button" aria-label={report ? `${name}, workplace report` : name} aria-pressed={selected?.studentId === student.id} className="msg-row" data-report={unreviewed ? report.priority : undefined} data-unread={unread > 0 || undefined} onClick={() => openConversation(thread || { id: [coordinatorId, student.id].sort().join('__'), studentId: student.id, name, messages: [] })}>
               <span className="msg-av" aria-hidden="true">{initialsOf(name)}</span>
-              <span className="msg-row-main">{report && <span className="msg-row-report">{report.priority === 'high' ? 'Urgent workplace report' : 'Workplace report'} · {reportTime(report.createdAt)}</span>}<span className="msg-row-top"><strong>{name}</strong><time>{last ? shortTime(last.createdAt) : ''}</time></span>
+              <span className="msg-row-main">{report && <span className="msg-row-report" data-reviewed={!unreviewed || undefined}>{unreviewed ? (report.priority === 'high' ? 'Urgent workplace report' : 'Workplace report') : `Workplace report · ${report.status.toLowerCase()}`} · {reportTime(report.createdAt)}</span>}<span className="msg-row-top"><strong>{name}</strong><time>{last ? shortTime(last.createdAt) : ''}</time></span>
                 <span className="msg-row-prev">{last ? (last.senderId === coordinatorId ? 'You: ' : '') + last.body : 'Start a conversation'}</span></span>
               {unread > 0 && <i className="msg-dot" aria-label={`${unread} unread`} />}
             </button>;
@@ -298,9 +323,16 @@ export default function MessagesTab({ selectedSection, sections = [], onSectionC
           {reportDetail?.incidentDate && <p className="msg-report-meta">When it happened: {new Date(reportDetail.incidentDate).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' })}</p>}
           {reportDetail?.immediateSafety && <p className="msg-report-meta"><b>The student said they are concerned about their immediate safety.</b></p>}
           {reportDetail?.attachment && <button type="button" className="rq-link" onClick={async () => { try { await adminDownload(`/coordinator/workplace-support/${encodeURIComponent(selectedReport.id)}/attachment`, reportDetail.attachment.fileName || 'workplace-report-attachment'); } catch (failure) { showNotice(failure.message || 'Could not open the attachment.'); } }}>View attachment</button>}
+          {reportReply !== null && <div className="msg-report-reply">
+            <textarea aria-label="Reply to this report" autoFocus rows={3} maxLength={4000} value={reportReply} disabled={reportBusy}
+              placeholder={`Reply to ${selected.name.split(',').reverse().join(' ').trim()} about this report`} onChange={e => setReportReply(e.target.value)} />
+          </div>}
           <div className="msg-report-acts">
-            {(reportDetail || selectedReport).status === 'Submitted' && <button type="button" className="rq-btn" disabled={reportBusy} onClick={() => reportAction('acknowledge')}>Mark as reviewed</button>}
-            <button type="button" className="rq-btn rq-primary" disabled={reportBusy} onClick={() => reportAction('resolve')}>Mark as resolved</button>
+            {reportReply === null
+              ? <button type="button" className="rq-btn rq-primary" disabled={reportBusy} onClick={() => setReportReply('')}>Reply</button>
+              : <><button type="button" className="rq-btn rq-primary" disabled={reportBusy || !reportReply.trim()} onClick={replyToReport}>{reportBusy ? 'Sending…' : 'Send reply'}</button>
+                <button type="button" className="rq-btn" disabled={reportBusy} onClick={() => setReportReply(null)}>Cancel</button></>}
+            {(reportDetail || selectedReport).status === 'Submitted' && <button type="button" className="rq-btn" disabled={reportBusy} onClick={reportAction}>Mark as reviewed</button>}
           </div>
         </aside>}
         <div className="msg-thread" role="log" aria-label="Conversation">

@@ -1072,6 +1072,7 @@ function LogsPanel({ logbook, openAttendance, openProgress, logbookRecords = [],
       {/* Hours retain their existing attendance-backed values. */}
       <ScreenEntrance style={styles.logsAccumulationCard}>
         <StudentSurface waves />
+        <Text style={styles.logsAccumulationLabel}>Total hours</Text>
 
         <View style={styles.logsHoursRow}>
           <Text style={styles.logsAccumulationValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{metrics.rendered.toFixed(1)}<Text style={styles.logsAccumulationUnit}>  /  {metrics.required} hrs</Text></Text>
@@ -2013,7 +2014,7 @@ const styles = StyleSheet.create({
   logsAccumulationHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   logsAccumulationLabelGroup: { flexDirection: 'row', alignItems: 'center', gap: 9, flexShrink: 1 },
   logsAccumulationIcon: { width: 32, height: 32, borderRadius: 10, backgroundColor: '#EDF5FF', alignItems: 'center', justifyContent: 'center' },
-  logsAccumulationLabel: { color: COLORS.primaryDark, fontSize: 10, fontWeight: '800', letterSpacing: 0.75 },
+  logsAccumulationLabel: { color: COLORS.primaryDark, fontSize: 13, fontWeight: '700' },
   logsAccumulationPercent: { flexDirection: 'row', alignItems: 'baseline', gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: RADIUS.full, backgroundColor: COLORS.primarySubtle },
   logsAccumulationPercentValue: { color: COLORS.primaryDark, fontSize: 12, fontWeight: '800' },
   logsAccumulationPercentLabel: { color: COLORS.textSecondary, fontSize: 10, fontWeight: '600' },

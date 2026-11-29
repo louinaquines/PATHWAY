@@ -51,6 +51,7 @@ export default function ApprovedStudentHome({ student, metrics, recent, width, g
         <ScreenEntrance style={[styles.card, styles.hero]}>
           <HomeSurface waves />
           <View style={styles.heroTop}>
+            <Text style={styles.blueLabel}>Total hours</Text>
           </View>
           <View style={styles.hoursRow}>
             <Text style={styles.hours} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{metrics.rendered.toFixed(1)}<Text style={styles.hoursTotal}>  /  {metrics.required} hrs</Text></Text>
@@ -152,7 +153,7 @@ const styles = StyleSheet.create({
   heroTop: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   blueIcon: { width: 40, height: 40, borderRadius: 13, backgroundColor: '#EDF5FF', alignItems: 'center', justifyContent: 'center' },
-  blueLabel: { fontSize: 11, fontWeight: '600', color: COLORS.primary, letterSpacing: 0.7 },
+  blueLabel: { fontSize: 13, fontWeight: '700', color: COLORS.primaryDark },
   percentBadge: { backgroundColor: '#EDF5FF', borderRadius: 20, paddingHorizontal: 10, paddingVertical: 6 },
   percent: { fontSize: 11, fontWeight: '700', color: COLORS.primary },
   hours: { fontVariant: ['tabular-nums'], flexShrink: 1, fontSize: 34, lineHeight: 38, fontWeight: '700', color: '#0A1631' },

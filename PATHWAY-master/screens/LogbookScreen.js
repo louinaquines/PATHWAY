@@ -8,6 +8,7 @@ import {
   StatusBar,
   ActivityIndicator,
   KeyboardAvoidingView,
+  Keyboard,
   Platform,
   AppState,
   Animated,
@@ -251,6 +252,14 @@ export default function LogbookScreen({ navigation }) {
   const [recoveryRequired, setRecoveryRequired] = useState(false);
   const [expanded, setExpanded] = useState(null);
   const [filter, setFilter] = useState('all');
+  // Android modals don't resize for the keyboard, so lift the sheet by the keyboard's height.
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  useEffect(() => {
+    if (Platform.OS !== 'android') return undefined;
+    const show = Keyboard.addListener('keyboardDidShow', e => setKeyboardHeight(e.endCoordinates?.height || 0));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardHeight(0));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
   const [fabWide, setFabWide] = useState(true);
   const [pageState, setPageState] = useState({ cursor: null, hasMore: false });
   const [loadingMore, setLoadingMore] = useState(false);
@@ -578,8 +587,8 @@ export default function LogbookScreen({ navigation }) {
       {!eligible && <Text style={{ color: COLORS.textMuted, padding: 16 }}>{PLACEMENT_REQUIRED}</Text>}
       <Modal visible={modal} transparent animationType="slide" onRequestClose={closeModal}>
         <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={styles.modalOverlay}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={[styles.modalOverlay, Platform.OS === 'android' && keyboardHeight > 0 && { paddingBottom: keyboardHeight }]}
         >
           <View style={[styles.modalSheet, { marginTop: insets.top + 8, paddingBottom: Math.max(16, insets.bottom) }]}>
             <StudentSurface tone="page" />
@@ -623,8 +632,6 @@ export default function LogbookScreen({ navigation }) {
                     <Text style={styles.hoursSuffix}>hrs</Text>
                   </View>
                 </View>
-                <View style={styles.quickRow}>{(daily ? [4, 8, 9, 10] : [16, 24, 32, 40]).map(v => <TouchableOpacity key={v} disabled={saving || recoveryRequired} onPress={() => { setHours(String(v)); setMissing(m => ({ ...m, hours: false })); }}
-                  style={[styles.quick, Number(hours) === v && styles.quickOn]} accessibilityRole="button" accessibilityLabel={`${v} hours`}><Text style={[styles.quickText, Number(hours) === v && styles.quickTextOn]}>{v}</Text></TouchableOpacity>)}</View>
               </View>
 
               <View style={[styles.paperPage, missing.notes && !rawNotes.trim() && styles.fieldMissing]}>

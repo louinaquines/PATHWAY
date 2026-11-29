@@ -122,7 +122,7 @@ export default function ApprovedStudentHome({ student, metrics, recent, width, g
 const styles = StyleSheet.create({
   page: { backgroundColor: '#F9FBFF' },
   surfaceArtwork: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, overflow: 'hidden' },
-  scroll: { paddingHorizontal: 18, paddingTop: 14, paddingBottom: 88 },
+  scroll: { paddingHorizontal: 18, paddingTop: 14, paddingBottom: 130 },
   body: { width: '100%', maxWidth: 620, alignSelf: 'center', gap: 18 },
   // Fixed height: two-line greeting (Welcome, / first name) + department; never grows with the name.
   welcome: { flexDirection: 'row', alignItems: 'center', height: 148, paddingHorizontal: 18, borderRadius: 22, backgroundColor: '#EDF5FF', overflow: 'hidden' },

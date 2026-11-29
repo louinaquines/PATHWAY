@@ -610,7 +610,6 @@ export default function StudentDashboard({ navigation }) {
                 </Pressable>
                 {index === 1 && (
                   <View style={styles.centerNavSlot}>
-                    <View pointerEvents="none" style={styles.centerNavHalo} />
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel="Add logbook entry"
@@ -1758,8 +1757,8 @@ const styles = StyleSheet.create({
     maxWidth: 760,
     alignSelf: 'center',
     padding: 18,
-    // Navigation is outside the scroll viewport. Only clear the 64px message FAB.
-    paddingBottom: 80,
+    // The navigation dock floats over the page; leave room so the last card can scroll above it.
+    paddingBottom: 130,
     gap: 18,
   },
   profileScroll: { paddingBottom: 26, gap: 14 },
@@ -2415,8 +2414,13 @@ const styles = StyleSheet.create({
   quickMessageHover: { backgroundColor: COLORS.primarySubtle, borderColor: COLORS.secondary, transform: [{ translateY: -2 }, { scale: 1.06 }], ...SHADOWS.card },
   quickMessagePressed: { backgroundColor: COLORS.secondaryLight, borderColor: COLORS.primary },
   quickMessagePressMotion: { transform: [{ scale: 0.94 }] },
+  // Floats over the page: no band behind it, content scrolls underneath.
   bottomBar: {
-    backgroundColor: COLORS.background,
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'transparent',
     paddingHorizontal: 12,
     paddingTop: 8,
   },
@@ -2466,9 +2470,9 @@ const styles = StyleSheet.create({
   tabIndicatorDot: { width: 5, height: 5, borderRadius: RADIUS.full, backgroundColor: COLORS.primary, marginTop: 1 },
   centerNavSlot: { flex: 1, minHeight: 54, position: 'relative', alignItems: 'center', justifyContent: 'center' },
   centerNavHalo: { position: 'absolute', top: -32, left: '50%', marginLeft: -38, width: 76, height: 76, borderRadius: 38, backgroundColor: COLORS.background, zIndex: 2 },
-  centerNavButton: { position: 'absolute', top: -26, left: '50%', marginLeft: -31, width: 62, height: 62, borderRadius: RADIUS.full, backgroundColor: COLORS.primary, borderWidth: 4, borderColor: COLORS.background, alignItems: 'center', justifyContent: 'center', zIndex: 3, ...SHADOWS.card, ...Platform.select({ web: { cursor: 'pointer', transitionProperty: 'background-color, border-color, transform, box-shadow', transitionDuration: '180ms' }, default: {} }) },
-  centerNavButtonHover: { backgroundColor: COLORS.primaryDark, borderColor: COLORS.surface, ...SHADOWS.card },
-  centerNavButtonFocus: { borderColor: COLORS.focusRing },
+  centerNavButton: { position: 'absolute', top: -26, left: '50%', marginLeft: -31, width: 62, height: 62, borderRadius: RADIUS.full, backgroundColor: COLORS.primary, borderWidth: 0, alignItems: 'center', justifyContent: 'center', zIndex: 3, ...SHADOWS.card, ...Platform.select({ web: { cursor: 'pointer', transitionProperty: 'background-color, border-color, transform, box-shadow', transitionDuration: '180ms' }, default: {} }) },
+  centerNavButtonHover: { backgroundColor: COLORS.primaryDark, ...SHADOWS.card },
+  centerNavButtonFocus: { borderWidth: 3, borderColor: COLORS.focusRing },
   centerNavButtonHoverMotion: { transform: [{ translateY: -3 }, { scale: 1.07 }] },
   centerNavButtonPressed: { backgroundColor: COLORS.primaryDark },
   centerNavButtonPressMotion: { transform: [{ scale: 0.94 }] },

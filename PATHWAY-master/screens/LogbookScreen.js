@@ -33,6 +33,7 @@ import StudentScreenSkeleton from '../components/StudentScreenSkeleton';
 import ScrollView from '../components/RefreshableScrollView';
 import StudentSurface from '../components/StudentSurface';
 import JournalHeaderArtwork from '../components/JournalHeaderArtwork';
+import Svg, { Circle as SvgCircle } from 'react-native-svg';
 import { AttentionBanner, FilterChips, JournalPage, WeekHeader, WeekPages, entryDate, mondayOf } from '../components/JournalPieces';
 import {
   ChevronLeftIcon,
@@ -586,52 +587,57 @@ export default function LogbookScreen({ navigation }) {
             {/* Modal drag handle */}
             <View style={styles.sheetHandle} />
 
-            {/* Modal header */}
-            <View style={styles.modalHeader}>
-              <StudentSurface />
-              <View pointerEvents="none" accessible={false} style={styles.journalModalArtwork}><JournalHeaderArtwork /></View>
-              <View style={styles.modalHeaderCopy}>
-                <Text style={styles.modalTitle}>{editingEntry ? `${editingEntry.status === 'draft' ? 'Continue' : 'Revise'} ${daily ? 'Daily' : 'Weekly'} Entry` : `New ${daily ? 'Daily' : 'Weekly'} Entry`}</Text>
-                <Text style={styles.modalWeek}>
-                  {editingEntry && editingEntry.status !== 'draft' ? journalEntryTitle(editingEntry) : draftSettings ? `${draftSettings.periodStart}${daily ? '' : ` – ${draftSettings.periodEnd}`}` : 'Reporting period unavailable'}
-                </Text>
-              </View>
-              <TouchableOpacity onPress={closeModal} style={styles.modalCloseBtn} activeOpacity={0.7}>
-                <CloseIcon size={20} color={COLORS.textSecondary} />
-              </TouchableOpacity>
-            </View>
+            {/* Modal header: human dates and a week tag; no drawing so the form gets the room */}
+            {(() => {
+              const nice = v => { const d = /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? new Date(`${v}T00:00:00`) : null; return d ? d.toLocaleDateString('en-PH', { month: 'short', day: 'numeric' }) : ''; };
+              const src = editingEntry && editingEntry.status !== 'draft' ? editingEntry : draftSettings;
+              const start = src?.periodStart, end = src?.periodEnd;
+              const range = start ? `${nice(start)}${!daily && end ? ` – ${nice(end)}` : ''}` : 'Reporting period unavailable';
+              const wk = start ? (() => { const d = new Date(`${start}T00:00:00`); const jan1 = new Date(d.getFullYear(), 0, 1); return Math.ceil(((d - jan1) / 86400000 + jan1.getDay() + 1) / 7); })() : null;
+              return <View style={styles.sheetHead}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={styles.sheetKicker}>{editingEntry ? (editingEntry.status === 'draft' ? 'Continue draft' : 'Revise entry') : daily ? 'New daily entry' : 'New weekly entry'}</Text>
+                  <View style={styles.sheetRangeRow}><Text style={styles.sheetRange}>{range}</Text>{!!wk && <View style={styles.weekTag}><Text style={styles.weekTagText}>Week {wk}</Text></View>}</View>
+                </View>
+                <TouchableOpacity onPress={closeModal} style={styles.modalCloseBtn} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="Close"><CloseIcon size={20} color={COLORS.textSecondary} /></TouchableOpacity>
+              </View>;
+            })()}
 
             <ScrollView style={styles.modalFormScroll} contentContainerStyle={styles.modalFormContent} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets={false}>
               {revisingRejected && (
                 <View style={styles.revisionBox} accessibilityRole="alert">
-                  <Text style={styles.revisionTitle}>Changes requested by your coordinator</Text>
+                  <View style={styles.revisionTape} />
+                  <Text style={styles.revisionTitle}>Coordinator note</Text>
                   {revisionReason ? <Text style={styles.revisionReason}>“{revisionReason}”</Text> : null}
                   <Text style={[styles.revisionHint, !unchangedRevision && styles.revisionHintDone]}>{unchangedRevision ? 'Edit your notes to address this feedback before resubmitting.' : 'Notes updated. You can resubmit when ready.'}</Text>
                 </View>
               )}
 
-              {/* Hours input */}
-              <Text style={styles.fieldLabel}>{daily ? 'Hours Rendered That Day' : 'Hours Rendered This Week'}</Text>
-              <View style={[styles.fieldWrap, missing.hours && !hours && styles.fieldMissing]}>
-                <ClockIcon size={16} color={missing.hours && !hours ? '#B3261E' : COLORS.textMuted} />
-                <TextInput
-                  style={styles.fieldInput}
-                  placeholder={daily ? 'e.g. 8' : 'e.g. 40'}
-                  placeholderTextColor={COLORS.textPlaceholder}
-                  value={hours}
-                  onChangeText={value => { setHours(value); if (value) setMissing(m => ({ ...m, hours: false })); }}
-                  editable={!saving && !recoveryRequired}
-                  keyboardType="numeric"
-                />
-                <Text style={styles.fieldUnit}>hrs</Text>
-              </View>
+              {/* Hours stepper */}
+              {(() => {
+                const max = daily ? 24 : 80, n = Number(hours) || 0;
+                const step = d => { const next = Math.max(0, Math.min(max, n + d)); setHours(String(next)); setMissing(m => ({ ...m, hours: false })); };
+                const boxes = daily ? 0 : 5, filled = Math.min(boxes, Math.floor(n / 8));
+                return <View style={[styles.hoursCard, missing.hours && !hours && styles.fieldMissing]}>
+                  <Text style={styles.paperLabel}>{daily ? 'Hours that day' : 'Hours this week'}</Text>
+                  <View style={styles.stepRow}>
+                    <TouchableOpacity onPress={() => step(-1)} disabled={saving || recoveryRequired || n <= 0} style={styles.stepBtn} accessibilityRole="button" accessibilityLabel="One hour less"><Text style={styles.stepBtnText}>−</Text></TouchableOpacity>
+                    <TextInput style={styles.stepInput} value={hours} placeholder="0" placeholderTextColor={COLORS.textPlaceholder} keyboardType="numeric" editable={!saving && !recoveryRequired}
+                      onChangeText={value => { setHours(value.replace(/[^\d.]/g, '')); if (value) setMissing(m => ({ ...m, hours: false })); }} accessibilityLabel="Hours rendered" />
+                    <TouchableOpacity onPress={() => step(1)} disabled={saving || recoveryRequired || n >= max} style={styles.stepBtn} accessibilityRole="button" accessibilityLabel="One hour more"><Text style={styles.stepBtnText}>+</Text></TouchableOpacity>
+                    <Text style={styles.stepUnit}>hrs</Text>
+                    {boxes > 0 && <View style={styles.dayBoxes} accessible accessibilityLabel={`About ${filled} of 5 workdays`}>{Array.from({ length: boxes }).map((_, i) => <View key={i} style={[styles.dayBox, i < filled && styles.dayBoxOn]} />)}</View>}
+                  </View>
+                </View>;
+              })()}
 
               {/* Notes input */}
-              <Text style={styles.fieldLabel}>{daily ? 'Today’s Activities & Tasks' : 'Weekly Activities & Tasks'}</Text>
-              <View style={[styles.fieldWrap, styles.textAreaWrap, missing.notes && !rawNotes.trim() && styles.fieldMissing]}>
+              <View style={[styles.paperPage, missing.notes && !rawNotes.trim() && styles.fieldMissing]}>
+                <Text style={styles.paperLabel}>{daily ? 'What did you do today?' : 'What did you do this week?'}</Text>
+                <View pointerEvents="none" style={styles.ruled}>{Array.from({ length: 9 }).map((_, i) => <View key={i} style={styles.ruleLine} />)}</View>
                 <TextInput
                   style={styles.textArea}
-                  placeholder={`Describe what you accomplished ${daily ? 'today' : 'this week'}, what you learned, and any challenges…`}
+                  placeholder="Start with your main tasks, then what you learned…"
                   placeholderTextColor={COLORS.textPlaceholder}
                   value={rawNotes}
                   editable={!saving && !recoveryRequired}
@@ -639,18 +645,23 @@ export default function LogbookScreen({ navigation }) {
                   multiline
                   textAlignVertical="top"
                 />
+                <View style={styles.promptRow}>{['Tasks', 'Learned', 'Challenges'].map(label => <TouchableOpacity key={label} disabled={saving || recoveryRequired} onPress={() => { setRawNotes(v => `${v}${v && !v.endsWith('\n') ? '\n' : ''}${label}: `); setRefined(''); }} style={styles.promptChip} accessibilityRole="button" accessibilityLabel={`Add a ${label} line`}><Text style={styles.promptChipText}>+ {label}</Text></TouchableOpacity>)}</View>
               </View>
 
-              <Text style={[styles.wordCount, wordCount >= minWords && styles.wordCountOk]}>{wordCount} / {minWords} words minimum</Text>
-              {/* Refined output */}
-              <TouchableOpacity style={[styles.refineBtn, styles.aiRefineBtn, (refining || saving || recoveryRequired) && { opacity: 0.6 }]} onPress={requestAiRefinement} disabled={refining || saving || recoveryRequired} accessibilityLabel="Request optional AI journal refinement" accessibilityRole="button" accessibilityState={{ disabled: refining || saving || recoveryRequired, busy: refining }}>
-                {refining ? <ActivityIndicator size="small" color="#2563EB" /> : <SparklesIcon size={20} color="#2563EB" />}
-                <View style={styles.assistCopy}>
-                  <Text style={styles.aiRefineTitle}>{refining ? 'Generating suggestion…' : 'Refine with AI'}</Text>
-                  <Text style={styles.assistCaption}>Optional · powered by AI</Text>
-                </View>
-                {!refining && <ArrowRightIcon size={18} color="#2563EB" />}
-              </TouchableOpacity>
+              <View style={styles.wordRow}>
+                {(() => {
+                  const ratio = Math.min(1, wordCount / minWords), size = 26, r = 10, c = 2 * Math.PI * r;
+                  const color = wordCount >= minWords ? '#10B981' : missing.notes ? '#F59E0B' : wordCount ? '#0B5FD3' : '#CBD5E1';
+                  return <View style={styles.wordRing} accessible accessibilityLabel={`${wordCount} of ${minWords} words`}>
+                    <Svg width={size} height={size}><SvgCircle cx={13} cy={13} r={r} stroke="#E6EEFA" strokeWidth={3.5} fill="none" /><SvgCircle cx={13} cy={13} r={r} stroke={color} strokeWidth={3.5} fill="none" strokeLinecap="round" strokeDasharray={`${c * ratio} ${c}`} transform="rotate(-90 13 13)" /></Svg>
+                    <Text style={[styles.wordText, wordCount >= minWords && { color: '#0C8A5F' }]}>{wordCount} of {minWords} words</Text>
+                  </View>;
+                })()}
+                <TouchableOpacity style={[styles.polishPill, (!rawNotes.trim() || refining || saving || recoveryRequired) && styles.polishPillOff]} onPress={requestAiRefinement} disabled={!rawNotes.trim() || refining || saving || recoveryRequired} accessibilityRole="button" accessibilityLabel="Polish with AI, optional">
+                  {refining ? <ActivityIndicator size="small" color="#2563EB" /> : <SparklesIcon size={15} color={rawNotes.trim() ? '#2563EB' : '#94A3B8'} />}
+                  <Text style={[styles.polishText, !rawNotes.trim() && { color: '#94A3B8' }]}>{refining ? 'Polishing…' : 'Polish with AI'}</Text>
+                </TouchableOpacity>
+              </View>
               {aiConsentOpen && !refining && (
                 <View style={styles.aiConsentBox} accessibilityRole="alert">
                   <Text style={styles.aiConsentTitle}>Send these notes to AI?</Text>
@@ -693,11 +704,6 @@ export default function LogbookScreen({ navigation }) {
                 </View>
               ) : null}
 
-              {!saving && !recoveryRequired && (!hours || !rawNotes.trim()) && (
-                <Text style={styles.submitHint} accessibilityLiveRegion="polite">
-                  {!hours && !rawNotes.trim() ? 'Enter your hours rendered and your logbook notes to submit.' : !hours ? 'Enter your hours rendered to submit.' : 'Write your logbook notes to submit.'}
-                </Text>
-              )}
               {/* Action buttons */}
               <View style={styles.modalActions}>
                 <TouchableOpacity
@@ -723,7 +729,7 @@ export default function LogbookScreen({ navigation }) {
                     <ActivityIndicator color="#fff" size="small" />
                   ) : (
                     <>
-                  <Text style={styles.submitBtnText}>{recoveryRequired ? 'Retry submission' : editingEntry ? editingEntry.status === 'draft' ? 'Submit draft' : 'Resubmit note' : 'Submit Log'}</Text>
+                  <Text style={styles.submitBtnText}>{recoveryRequired ? 'Retry submission' : editingEntry ? editingEntry.status === 'draft' ? 'Submit draft' : 'Resubmit note' : 'Submit entry'}</Text>
                       <ArrowRightIcon size={15} color="#fff" />
                     </>
                   )}
@@ -1362,17 +1368,47 @@ const styles = StyleSheet.create({
     height: 120,
   },
   textArea: {
-    flex: 1,
-    fontSize: 13.5,
+    minHeight: 234,
+    fontSize: 14.5,
     color: COLORS.textPrimary,
-    lineHeight: 20,
+    lineHeight: 26,
+    paddingTop: 4,
   },
 
   // ── Refine button ─────────────────────────────────────────────────────────────
   feedbackBox: { marginTop: 10, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: '#FDE68A', backgroundColor: '#FFFBEB' },
   feedbackTitle: { fontSize: 11, fontWeight: '800', letterSpacing: 0.6, textTransform: 'uppercase', color: '#B45309', marginBottom: 4 },
   feedbackText: { fontSize: 13, lineHeight: 19, color: '#78350F' },
-  revisionBox: { marginBottom: 14, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#FDE68A', backgroundColor: '#FFFBEB' },
+  revisionBox: { marginTop: 8, marginBottom: 16, padding: 14, paddingTop: 16, borderRadius: 4, borderBottomRightRadius: 16, backgroundColor: '#FFE4E4', transform: [{ rotate: '-0.8deg' }] },
+  revisionTape: { position: 'absolute', top: -8, left: '42%', width: 56, height: 14, backgroundColor: 'rgba(255,255,255,0.75)', transform: [{ rotate: '3deg' }] },
+  sheetHead: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 6, paddingBottom: 14 },
+  sheetKicker: { color: COLORS.textMuted, fontSize: 13, fontWeight: '600' },
+  sheetRangeRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2, flexWrap: 'wrap' },
+  sheetRange: { color: '#0A1631', fontSize: 22, fontWeight: '700' },
+  weekTag: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: '#E8F1FF' },
+  weekTagText: { color: '#1D5FD0', fontSize: 12, fontWeight: '700' },
+  paperLabel: { color: '#0A1631', fontSize: 14, fontWeight: '700', marginBottom: 8 },
+  hoursCard: { backgroundColor: COLORS.surface, borderRadius: 16, borderWidth: 1, borderColor: '#E3ECFA', padding: 14, marginBottom: 12 },
+  stepRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  stepBtn: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#EDF5FF', alignItems: 'center', justifyContent: 'center' },
+  stepBtnText: { color: '#0B5FD3', fontSize: 22, fontWeight: '700', lineHeight: 24 },
+  stepInput: { minWidth: 56, textAlign: 'center', color: '#0A1631', fontSize: 26, fontWeight: '700', fontVariant: ['tabular-nums'], paddingVertical: 0 },
+  stepUnit: { color: COLORS.textMuted, fontSize: 14 },
+  dayBoxes: { flexDirection: 'row', gap: 4, marginLeft: 'auto' },
+  dayBox: { width: 12, height: 16, borderRadius: 3, borderWidth: 1.5, borderColor: '#C7D6EE' },
+  dayBoxOn: { backgroundColor: '#0B5FD3', borderColor: '#0B5FD3' },
+  paperPage: { backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#E3ECFA', padding: 14, paddingBottom: 10 },
+  ruled: { position: 'absolute', left: 14, right: 14, top: 62 },
+  ruleLine: { height: 26, borderBottomWidth: 1, borderBottomColor: '#EEF3FA' },
+  promptRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
+  promptChip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: '#F4F7FD', borderWidth: 1, borderColor: '#E3ECFA' },
+  promptChipText: { color: '#3F5E91', fontSize: 12.5, fontWeight: '600' },
+  wordRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10, marginBottom: 4 },
+  wordRing: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  wordText: { color: COLORS.textSecondary, fontSize: 13, fontVariant: ['tabular-nums'] },
+  polishPill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: '#E8F1FF' },
+  polishPillOff: { backgroundColor: '#F1F5F9' },
+  polishText: { color: '#1D5FD0', fontSize: 13, fontWeight: '700' },
   revisionTitle: { fontSize: 13.5, fontWeight: '700', color: '#92400E' },
   revisionReason: { marginTop: 6, fontSize: 13, lineHeight: 19, color: '#78350F' },
   revisionHint: { marginTop: 8, fontSize: 12, fontWeight: '600', color: '#B45309' },

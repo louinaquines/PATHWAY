@@ -200,6 +200,8 @@ export default function NotificationsScreen({ navigation, route }) {
   useEffect(() => {
     const onBack = () => {
       if (!conversation) return false;
+      // Opened straight into the coordinator chat: leave the screen instead of showing the inbox.
+      if (route?.params?.openCoordinatorChat) { navigation.goBack(); return true; }
       activeChat.current = null;
       setConversation(null);
       return true;
@@ -349,7 +351,7 @@ export default function NotificationsScreen({ navigation, route }) {
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <StatusBar barStyle="dark-content" backgroundColor={COLORS.surface} />
       <View style={[styles.header, { paddingTop: Math.max(insets.top, SPACE.sm) }]}>
-        <MotionTouchableOpacity onPress={() => { activeChat.current = null; setConversation(null); }} style={styles.headerButton} accessibilityRole="button" accessibilityLabel="Back to inbox"><ChevronLeftIcon size={21} color={COLORS.primaryDark} /></MotionTouchableOpacity>
+        <MotionTouchableOpacity onPress={() => { if (route?.params?.openCoordinatorChat) { navigation.goBack(); return; } activeChat.current = null; setConversation(null); }} style={styles.headerButton} accessibilityRole="button" accessibilityLabel={route?.params?.openCoordinatorChat ? 'Go back' : 'Back to inbox'}><ChevronLeftIcon size={21} color={COLORS.primaryDark} /></MotionTouchableOpacity>
         <View style={styles.headerIdentity}>
           <View style={styles.avatarSmall}><Text style={styles.avatarText}>{conversation.name.slice(0, 1).toUpperCase()}</Text></View>
           <View style={styles.headerIdentityCopy}>

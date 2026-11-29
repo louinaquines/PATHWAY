@@ -902,11 +902,6 @@ function Gate({
               <Text style={styles.gateHelpText}>Stuck? <Text style={styles.gateHelpLink}>Ask your coordinator</Text></Text>
               <ChevronRightIcon size={16} color={COLORS.primary} />
             </MotionTouchableOpacity>
-            {placementStatus !== 'not_started' && <MotionTouchableOpacity accessibilityRole="button" onPress={() => navigation.navigate('WorkplaceSupport')} style={styles.gateHelp}>
-              <InfoIcon size={17} color={COLORS.primary} />
-              <Text style={styles.gateHelpText}>Workplace concern? <Text style={styles.gateHelpLink}>Get support</Text></Text>
-              <ChevronRightIcon size={16} color={COLORS.primary} />
-            </MotionTouchableOpacity>}
           </View>
         </View>
       </ScrollView>

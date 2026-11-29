@@ -30,13 +30,16 @@ export default function ApprovedStudentHome({ student, metrics, recent, width, g
   const progress = Number.isFinite(metrics.progress) ? Math.max(0, Math.min(metrics.progress, 1)) : 0;
   const percent = Math.round(progress * 100);
   const compact = width < 370;
+  // Tablets: two columns (hours on the left, company and activity on the right).
+  const wideLayout = width >= 760;
   const initials = ((student?.firstName?.[0] || '') + (student?.lastName?.[0] || '')).toUpperCase() || 'ST';
   const guideSize = compact ? 100 : 120;
 
   return (
     <ScrollView showsVerticalScrollIndicator={false} style={styles.page} contentContainerStyle={styles.scroll}>
       <HomeSurface tone="page" />
-      <View style={styles.body}>
+      <View style={[styles.body, wideLayout && styles.bodyWide]}>
+        <View style={[styles.column, wideLayout && styles.columnWide]}>
         <ScreenEntrance style={[styles.welcome, compact && styles.welcomeCompact]}>
           <HomeSurface tone="welcome" waves />
           <View style={[styles.welcomeCopy, { paddingRight: compact ? 104 : 122 }]}>
@@ -88,6 +91,8 @@ export default function ApprovedStudentHome({ student, metrics, recent, width, g
           </MotionTouchableOpacity>
         </ScreenEntrance>
 
+        </View>
+        <View style={[styles.column, wideLayout && styles.columnWide]}>
         <View style={styles.sectionTitle}><Text style={styles.sectionHeading}>My company</Text><BuildingIcon size={19} color={COLORS.primary} /></View>
         <MotionTouchableOpacity disabled={!placement.assigned} onPress={() => go('PlacementDetails')} accessibilityRole="button" accessibilityLabel={`My company: ${placement.companyName || 'not assigned yet'}. View company placement.`} style={[styles.card, styles.placement]}>
           <View style={styles.placementCopy}>
@@ -124,6 +129,7 @@ export default function ApprovedStudentHome({ student, metrics, recent, width, g
             </View>
           )) : <View style={[styles.card, styles.activity]}><LogbookIcon size={24} color={COLORS.primary} /><View style={styles.activityCopy}><Text style={styles.activityText}>No recent activity</Text><Text style={styles.activityDate}>Your attendance, journals and updates will appear here.</Text></View></View>}
         </View>
+        </View>
       </View>
     </ScrollView>
   );
@@ -134,6 +140,9 @@ const styles = StyleSheet.create({
   surfaceArtwork: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, overflow: 'hidden' },
   scroll: { paddingHorizontal: 18, paddingTop: 14, paddingBottom: 130 },
   body: { width: '100%', maxWidth: 620, alignSelf: 'center', gap: 18 },
+  bodyWide: { maxWidth: 1100, flexDirection: 'row', alignItems: 'flex-start', gap: 22 },
+  column: { gap: 18 },
+  columnWide: { flex: 1, minWidth: 0 },
   // Fixed height: two-line greeting (Welcome, / first name) + department; never grows with the name.
   welcome: { flexDirection: 'row', alignItems: 'center', height: 148, paddingHorizontal: 18, borderRadius: 22, backgroundColor: '#EDF5FF', overflow: 'hidden' },
   welcomeCompact: { height: 132 },

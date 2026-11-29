@@ -2463,6 +2463,9 @@ const styles = StyleSheet.create({
   },
   bottomDock: {
     position: 'relative',
+    width: '100%',
+    maxWidth: 520,
+    alignSelf: 'center',
     flexDirection: 'row',
     backgroundColor: COLORS.surface,
     padding: 5,

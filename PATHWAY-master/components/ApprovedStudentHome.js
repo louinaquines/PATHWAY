@@ -38,7 +38,6 @@ export default function ApprovedStudentHome({ student, metrics, recent, width, g
         <ScreenEntrance style={[styles.card, styles.hero]}>
           <HomeSurface waves />
           <View style={styles.heroTop}>
-            <View style={styles.labelRow}><View style={[styles.blueIcon, styles.heroIcon]}><ClockIcon size={18} color={COLORS.primary} /></View><Text style={styles.blueLabel}>TOTAL OJT HOURS</Text></View>
           </View>
           <View style={styles.hoursRow}>
             <Text variant="heading" style={styles.hours} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{metrics.rendered.toFixed(1)}<Text style={styles.hoursTotal}>  /  {metrics.required} hrs</Text></Text>

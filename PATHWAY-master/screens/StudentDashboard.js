@@ -1069,12 +1069,6 @@ function LogsPanel({ logbook, openAttendance, openProgress, logbookRecords = [],
       {/* Hours retain their existing attendance-backed values. */}
       <ScreenEntrance style={styles.logsAccumulationCard}>
         <StudentSurface waves />
-        <View style={styles.logsAccumulationHeader}>
-          <View style={styles.logsAccumulationLabelGroup}>
-            <View style={styles.logsAccumulationIcon}><ClockIcon size={18} color={COLORS.primary} /></View>
-            <Text style={styles.logsAccumulationLabel}>OJT HOURS</Text>
-          </View>
-        </View>
 
         <View style={styles.logsHoursRow}>
           <Text variant="heading" style={styles.logsAccumulationValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{metrics.rendered.toFixed(1)}<Text style={styles.logsAccumulationUnit}>  /  {metrics.required} hrs</Text></Text>

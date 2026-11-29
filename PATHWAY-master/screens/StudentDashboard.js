@@ -1582,13 +1582,12 @@ function SettingsPanel({ student, notificationsEnabled, notificationPreferenceLo
         </View>
       </Card>
 
+      <View style={styles.settingsGroup}>
+      <Text style={styles.settingsGroupLabel}>App preferences</Text>
       <Card style={styles.settingsGroupCard}>
-        <View style={styles.settingsSectionBanner}>
-          <StudentSurface waves />
-          <View pointerEvents="none" style={styles.settingsSectionWatermark}><SettingsIcon filled size={65} color="#C8E3FF" /></View>
-          <View style={styles.profileBannerHeading}><View style={styles.settingsPreferenceIcon}><BellIcon size={19} color={COLORS.primary} /></View><Text style={styles.settingsSectionTitle}>App preferences</Text></View>
-        </View>
         <SettingRow
+          first
+          tint="blue"
           Icon={BellIcon}
           title="Notifications"
           value="Coordinator updates on this device"
@@ -1607,19 +1606,18 @@ function SettingsPanel({ student, notificationsEnabled, notificationPreferenceLo
             />
           )}
         />
-        <SettingRow Icon={SettingsIcon} title="Appearance" value="Light" onPress={() => onOpenScreen('Appearance')} />
-        {student.username && <SettingRow Icon={LockIcon} title="Change password" value="Update your current password" onPress={() => setChangingPassword(true)} />}
+        <SettingRow tint="violet" Icon={SettingsIcon} title="Appearance" value="Theme for this device" detail="Light" onPress={() => onOpenScreen('Appearance')} />
+        {student.username && <SettingRow tint="amber" Icon={LockIcon} title="Change password" value="Update your current password" onPress={() => setChangingPassword(true)} />}
       </Card>
+      </View>
 
+      <View style={styles.settingsGroup}>
+      <Text style={styles.settingsGroupLabel}>Support and privacy</Text>
       <Card style={styles.settingsGroupCard}>
-        <View style={styles.settingsSectionBanner}>
-          <StudentSurface waves />
-          <View pointerEvents="none" style={styles.settingsSectionWatermark}><FileIcon filled size={65} color="#C8E3FF" /></View>
-          <View style={styles.profileBannerHeading}><View style={styles.settingsPreferenceIcon}><FileIcon size={19} color={COLORS.primary} /></View><Text style={styles.settingsSectionTitle}>Support and privacy</Text></View>
-        </View>
-        <SettingRow Icon={FileIcon} title="Help center" value="PATHWAY support information" onPress={() => onOpenScreen('HelpCenter')} />
-        <SettingRow Icon={InfoIcon} title="Privacy" value="Review how your records are used" onPress={() => onOpenScreen('Privacy')} />
+        <SettingRow first tint="green" Icon={FileIcon} title="Help center" value="Guides and answers for PATHWAY" onPress={() => onOpenScreen('HelpCenter')} />
+        <SettingRow tint="slate" Icon={InfoIcon} title="Privacy" value="How your records are used" onPress={() => onOpenScreen('Privacy')} />
       </Card>
+      </View>
 
       <View style={styles.settingsSignOutGroup}>
         <Text style={styles.settingsSignOutHint}>You can sign back in at any time.</Text>
@@ -1637,16 +1635,24 @@ function SettingsPanel({ student, notificationsEnabled, notificationPreferenceLo
   );
 }
 
-function SettingRow({ Icon, title, value, trailing, onPress }) {
+const SETTING_TINTS = {
+  blue: ['#E8F1FF', '#1D5FD0'], violet: ['#F1ECFF', '#6D4BD8'], amber: ['#FFF4E0', '#C26A05'],
+  green: ['#E6F8F0', '#0C8A5F'], slate: ['#EEF1F6', '#475569'],
+};
+function SettingRow({ Icon, title, value, detail, trailing, onPress, tint = 'blue', first = false }) {
   const Row = onPress ? MotionTouchableOpacity : View;
+  const [bg, fg] = SETTING_TINTS[tint] || SETTING_TINTS.blue;
   return (
     <Row style={styles.settingsPreferenceRow} onPress={onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={onPress ? `Open ${title}` : undefined}>
-      <View style={styles.settingsPreferenceIcon}><Icon size={16} color={COLORS.secondary} /></View>
-      <View style={styles.settingCopy}>
-        <Text style={styles.settingTitle}>{title}</Text>
-        <Text style={styles.settingValue}>{value}</Text>
+      <View style={[styles.settingsPreferenceIcon, { backgroundColor: bg }]}><Icon size={18} color={fg} /></View>
+      <View style={[styles.settingsRowBody, !first && styles.settingsRowDivider]}>
+        <View style={styles.settingCopy}>
+          <Text style={styles.settingsRowTitle}>{title}</Text>
+          <Text style={styles.settingsRowValue} numberOfLines={1}>{value}</Text>
+        </View>
+        {!!detail && <Text style={styles.settingsRowDetail}>{detail}</Text>}
+        {trailing || (onPress ? <ChevronRightIcon size={18} color="#A3AEC2" /> : null)}
       </View>
-      {trailing || (onPress ? <ChevronRightIcon size={18} color={COLORS.textMuted} /> : null)}
     </Row>
   );
 }
@@ -2390,19 +2396,22 @@ const styles = StyleSheet.create({
   settingsStatusText: { fontSize: 10.5, fontWeight: '700' },
   settingsStatusApprovedText: { color: COLORS.successDark },
   settingsStatusPendingText: { color: COLORS.warningDark },
-  settingsGroupCard: { padding: 15, paddingBottom: 4, borderRadius: 18, borderColor: '#E5EDF8', overflow: 'hidden', ...SHADOWS.soft },
+  settingsGroupCard: { paddingVertical: 2, paddingHorizontal: 14, borderRadius: 18, borderColor: '#E5EDF8', overflow: 'hidden', ...SHADOWS.soft },
+  settingsGroup: { gap: 8 },
+  settingsGroupLabel: { marginLeft: 4, color: COLORS.textMuted, fontSize: 12.5, fontWeight: '600' },
+  settingsRowBody: { flex: 1, minWidth: 0, minHeight: 62, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10 },
+  settingsRowDivider: { borderTopWidth: 1, borderTopColor: COLORS.borderLight },
+  settingsRowTitle: { color: COLORS.textPrimary, fontSize: 14.5, fontWeight: '600' },
+  settingsRowValue: { color: COLORS.textMuted, fontSize: 12.5, marginTop: 2 },
+  settingsRowDetail: { color: COLORS.textSecondary, fontSize: 13 },
   settingsPreferenceRow: {
-    minHeight: 54,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingVertical: 9,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.borderLight,
+    gap: 12,
   },
   settingsPreferenceIcon: {
-    width: 34,
-    height: 34,
+    width: 36,
+    height: 36,
     borderRadius: 11,
     backgroundColor: COLORS.secondarySubtle,
     alignItems: 'center',

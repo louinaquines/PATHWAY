@@ -3044,7 +3044,16 @@ app.get('/student/attendance-risk', requireUser, async (req, res) => {
     if (!sectionSnap.exists) return res.json({ riskTier: null, dataStatus: 'Unavailable' });
     const section = sectionSnap.data();
     const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
-    const metrics = await require('./attendanceAiReview').loadAttendanceMetrics(adminDb.collection('users').doc(req.user.uid), student, section, today);
+    // Same inputs and adjustments as the coordinator's section analytics, so both always agree.
+    const { loadAttendanceInputs } = require('./attendanceAiReview');
+    const { attendanceAnalytics } = require('./attendanceAnalytics');
+    const { inputs } = await loadAttendanceInputs(adminDb.collection('users').doc(req.user.uid), student, section, today);
+    const deployed = student.placementStatus === 'approved' && student.preDeploymentStatus === 'approved' && student.clearanceStatus !== 'cleared';
+    if (deployed && inputs.schedule && /^\d{4}-\d{2}-\d{2}$/.test(student.startDate || '') && student.startDate > inputs.schedule.startDate) {
+      inputs.schedule = { ...inputs.schedule, startDate: student.startDate };
+    }
+    const metrics = attendanceAnalytics(inputs);
+    if (!deployed || metrics.progressStatus === 'Completed') metrics.riskTier = null;
     res.json({ riskTier: metrics.riskTier || null, progressStatus: metrics.progressStatus, dataStatus: metrics.dataStatus,
       attendanceRate: metrics.attendanceRate, missedShifts: metrics.missedShifts, projectedCompletion: metrics.projectedCompletion,
       deadline: section.attendanceSchedule?.deadline || null, reasonCodes: (metrics.reasonCodes || []).map(r => r?.code || r) });

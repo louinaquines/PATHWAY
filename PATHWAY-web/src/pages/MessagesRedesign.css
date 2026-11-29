@@ -122,3 +122,13 @@
 .msg-replying { display: flex; align-items: center; justify-content: space-between; margin: 0 18px; padding: 7px 10px 7px 12px; border: 1px solid #e5e7eb; border-bottom: 0; border-radius: 8px 8px 0 0; background: #f8fafc; font-size: 12.5px; color: #475569; }
 .msg-replying button { display: grid; place-items: center; width: 24px; height: 24px; border: 0; border-radius: 6px; background: transparent; color: #64748b; cursor: pointer; }
 .msg-replying button:hover { background: #e2e8f0; }
+/* Long reports: wrap unbroken words, cap expanded text with its own scroll. */
+.msg-quote { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.msg-quote-head { min-width: 0; }
+.msg-quote-head { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.msg-quote-head .msg-quote-dot { display: inline-block; margin-right: 6px; vertical-align: middle; }
+.msg-quote-text { overflow-wrap: anywhere; word-break: break-word; }
+.msg-quote-text.is-open { max-height: 220px; overflow-y: auto; }
+.msg-report-text.is-open { max-height: 260px; overflow-y: auto; }
+.msg-report-head strong, .msg-report-time { overflow-wrap: anywhere; }
+.msg-row-report { min-width: 0; }

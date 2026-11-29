@@ -640,7 +640,10 @@ export default function StudentDashboard({ navigation }) {
                     >
                       <PlusIcon size={25} color="#FFFFFF" />
                     </Pressable>
-                    <Text style={styles.centerNavLabel} numberOfLines={1}>Add</Text>
+                    <View pointerEvents="none" style={styles.centerNavLabelColumn}>
+                      <View style={styles.tabIconContainer} />
+                      <Text style={styles.tabLabel} numberOfLines={1}>Add</Text>
+                    </View>
                   </View>
                 )}
               </React.Fragment>
@@ -2495,7 +2498,7 @@ const styles = StyleSheet.create({
   tabIconContainerEmphasized: { transform: [{ translateY: -1 }] },
   tabLabel: { color: COLORS.textMuted, fontSize: 11, fontWeight: '600', marginTop: 2 },
   tabLabelActive: { color: COLORS.primaryDark, fontWeight: '700' },
-  centerNavLabel: { position: 'absolute', bottom: 8, marginTop: 2, color: COLORS.textMuted, fontSize: 11, fontWeight: '600' },
+  centerNavLabelColumn: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', gap: 1, borderWidth: 1, borderColor: 'transparent' },
   tabIndicatorDot: { width: 5, height: 5, borderRadius: RADIUS.full, backgroundColor: COLORS.primary, marginTop: 1 },
   centerNavSlot: { flex: 1, minHeight: 54, position: 'relative', alignItems: 'center', justifyContent: 'center' },
   centerNavHalo: { position: 'absolute', top: -32, left: '50%', marginLeft: -38, width: 76, height: 76, borderRadius: 38, backgroundColor: COLORS.background, zIndex: 2 },

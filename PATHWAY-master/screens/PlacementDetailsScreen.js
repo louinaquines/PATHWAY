@@ -85,9 +85,14 @@ export default function PlacementDetailsScreen({ navigation }) {
       <ScrollView onRefresh={load} contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 32 }]} showsVerticalScrollIndicator={false}>
         {error ? <Text style={styles.note}>{error}</Text> : !data ? <Text style={styles.note}>Loading your placement…</Text> : <>
           <View style={styles.hero}>
-            <Text style={styles.heroName}>{data.name || 'Company not assigned yet'}</Text>
-            {!!data.industry && <Text style={styles.heroSub}>{data.industry}</Text>}
-            {data.status === 'approved' && <View style={styles.badge}><CheckCircleIcon size={14} color={COLORS.successDark} /><Text style={styles.badgeText}>Approved placement</Text></View>}
+            <StudentSurface waves />
+            <View style={styles.heroTop}>
+              <View style={styles.heroLogo}><Text style={styles.heroLogoText}>{(data.name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase()}</Text></View>
+              {data.status === 'approved' && <View style={styles.badge}><CheckCircleIcon size={13} color={COLORS.successDark} /><Text style={styles.badgeText}>Approved</Text></View>}
+            </View>
+            <Text style={styles.heroName} numberOfLines={3}>{data.name || 'Company not assigned yet'}</Text>
+            {!!data.industry && <Text style={styles.heroSub} numberOfLines={2}>{data.industry}</Text>}
+            {(!!data.start || !!data.end) && <View style={styles.heroMeta}><CalendarIcon size={14} color={COLORS.textSecondary} /><Text style={styles.heroMetaText} numberOfLines={1}>{[data.start, data.end].filter(Boolean).join(' – ')}</Text></View>}
           </View>
           <Section Icon={BuildingIcon} title="Company">
             <Row label="Address" value={data.address} />
@@ -125,11 +130,16 @@ const styles = StyleSheet.create({
   title: { color: COLORS.textPrimary, fontSize: 16, fontWeight: '800', letterSpacing: 0.3, flexShrink: 1 },
   scroll: { width: '100%', maxWidth: 620, alignSelf: 'center', paddingHorizontal: 18, paddingTop: 18, gap: 14 },
   note: { color: COLORS.textMuted, textAlign: 'center', marginTop: 40 },
-  hero: { paddingVertical: 6, gap: 4 },
-  heroName: { color: '#0A1631', fontSize: 24, lineHeight: 30, fontWeight: '700' },
-  heroSub: { color: COLORS.textSecondary, fontSize: 14 },
-  badge: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: COLORS.successSubtle },
-  badgeText: { color: COLORS.successDark, fontSize: 12.5, fontWeight: '600' },
+  hero: { overflow: 'hidden', backgroundColor: '#EDF5FF', borderRadius: 22, padding: 18, gap: 4 },
+  heroTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 10 },
+  heroLogo: { width: 52, height: 52, borderRadius: 16, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
+  heroLogoText: { color: '#FFFFFF', fontSize: 18, fontWeight: '700', letterSpacing: 0.5 },
+  heroName: { color: '#0A1631', fontSize: 21, lineHeight: 27, fontWeight: '700' },
+  heroSub: { color: COLORS.textSecondary, fontSize: 14, lineHeight: 19 },
+  heroMeta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
+  heroMetaText: { color: COLORS.textSecondary, fontSize: 13, fontVariant: ['tabular-nums'], flexShrink: 1 },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#A7F3D0' },
+  badgeText: { color: COLORS.successDark, fontSize: 12, fontWeight: '700' },
   card: { backgroundColor: COLORS.surface, borderRadius: 18, borderWidth: 1, borderColor: COLORS.border, padding: 16, gap: 12 },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   cardIcon: { width: 32, height: 32, borderRadius: 10, backgroundColor: COLORS.primaryLight, alignItems: 'center', justifyContent: 'center' },

@@ -3,7 +3,6 @@
 // milestone dots that light up as they're passed and a pin that rides to the current percent.
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { AppText as Text } from './AppText';
 import { useReducedMotion } from './Motion';
 
@@ -51,11 +50,8 @@ export default function HoursTrack({ rendered = 0, required = 0, percent = 0 }) 
           <View style={[styles.pinTip, done && styles.pinTipDone]} />
         </Animated.View>}
         <View style={styles.track}>
-          <Animated.View style={[styles.fill, { width: fillWidth }]}>
-            <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
-              <Defs><LinearGradient id="ht" x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor="#7DB4FF" /><Stop offset="1" stopColor={done ? '#10B981' : '#0B5FD3'} /></LinearGradient></Defs>
-              <Rect x="0" y="0" width="100%" height="100%" fill="url(#ht)" />
-            </Svg>
+          <Animated.View style={[styles.fill, done && styles.fillDone, { width: fillWidth }]}>
+            <View style={styles.fillLight} />
             {!reduced && <Animated.View pointerEvents="none" style={[styles.shine, { transform: [{ translateX: shine.interpolate({ inputRange: [0, 1], outputRange: [-40, Math.max(w, 40)] }) }, { skewX: '-20deg' }] }]} />}
           </Animated.View>
           {w > 0 && MILESTONES.map(m => <View key={m} style={[styles.milestone, { left: (w * m) / 100 - 4 }, lit.includes(m) && styles.milestoneLit]} />)}
@@ -72,7 +68,11 @@ const styles = StyleSheet.create({
   of: { color: '#64748B', fontSize: 14, fontVariant: ['tabular-nums'] },
   trackWrap: { marginTop: 30 },
   track: { height: 16, borderRadius: 8, backgroundColor: '#E6EEFA', overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: 8, overflow: 'hidden' },
+  // Solid colours (not an SVG gradient): an SVG keeps the size it had on its first frame,
+  // which left the fill stuck at a sliver while the bar animated.
+  fill: { height: '100%', borderRadius: 8, overflow: 'hidden', backgroundColor: '#0B5FD3' },
+  fillDone: { backgroundColor: '#10B981' },
+  fillLight: { position: 'absolute', left: 0, right: 0, top: 0, height: '45%', backgroundColor: 'rgba(255,255,255,0.18)' },
   shine: { position: 'absolute', top: 0, bottom: 0, width: 26, backgroundColor: 'rgba(255,255,255,0.45)' },
   milestone: { position: 'absolute', top: 4, width: 8, height: 8, borderRadius: 4, backgroundColor: '#FFFFFF', opacity: 0.9 },
   milestoneLit: { backgroundColor: '#FDE68A' },

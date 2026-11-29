@@ -87,7 +87,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 const TABS = [
   { key: 'home', label: 'Home', Icon: HomeIcon },
   { key: 'logs', label: 'Logs', Icon: LogbookIcon },
-  { key: 'progress', label: 'Stats', Icon: ProgressIcon },
+  { key: 'progress', label: 'Progress', Icon: ProgressIcon },
   { key: 'settings', label: 'Settings', Icon: SettingsIcon },
 ];
 

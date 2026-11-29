@@ -613,25 +613,20 @@ export default function LogbookScreen({ navigation }) {
                 </View>
               )}
 
-              {/* Hours stepper */}
-              {(() => {
-                const max = daily ? 24 : 80, n = Number(hours) || 0;
-                const step = d => { const next = Math.max(0, Math.min(max, n + d)); setHours(String(next)); setMissing(m => ({ ...m, hours: false })); };
-                const boxes = daily ? 0 : 5, filled = Math.min(boxes, Math.floor(n / 8));
-                return <View style={[styles.hoursCard, missing.hours && !hours && styles.fieldMissing]}>
-                  <Text style={styles.paperLabel}>{daily ? 'Hours that day' : 'Hours this week'}</Text>
-                  <View style={styles.stepRow}>
-                    <TouchableOpacity onPress={() => step(-1)} disabled={saving || recoveryRequired || n <= 0} style={styles.stepBtn} accessibilityRole="button" accessibilityLabel="One hour less"><Text style={styles.stepBtnText}>−</Text></TouchableOpacity>
-                    <TextInput style={styles.stepInput} value={hours} placeholder="0" placeholderTextColor={COLORS.textPlaceholder} keyboardType="numeric" editable={!saving && !recoveryRequired}
+              {/* Hours: one clean row with quick picks */}
+              <View style={[styles.hoursCard, missing.hours && !hours && styles.fieldMissing]}>
+                <View style={styles.hoursRow}>
+                  <Text style={styles.hoursLabel}>{daily ? 'Hours that day' : 'Hours this week'}</Text>
+                  <View style={styles.hoursField}>
+                    <TextInput style={styles.hoursInput} value={hours} placeholder="0" placeholderTextColor={COLORS.textPlaceholder} keyboardType="numeric" editable={!saving && !recoveryRequired}
                       onChangeText={value => { setHours(value.replace(/[^\d.]/g, '')); if (value) setMissing(m => ({ ...m, hours: false })); }} accessibilityLabel="Hours rendered" />
-                    <TouchableOpacity onPress={() => step(1)} disabled={saving || recoveryRequired || n >= max} style={styles.stepBtn} accessibilityRole="button" accessibilityLabel="One hour more"><Text style={styles.stepBtnText}>+</Text></TouchableOpacity>
-                    <Text style={styles.stepUnit}>hrs</Text>
-                    {boxes > 0 && <View style={styles.dayBoxes} accessible accessibilityLabel={`About ${filled} of 5 workdays`}>{Array.from({ length: boxes }).map((_, i) => <View key={i} style={[styles.dayBox, i < filled && styles.dayBoxOn]} />)}</View>}
+                    <Text style={styles.hoursSuffix}>hrs</Text>
                   </View>
-                </View>;
-              })()}
+                </View>
+                <View style={styles.quickRow}>{(daily ? [4, 8, 9, 10] : [16, 24, 32, 40]).map(v => <TouchableOpacity key={v} disabled={saving || recoveryRequired} onPress={() => { setHours(String(v)); setMissing(m => ({ ...m, hours: false })); }}
+                  style={[styles.quick, Number(hours) === v && styles.quickOn]} accessibilityRole="button" accessibilityLabel={`${v} hours`}><Text style={[styles.quickText, Number(hours) === v && styles.quickTextOn]}>{v}</Text></TouchableOpacity>)}</View>
+              </View>
 
-              {/* Notes input */}
               <View style={[styles.paperPage, missing.notes && !rawNotes.trim() && styles.fieldMissing]}>
                 <Text style={styles.paperLabel}>{daily ? 'What did you do today?' : 'What did you do this week?'}</Text>
                 <View pointerEvents="none" style={styles.ruled}>{Array.from({ length: 9 }).map((_, i) => <View key={i} style={styles.ruleLine} />)}</View>
@@ -1389,6 +1384,16 @@ const styles = StyleSheet.create({
   weekTagText: { color: '#1D5FD0', fontSize: 12, fontWeight: '700' },
   paperLabel: { color: '#0A1631', fontSize: 14, fontWeight: '700', marginBottom: 8 },
   hoursCard: { backgroundColor: COLORS.surface, borderRadius: 16, borderWidth: 1, borderColor: '#E3ECFA', padding: 14, marginBottom: 12 },
+  hoursRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  hoursLabel: { color: '#0A1631', fontSize: 14, fontWeight: '700' },
+  hoursField: { flexDirection: 'row', alignItems: 'center', gap: 6, minWidth: 110, paddingHorizontal: 14, height: 46, borderRadius: 12, backgroundColor: '#F4F7FD', borderWidth: 1, borderColor: '#E3ECFA' },
+  hoursInput: { flex: 1, textAlign: 'right', color: '#0A1631', fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'], paddingVertical: 0 },
+  hoursSuffix: { color: COLORS.textMuted, fontSize: 14 },
+  quickRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  quick: { flex: 1, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#E3ECFA', backgroundColor: '#FFFFFF' },
+  quickOn: { backgroundColor: '#0B5FD3', borderColor: '#0B5FD3' },
+  quickText: { color: COLORS.textSecondary, fontSize: 13.5, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  quickTextOn: { color: '#FFFFFF' },
   stepRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   stepBtn: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#EDF5FF', alignItems: 'center', justifyContent: 'center' },
   stepBtnText: { color: '#0B5FD3', fontSize: 22, fontWeight: '700', lineHeight: 24 },

@@ -9,6 +9,7 @@ import { MotionTouchableOpacity, ScreenEntrance } from './Motion';
 import { BuildingIcon, CalendarIcon, CheckCircleIcon, CheckIcon, ChevronRightIcon, ClockIcon, LogbookIcon, ProgressIcon } from './Icons';
 import { VerifiedRing, PendingClock } from './HomeStatIcons';
 import { Tape, TornEdge } from './Stationery';
+import StickerSheet from './StickerSheet';
 import usePlacementEligibility from '../services/usePlacementEligibility';
 import { COLORS } from '../theme';
 
@@ -42,7 +43,8 @@ export default function ApprovedStudentHome({ student, metrics, recent, width, g
       <View style={[styles.body, wideLayout && styles.bodyWide]}>
         <View style={[styles.column, wideLayout && styles.columnWide]}>
         <ScreenEntrance style={[styles.welcome, compact && styles.welcomeCompact]}>
-          <HomeSurface tone="welcome" waves />
+          <HomeSurface tone="welcome" />
+          <StickerSheet />
           <View style={[styles.welcomeCopy, { paddingRight: compact ? 104 : 122 }]}>
             <Text variant="heading" numberOfLines={1} style={[styles.greeting, compact && styles.greetingCompact]}>Welcome,</Text>
             <Text variant="heading" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.greeting, compact && styles.greetingCompact]}>{student?.firstName || 'Student'}</Text>

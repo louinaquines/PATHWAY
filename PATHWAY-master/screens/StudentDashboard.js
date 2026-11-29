@@ -1317,13 +1317,6 @@ function ProgressPanel({ student, metrics, attendance, logbook, openAttendance, 
       <MotionTouchableOpacity onPress={openProgress} accessibilityRole="button" accessibilityLabel={`OJT hours: ${metrics.rendered.toFixed(1)} rendered, ${metrics.required} required, ${metrics.remaining.toFixed(1)} remaining. View detailed OJT progress.`}>
       <Card style={styles.progressHeroCard}>
         <StudentSurface waves />
-        <View style={styles.progressHeroHeader}>
-          <View style={styles.progressHeroLabelGroup}>
-            <View style={styles.progressHeroIcon}><ClockIcon size={22} color={COLORS.primary} /></View>
-            <Text style={styles.progressHeroLabel}>OJT HOURS</Text>
-          </View>
-          <Text style={styles.progressHeroPercent}>{progressPercent}% complete</Text>
-        </View>
 
         <View style={styles.progressHeroStats}>
           <View style={styles.progressHeroStat}>

@@ -134,7 +134,6 @@ export default function ProgressScreen({ navigation, route }) {
         {/* Hours Progress Hero Card */}
         <View style={styles.hoursCard}>
           <StudentSurface waves />
-          <View style={styles.hoursCaption}><ClockIcon size={18} color={COLORS.primary} /><Text style={styles.hoursTitle}>TOTAL OJT HOURS</Text></View>
 
           <View style={styles.hoursRow}>
             <View style={styles.hoursStat}>
@@ -167,7 +166,6 @@ export default function ProgressScreen({ navigation, route }) {
 
           <View style={styles.progressMeta}>
             <Text style={styles.progressSub}>Training Target</Text>
-            <Text style={styles.progressPct}>{Math.round(progress * 100)}% Complete</Text>
           </View>
         </View>
 

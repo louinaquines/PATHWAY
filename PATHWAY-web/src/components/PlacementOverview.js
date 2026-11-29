@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { adminRequest } from '../adminApi';
+import { showNotice, showSuccess } from '../successFx';
 import Icon from './Icons';
 import Pager from './Pager';
 
@@ -47,11 +48,13 @@ export default function PlacementOverview({ section, summary, refreshKey, onAppr
     const fields = { companyId: company.id, supervisorName: d.supervisorName, supervisorEmail: d.supervisorEmail, internshipRole: d.internshipRole, workArrangement: d.workArrangement, startDate: d.startDate, endDate: d.endDate };
     const failed = [];
     for (const id of picked) {
-      try { await adminRequest('/coordinator/sections/' + encodeURIComponent(section.id) + '/placements/' + encodeURIComponent(id) + '/assign', { method: 'POST', body: JSON.stringify(fields) }); }
+      try { await adminRequest('/coordinator/sections/' + encodeURIComponent(section.id) + '/placements/' + encodeURIComponent(id) + '/assign', { method: 'POST', body: JSON.stringify(fields), quietError: true }); }
       catch (e) { failed.push(e.message || 'Could not place'); }
     }
     setBusy(false);
     setNote(failed.length ? `${picked.length - failed.length} placed, ${failed.length} failed: ${failed[0]}` : `${picked.length} student${picked.length === 1 ? '' : 's'} placed at ${company.name}.`);
+    if (failed.length) showNotice(`${picked.length - failed.length} placed, ${failed.length} failed: ${failed[0]}`, 'Some students were not placed');
+    else showSuccess(`${picked.length} student${picked.length === 1 ? '' : 's'} placed`, `At ${company.name}.`);
     setPicked([]); await read(); onAssigned?.();
   };
   const toggle = id => setPicked(p => p.includes(id) ? p.filter(x => x !== id) : [...p, id]);

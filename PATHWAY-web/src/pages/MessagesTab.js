@@ -15,7 +15,7 @@ import { useLocation } from 'react-router-dom';
 import Pager from '../components/Pager';
 import SectionPicker from '../components/SectionPicker';
 import { RowsSkeleton } from '../components/CoordSkeletons';
-import { showNotice } from '../successFx';
+import { showNotice, showSuccess } from '../successFx';
 
 const shortTime = value => { if (!value) return ''; const d = new Date(value); const now = new Date(); const days = Math.floor((now - d) / 86400000);
   if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' });
@@ -195,7 +195,7 @@ export default function MessagesTab({ selectedSection, sections = [], onSectionC
         version = ack.version;
       }
       await adminRequest(`/coordinator/workplace-support/${encodeURIComponent(report.id)}/events`, { method: 'POST', body: JSON.stringify({ requestId: requestId(), expectedVersion: version, action, ...(action === 'resolve' ? { reason: 'Handled by coordinator.' } : {}) }) });
-      showNotice(action === 'resolve' ? 'Report marked as resolved.' : 'Report marked as reviewed.');
+      showSuccess(action === 'resolve' ? 'Report resolved' : 'Report reviewed', action === 'resolve' ? 'It moves out of the priority list.' : 'The student can see it is being reviewed.');
       await loadReports();
     } catch (failure) { showNotice(failure.message || 'Could not update the report.'); }
     finally { setReportBusy(false); }

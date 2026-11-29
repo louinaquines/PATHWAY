@@ -1,4 +1,4 @@
-import { autoSuccess } from './successFx';
+import { autoFailure, autoSuccess } from './successFx';
 import { auth } from './firebase';
 
 export const API = process.env.REACT_APP_BACKEND_URL || 'http://localhost:3000';
@@ -64,7 +64,7 @@ export async function adminRequest(path, options = {}) {
     try { if (!requestOptions.silent) autoSuccess(path, requestOptions); } catch { /* feedback only */ }
     return data;
   };
-  if (!controller) return execute();
+  if (!controller) return execute().catch(error => { try { autoFailure(path, requestOptions, error); } catch { /* feedback only */ } throw error; });
   try {
     return await Promise.race([execute(), new Promise((_, reject) => {
       timer = setTimeout(() => {
@@ -72,7 +72,8 @@ export async function adminRequest(path, options = {}) {
         controller.abort();
       }, deadlineMs);
     })]);
-  } finally { clearTimeout(timer); }
+  } catch (error) { try { autoFailure(path, requestOptions, error); } catch { /* feedback only */ } throw error; }
+  finally { clearTimeout(timer); }
 }
 
 export async function adminDocumentBlob(path) {

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { adminRequest } from '../adminApi';
+import { showNotice, showSuccess } from '../successFx';
 import CoordinatorSearch from './CoordinatorSearch';
 
 const nameOf = s => [s.lastName, s.firstName].filter(Boolean).join(', ') || s.queue?.name || 'Student';
@@ -43,12 +44,13 @@ export default function AssignPlacementPanel({ section, initialIds = [], onClose
     const failed = [];
     for (let i = 0; i < picked.length; i += 1) {
       setBusy(`Placing ${i + 1} of ${picked.length}…`);
-      try { await adminRequest('/coordinator/sections/' + encodeURIComponent(section.id) + '/placements/' + encodeURIComponent(picked[i]) + '/assign', { method: 'POST', body: JSON.stringify(fields) }); }
+      try { await adminRequest('/coordinator/sections/' + encodeURIComponent(section.id) + '/placements/' + encodeURIComponent(picked[i]) + '/assign', { method: 'POST', body: JSON.stringify(fields), quietError: true }); }
       catch (e) { const s = (students || []).find(x => x.id === picked[i]); failed.push(`${s ? nameOf(s) : picked[i]}: ${e.message || 'could not place'}`); }
     }
     setBusy('');
     onDone?.();
-    if (failed.length) { setErrors(failed); setPicked(p => p.filter(id => failed.some(f => f.startsWith(nameOf((students || []).find(x => x.id === id) || {}))))); return; }
+    if (failed.length) { showNotice(`${picked.length - failed.length} placed, ${failed.length} could not be placed. See the list for reasons.`, 'Some students were not placed'); setErrors(failed); setPicked(p => p.filter(id => failed.some(f => f.startsWith(nameOf((students || []).find(x => x.id === id) || {}))))); return; }
+    showSuccess(`${picked.length} student${picked.length === 1 ? '' : 's'} placed`, company ? `At ${company.name}.` : '');
     onClose();
   };
 

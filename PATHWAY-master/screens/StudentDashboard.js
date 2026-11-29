@@ -362,7 +362,8 @@ export default function StudentDashboard({ navigation }) {
 
   const metrics = useMemo(() => {
     const { rendered, required } = studentHours(student);
-    const verified = attendance.filter(item => item.status === 'verified').length;
+    // A shift counts once it has both a time-in and a time-out (no coordinator verification step exists).
+    const verified = attendance.filter(item => item.timeIn && item.timeOut).length;
     return {
       rendered,
       required,

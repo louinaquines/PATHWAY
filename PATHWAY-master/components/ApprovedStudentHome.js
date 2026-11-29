@@ -57,11 +57,11 @@ export default function ApprovedStudentHome({ student, metrics, recent, width, g
         </ScreenEntrance>
 
         <ScreenEntrance style={styles.stats}>
-          <MotionTouchableOpacity onPress={() => go('LogToday')} accessibilityRole="button" accessibilityLabel={`${metrics.verifiedShifts} of ${metrics.totalShifts} shifts verified${metrics.attendancePercent === null ? '' : `, ${metrics.attendancePercent}%`}. View attendance.`} style={[styles.card, styles.stat, styles.verified]}>
+          <MotionTouchableOpacity onPress={() => go('LogToday')} accessibilityRole="button" accessibilityLabel={`${metrics.verifiedShifts} of ${metrics.totalShifts} shifts completed${metrics.attendancePercent === null ? '' : `, ${metrics.attendancePercent}%`}. View attendance.`} style={[styles.card, styles.stat, styles.verified]}>
             <HomeSurface tone="mint" />
             <View style={styles.statLayout}>
               <VerifiedRing percent={metrics.attendancePercent} size={38} />
-              <View style={styles.statCopy}><Text style={styles.statValue}>{metrics.attendancePercent === null ? '—' : `${metrics.attendancePercent}%`}</Text><Text style={styles.statLabel} numberOfLines={1}>Verified shifts</Text></View>
+              <View style={styles.statCopy}><Text style={styles.statValue}>{metrics.attendancePercent === null ? '—' : `${metrics.attendancePercent}%`}</Text><Text style={styles.statLabel} numberOfLines={1}>Completed shifts</Text></View>
             </View>
             <View pointerEvents="none" style={[styles.statArrow, styles.verifiedArrow]}><ChevronRightIcon size={15} color="#079D6D" /></View>
           </MotionTouchableOpacity>

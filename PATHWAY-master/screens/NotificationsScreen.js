@@ -12,7 +12,7 @@ import StudentScreenSkeleton from '../components/StudentScreenSkeleton';
 import RefreshableScrollView from '../components/RefreshableScrollView';
 import { ArrowRightIcon, BellIcon, ChatBubbleIcon, CheckCircleIcon, ChevronLeftIcon, CloseIcon, SearchIcon } from '../components/Icons';
 import { postBackend } from '../services/backendApi';
-import { loadSupportPage, openSupportNotice } from '../services/workplaceSupport';
+import { loadSupportPage, openSupportNotice, requestSupport } from '../services/workplaceSupport';
 import { watchStudentInbox } from '../services/studentInboxLive';
 import { getStudentNotificationsEnabled } from '../services/studentPreferences';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -52,7 +52,17 @@ export default function NotificationsScreen({ navigation, route }) {
   const [search, setSearch] = useState('');
   const [conversation, setConversation] = useState(null);
   const [supportReports, setSupportReports] = useState([]);
-  useEffect(() => { loadSupportPage('reports').then(result => setSupportReports(result?.records || [])).catch(() => {}); }, []);
+  useEffect(() => {
+    let on = true;
+    // Only reports the coordinator has replied to are shown in the chat, with their text.
+    loadSupportPage('reports').then(async result => {
+      const replied = (result?.records || []).filter(report => report.status === 'Following up' || report.status === 'Resolved').slice(0, 5);
+      const detailed = await Promise.all(replied.map(report => requestSupport(`/student/workplace-support/${encodeURIComponent(report.id)}`, { method: 'GET' })
+        .then(detail => ({ ...report, ...detail })).catch(() => report)));
+      if (on) setSupportReports(detailed);
+    }).catch(() => {});
+    return () => { on = false; };
+  }, []);
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
@@ -364,15 +374,15 @@ export default function NotificationsScreen({ navigation, route }) {
           {chatBusy && <Text style={styles.chatNote}>Loading conversation…</Text>}
           <Text style={styles.chatNote}>Messages</Text>
           {(() => {
-            // The coordinator's first message after a replied report is labelled as the reply to it.
-            const replyIds = new Set();
-            supportReports.filter(report => report.status === 'Following up' || report.status === 'Resolved').forEach(report => {
-              const start = toDate(report.createdAt)?.getTime() || 0;
-              const reply = conversation.messages.filter(m => m.senderId !== uid && (toDate(m.createdAt)?.getTime() || 0) >= start)
-                .sort((a, b) => (toDate(a.createdAt)?.getTime() || 0) - (toDate(b.createdAt)?.getTime() || 0))[0];
-              if (reply) replyIds.add(reply.id);
+            // The coordinator's first message after a replied report carries that report above it.
+            const replyFor = new Map();
+            const time = value => toDate(value)?.getTime() || 0;
+            supportReports.forEach(report => {
+              const reply = conversation.messages.filter(m => m.senderId !== uid && time(m.createdAt) >= time(report.createdAt))
+                .sort((a, b) => time(a.createdAt) - time(b.createdAt))[0];
+              if (reply && !replyFor.has(reply.id)) replyFor.set(reply.id, report);
             });
-            conversation.replyIds = replyIds;
+            conversation.replyFor = replyFor;
             return null;
           })()}
           {conversation.messages.map((item, index) => {
@@ -386,7 +396,11 @@ export default function NotificationsScreen({ navigation, route }) {
                 {!mine && <View style={styles.avatarSlot}>{!groupedBelow && <View style={styles.messageAvatar}><Text style={styles.messageAvatarText}>{conversation.name.slice(0, 1).toUpperCase()}</Text></View>}</View>}
                 <View style={styles.messageContent}>
                   {!groupedAbove && <Text style={[styles.senderLabel, mine && styles.senderLabelEnd]}>{mine ? 'You' : conversation.name}</Text>}
-                  {conversation.replyIds?.has(item.id) && <Text style={styles.reportReplyLabel}>Reply to your workplace report</Text>}
+                  {conversation.replyFor?.has(item.id) && (() => { const report = conversation.replyFor.get(item.id); return <View style={styles.reportQuote} accessible accessibilityLabel={`Your workplace report: ${report.description || ''}`}>
+                    <Text style={styles.reportQuoteTitle}>{report.immediateSafety || report.priority === 'high' ? 'Your urgent workplace report' : 'Your workplace report'}</Text>
+                    {!!report.description && <Text style={styles.reportQuoteText} numberOfLines={4}>{report.description}</Text>}
+                    <Text style={styles.reportQuoteMeta}>Sent {formatDate(report.createdAt)}</Text>
+                  </View>; })()}
                   <View accessible accessibilityRole="text" accessibilityLabel={`${mine ? 'You' : conversation.name}: ${item.message || item.title || 'No message content.'}`} style={[styles.bubble, mine ? styles.bubbleDefault : styles.bubbleSecondary, groupedAbove && styles.bubbleGroupedTop, groupedBelow && styles.bubbleGroupedBottom]}>
                     <Text style={[styles.bubbleText, mine && styles.bubbleTextLight]}>{item.message || item.title || 'No message content.'}</Text>
                     <View style={styles.bubbleMeta}><Text style={[styles.bubbleDate, mine && styles.bubbleDateLight]}>{formatDate(item.createdAt)}</Text>{item.read && <CheckCircleIcon size={12} color={mine ? '#BAE6FD' : COLORS.successDark} />}</View>
@@ -536,7 +550,10 @@ const styles = StyleSheet.create({
   messageAvatarMine: { backgroundColor: COLORS.primaryDark },
   messageAvatarText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
   messageContent: { maxWidth: '84%', minWidth: 0, flexShrink: 1 },
-  reportReplyLabel: { color: COLORS.textMuted, fontSize: TYPE.micro, fontStyle: 'italic', marginHorizontal: SPACE.xs, marginBottom: SPACE.xxs },
+  reportQuote: { backgroundColor: '#FEF2F2', borderWidth: 1, borderColor: '#FECACA', borderLeftWidth: 4, borderLeftColor: '#DC2626', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, marginBottom: 6, gap: 4 },
+  reportQuoteTitle: { color: '#B91C1C', fontSize: 13, fontWeight: '700' },
+  reportQuoteText: { color: '#374151', fontSize: 14, lineHeight: 20 },
+  reportQuoteMeta: { color: '#991B1B', fontSize: 12 },
   senderLabel: { color: COLORS.textMuted, fontSize: TYPE.micro, fontWeight: '600', marginHorizontal: SPACE.xs, marginBottom: SPACE.xxs },
   senderLabelEnd: { color: COLORS.secondaryDark, textAlign: 'right' },
   bubble: { maxWidth: '100%', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 11, borderWidth: 1 },

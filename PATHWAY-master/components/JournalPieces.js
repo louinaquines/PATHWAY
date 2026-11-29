@@ -5,6 +5,7 @@ import { Animated, Easing, LayoutAnimation, Platform, StyleSheet, UIManager, Vie
 import { AppText as Text } from './AppText';
 import { MotionTouchableOpacity, useReducedMotion } from './Motion';
 import { ArrowRightIcon, ChevronIcon } from './Icons';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { COLORS } from '../theme';
 
 if (Platform.OS === 'android') UIManager.setLayoutAnimationEnabledExperimental?.(true);
@@ -24,6 +25,18 @@ const STAMP = {
   rejected: { color: '#B91C1C', bg: '#FEE2E2', text: 'Revise', mark: '!' },
   draft: { color: '#1D5FD0', bg: '#E8F1FF', text: 'Draft', mark: '✎' },
 };
+
+// Drawn status marks (not text glyphs, which render differently on each phone).
+export function Mark({ kind, color, size = 16 }) {
+  const p = { stroke: color, strokeWidth: 2.4, fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' };
+  return <Svg width={size} height={size} viewBox="0 0 24 24">
+    {kind === 'approved' && <Path d="M5 12.5l4.5 4.5L19 7.5" {...p} />}
+    {kind === 'pending' && <><Circle cx="12" cy="12" r="8" {...p} /><Path d="M12 8v4.5l3 2" {...p} /></>}
+    {kind === 'rejected' && <><Path d="M12 6v8" {...p} /><Circle cx="12" cy="18" r="1.4" fill={color} /></>}
+    {kind === 'draft' && <Path d="M5 19l1-4L16 5l3 3L9 18z" {...p} />}
+    {kind === 'add' && <Path d="M12 6v12M6 12h12" {...p} />}
+  </Svg>;
+}
 
 // ── This week: one page tab per workday (daily) or per recent week (weekly) ──
 export function WeekPages({ entries, daily, summary, onAdd }) {
@@ -52,7 +65,7 @@ export function WeekPages({ entries, daily, summary, onAdd }) {
             accessibilityLabel={`${slot.date.toDateString()}: ${e ? st.text : slot.future ? 'upcoming' : 'not written, tap to write'}`}
             style={[styles.page, st && { backgroundColor: st.bg, borderColor: 'transparent' }, missing && styles.pageMissing, slot.future && styles.pageFuture]}>
             <Text style={[styles.pageLabel, st && { color: st.color }]}>{slot.label}</Text>
-            <Text style={[styles.pageMark, st && { color: st.color }]}>{st ? st.mark : missing ? '+' : ''}</Text>
+            <View style={styles.pageMark}>{st ? <Mark kind={e.status in STAMP ? e.status : 'pending'} color={st.color} /> : missing ? <Mark kind="add" color="#5B7BB4" /> : null}</View>
           </MotionTouchableOpacity>
         </Animated.View>;
       })}
@@ -102,7 +115,7 @@ export function JournalPage({ entry, isExpanded, onToggle, onRevise, eligible })
           : <View style={styles.read}><Text style={styles.readText}>{isExpanded ? 'Close' : 'Read'}</Text><View style={{ transform: [{ rotate: isExpanded ? '180deg' : '0deg' }] }}><ChevronIcon size={14} color={COLORS.primary} /></View></View>}
       </View>
     </View>
-    <View style={[styles.stamp, { borderColor: st.color }]}><Text style={[styles.stampText, { color: st.color }]}>{st.mark}</Text></View>
+    <View style={[styles.stamp, { borderColor: st.color, backgroundColor: st.bg }]}><Mark kind={entry.status in STAMP ? entry.status : 'pending'} color={st.color} size={14} /></View>
   </MotionTouchableOpacity>;
 }
 
@@ -120,7 +133,7 @@ const styles = StyleSheet.create({
   pageMissing: { borderStyle: 'dashed', borderColor: '#B9CCEA' },
   pageFuture: { backgroundColor: '#F4F7FB', borderColor: '#F4F7FB' },
   pageLabel: { color: COLORS.textMuted, fontSize: 12, fontWeight: '700' },
-  pageMark: { color: '#5B7BB4', fontSize: 15, fontWeight: '800', minHeight: 18 },
+  pageMark: { height: 18, alignItems: 'center', justifyContent: 'center' },
   totals: { color: COLORS.textSecondary, fontSize: 13, fontVariant: ['tabular-nums'] },
   banner: { backgroundColor: '#FFF5F5', borderRadius: 18, borderWidth: 1, borderColor: '#FBD5D5', padding: 14, gap: 6, marginBottom: 12 },
   bannerTitle: { color: '#991B1B', fontSize: 15, fontWeight: '700' },

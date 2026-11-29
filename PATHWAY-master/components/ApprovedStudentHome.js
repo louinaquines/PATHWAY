@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { requestBackend } from '../services/backendApi';
 import { Image, StyleSheet, View } from 'react-native';
 import HomeSurface from './StudentSurface';
 import TickProgress from './TickProgress';
@@ -15,6 +16,17 @@ const waving = require('../assets/pathway-guide-waving.png');
 
 export default function ApprovedStudentHome({ student, metrics, recent, width, go }) {
   const placement = usePlacementEligibility();
+  // Attendance rate from the same rule-based check the coordinator sees (respects excused dates).
+  const [rate, setRate] = useState(undefined);
+  useEffect(() => {
+    let on = true;
+    const load = () => requestBackend('/student/attendance-risk', { method: 'GET', timeoutMs: 60000 });
+    load().catch(() => new Promise(resolve => setTimeout(resolve, 3000)).then(load))
+      .then(result => { if (on) setRate(Number.isFinite(result?.attendanceRate) ? result.attendanceRate : null); })
+      .catch(() => { if (on) setRate(null); });
+    return () => { on = false; };
+  }, []);
+  const rateText = rate === undefined ? '…' : rate === null ? '—' : `${rate}%`;
   const progress = Number.isFinite(metrics.progress) ? Math.max(0, Math.min(metrics.progress, 1)) : 0;
   const percent = Math.round(progress * 100);
   const compact = width < 370;
@@ -57,11 +69,11 @@ export default function ApprovedStudentHome({ student, metrics, recent, width, g
         </ScreenEntrance>
 
         <ScreenEntrance style={styles.stats}>
-          <MotionTouchableOpacity onPress={() => go('LogToday')} accessibilityRole="button" accessibilityLabel={`${metrics.verifiedShifts} of ${metrics.totalShifts} shifts completed${metrics.attendancePercent === null ? '' : `, ${metrics.attendancePercent}%`}. View attendance.`} style={[styles.card, styles.stat, styles.verified]}>
+          <MotionTouchableOpacity onPress={() => go('LogToday')} accessibilityRole="button" accessibilityLabel={`Attendance rate ${rate == null ? 'not available yet' : `${rate}%`}. View attendance.`} style={[styles.card, styles.stat, styles.verified]}>
             <HomeSurface tone="mint" />
             <View style={styles.statLayout}>
-              <VerifiedRing percent={metrics.attendancePercent} size={38} />
-              <View style={styles.statCopy}><Text style={styles.statValue}>{metrics.attendancePercent === null ? '—' : `${metrics.attendancePercent}%`}</Text><Text style={styles.statLabel} numberOfLines={1}>Completed shifts</Text></View>
+              <VerifiedRing percent={rate || 0} size={38} />
+              <View style={styles.statCopy}><Text style={styles.statValue}>{rateText}</Text><Text style={styles.statLabel} numberOfLines={1}>Attendance</Text></View>
             </View>
             <View pointerEvents="none" style={[styles.statArrow, styles.verifiedArrow]}><ChevronRightIcon size={15} color="#079D6D" /></View>
           </MotionTouchableOpacity>

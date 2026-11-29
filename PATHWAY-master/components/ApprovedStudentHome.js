@@ -76,8 +76,8 @@ export default function ApprovedStudentHome({ student, metrics, recent, width, g
           </MotionTouchableOpacity>
         </ScreenEntrance>
 
-        <View style={styles.sectionTitle}><Text style={styles.sectionHeading}>Official placement</Text><BuildingIcon size={19} color={COLORS.primary} /></View>
-        <MotionTouchableOpacity disabled={!placement.assigned} onPress={() => go('PlacementDetails')} accessibilityRole="button" accessibilityLabel={`Official placement: ${placement.companyName || 'not assigned yet'}. View company placement.`} style={[styles.card, styles.placement]}>
+        <View style={styles.sectionTitle}><Text style={styles.sectionHeading}>My company</Text><BuildingIcon size={19} color={COLORS.primary} /></View>
+        <MotionTouchableOpacity disabled={!placement.assigned} onPress={() => go('PlacementDetails')} accessibilityRole="button" accessibilityLabel={`My company: ${placement.companyName || 'not assigned yet'}. View company placement.`} style={[styles.card, styles.placement]}>
           <View style={styles.placementCopy}>
             <Text style={styles.company}>{placement.companyName || 'Company not assigned yet'}</Text>
             <Text style={styles.detail}>{placement.assigned ? (student?.supervisorName ? `Supervisor · ${student.supervisorName}` : 'Approved placement.') : 'No approved placement.'}</Text>

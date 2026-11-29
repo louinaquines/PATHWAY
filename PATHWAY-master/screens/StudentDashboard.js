@@ -1619,18 +1619,16 @@ function SettingsPanel({ student, notificationsEnabled, notificationPreferenceLo
       </Card>
       </View>
 
-      <View style={styles.settingsSignOutGroup}>
-        <Text style={styles.settingsSignOutHint}>You can sign back in at any time.</Text>
-        <MotionTouchableOpacity
-          onPress={onLogout}
-          style={styles.settingsSignOutButton}
-          accessibilityRole="button"
-          accessibilityLabel="Sign out of PATHWAY"
-        >
-          <LogOutIcon size={17} color={COLORS.dangerDark} />
-          <Text style={styles.profileLogoutBtnText}>Sign out</Text>
-        </MotionTouchableOpacity>
-      </View>
+      <MotionTouchableOpacity
+        style={styles.profileLogoutBtn}
+        onPress={onLogout}
+        activeOpacity={0.85}
+        accessibilityRole="button"
+        accessibilityLabel="Sign out of PATHWAY"
+      >
+        <LogOutIcon size={18} color={COLORS.dangerDark} />
+        <Text style={styles.profileLogoutBtnText}>Sign Out</Text>
+      </MotionTouchableOpacity>
     </ScrollView>
   );
 }

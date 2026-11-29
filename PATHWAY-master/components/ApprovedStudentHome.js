@@ -5,7 +5,7 @@ import TickProgress from './TickProgress';
 import { AppText as Text } from './AppText';
 import ScrollView from './RefreshableScrollView';
 import { MotionTouchableOpacity, ScreenEntrance } from './Motion';
-import { BuildingIcon, CalendarIcon, CheckCircleIcon, ChevronRightIcon, ClockIcon, LogbookIcon, ProgressIcon } from './Icons';
+import { BuildingIcon, CalendarIcon, CheckCircleIcon, CheckIcon, ChevronRightIcon, ClockIcon, LogbookIcon, ProgressIcon } from './Icons';
 import usePlacementEligibility from '../services/usePlacementEligibility';
 import { COLORS } from '../theme';
 
@@ -78,14 +78,13 @@ export default function ApprovedStudentHome({ student, metrics, recent, width, g
 
         <View style={styles.sectionTitle}><Text style={styles.sectionHeading}>Official placement</Text><BuildingIcon size={19} color={COLORS.primary} /></View>
         <MotionTouchableOpacity disabled={!placement.assigned} onPress={() => go('PlacementDetails')} accessibilityRole="button" accessibilityLabel={`Official placement: ${placement.companyName || 'not assigned yet'}. View company placement.`} style={[styles.card, styles.placement]}>
-          <View style={styles.blueIcon}><BuildingIcon size={23} color={COLORS.primary} /></View>
           <View style={styles.placementCopy}>
             <Text style={styles.company}>{placement.companyName || 'Company not assigned yet'}</Text>
             <Text style={styles.detail}>{placement.assigned ? (student?.supervisorName ? `Supervisor · ${student.supervisorName}` : 'Approved placement.') : 'No approved placement.'}</Text>
           </View>
-          <View style={[styles.status, { backgroundColor: placement.assigned ? COLORS.successLight : COLORS.warningLight }]}>
-            <Text style={[styles.statusText, { color: placement.assigned ? COLORS.successDark : COLORS.warningDark }]}>{placement.assigned ? 'Confirmed' : 'Pending'}</Text>
-          </View>
+          {placement.assigned
+            ? <View accessible accessibilityLabel="Confirmed" style={styles.confirmedCheck}><CheckIcon size={16} color="#FFFFFF" /></View>
+            : <View style={[styles.status, { backgroundColor: COLORS.warningLight }]}><Text style={[styles.statusText, { color: COLORS.warningDark }]}>Pending</Text></View>}
         </MotionTouchableOpacity>
 
         <ScreenEntrance>
@@ -181,6 +180,7 @@ const styles = StyleSheet.create({
   statHint: { fontSize: 10, lineHeight: 14, color: COLORS.textSecondary },
   sectionTitle: { flexDirection: 'row', alignItems: 'center', flexShrink: 1, gap: 7 },
   sectionHeading: { fontSize: 17, lineHeight: 24, fontWeight: '700', color: '#0A1631', flexShrink: 1 },
+  confirmedCheck: { width: 28, height: 28, borderRadius: 14, backgroundColor: COLORS.success, alignItems: 'center', justifyContent: 'center' },
   placement: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', padding: 15, gap: 10, marginTop: -8 },
   placementCopy: { flex: 1, minWidth: 130, gap: 5 },
   company: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: COLORS.textPrimary },

@@ -3,7 +3,7 @@
     "name": "PATHWAY",
     "slug": "pathway-app3",
     "version": "1.0.1",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/pathway-app-icon.png",
     "userInterfaceStyle": "light",
     "plugins": [

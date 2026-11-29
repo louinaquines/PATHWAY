@@ -2,7 +2,9 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { signOut } from 'firebase/auth';
-import { Animated, StatusBar, View } from 'react-native';
+import { Animated, Platform, StatusBar, View } from 'react-native';
+import * as Device from 'expo-device';
+import * as ScreenOrientation from 'expo-screen-orientation';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import StudentSuccessHost from './components/StudentSuccessHost';
 import PushBridge from './components/PushBridge';
@@ -71,6 +73,13 @@ const WorkplaceSupportWithMotion = withStudentMotion(WorkplaceSupportScreen);
 const ActivityHistoryWithMotion = withStudentMotion(ActivityHistoryScreen);
 
 export default function App() {
+  // Phones stay upright; tablets may rotate to landscape.
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    Device.getDeviceTypeAsync().then(type => (type === Device.DeviceType.TABLET
+      ? ScreenOrientation.unlockAsync()
+      : ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP))).catch(() => {});
+  }, []);
   const [fontsLoaded, fontError] = useFonts({
     'Newsreader-Regular': require('./assets/fonts/Newsreader-Regular.ttf'),
     'Newsreader-SemiBold': require('./assets/fonts/Newsreader-SemiBold.ttf'),

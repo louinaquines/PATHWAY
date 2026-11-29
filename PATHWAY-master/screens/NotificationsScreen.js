@@ -392,16 +392,15 @@ export default function NotificationsScreen({ navigation, route }) {
             const groupedAbove = previous && (previous.senderId || displayName(previous)) === (item.senderId || displayName(item));
             const groupedBelow = next && (next.senderId || displayName(next)) === (item.senderId || displayName(item));
             return (
-              <View key={item.id} style={[styles.messageRow, mine ? styles.messageRowEnd : styles.messageRowStart]}>
+              <View key={item.id} style={[styles.messageRow, mine ? styles.messageRowEnd : styles.messageRowStart, groupedBelow && { marginBottom: 4 }]}>
                 {!mine && <View style={styles.avatarSlot}>{!groupedBelow && <View style={styles.messageAvatar}><Text style={styles.messageAvatarText}>{conversation.name.slice(0, 1).toUpperCase()}</Text></View>}</View>}
                 <View style={styles.messageContent}>
                   {!groupedAbove && <Text style={[styles.senderLabel, mine && styles.senderLabelEnd]}>{mine ? 'You' : conversation.name}</Text>}
-                  {conversation.replyFor?.has(item.id) && (() => { const report = conversation.replyFor.get(item.id); return <View style={styles.reportQuote} accessible accessibilityLabel={`Your workplace report: ${report.description || ''}`}>
-                    <Text style={styles.reportQuoteTitle}>{report.immediateSafety || report.priority === 'high' ? 'Your urgent workplace report' : 'Your workplace report'}</Text>
-                    {!!report.description && <Text style={styles.reportQuoteText} numberOfLines={4}>{report.description}</Text>}
-                    <Text style={styles.reportQuoteMeta}>Sent {formatDate(report.createdAt)}</Text>
-                  </View>; })()}
                   <View accessible accessibilityRole="text" accessibilityLabel={`${mine ? 'You' : conversation.name}: ${item.message || item.title || 'No message content.'}`} style={[styles.bubble, mine ? styles.bubbleDefault : styles.bubbleSecondary, groupedAbove && styles.bubbleGroupedTop, groupedBelow && styles.bubbleGroupedBottom]}>
+                    {conversation.replyFor?.has(item.id) && (() => { const report = conversation.replyFor.get(item.id); const urgent = report.immediateSafety || report.priority === 'high'; return <MotionTouchableOpacity accessibilityRole="button" accessibilityLabel="Open your workplace report" onPress={() => navigation.navigate('WorkplaceSupport', { reportId: report.id })} style={styles.reportQuote}>
+                      <View style={styles.reportQuoteHead}><View style={[styles.reportQuoteDot, urgent && styles.reportQuoteDotUrgent]} /><Text style={styles.reportQuoteTitle} numberOfLines={1}>{urgent ? 'Your urgent workplace report' : 'Your workplace report'} · {formatDate(report.createdAt)}</Text></View>
+                      {!!report.description && <Text style={styles.reportQuoteText} numberOfLines={2}>{report.description}</Text>}
+                    </MotionTouchableOpacity>; })()}
                     <Text style={[styles.bubbleText, mine && styles.bubbleTextLight]}>{item.message || item.title || 'No message content.'}</Text>
                     <View style={styles.bubbleMeta}><Text style={[styles.bubbleDate, mine && styles.bubbleDateLight]}>{formatDate(item.createdAt)}</Text>{item.read && <CheckCircleIcon size={12} color={mine ? '#BAE6FD' : COLORS.successDark} />}</View>
                   </View>
@@ -550,16 +549,18 @@ const styles = StyleSheet.create({
   messageAvatarMine: { backgroundColor: COLORS.primaryDark },
   messageAvatarText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
   messageContent: { maxWidth: '84%', minWidth: 0, flexShrink: 1 },
-  reportQuote: { backgroundColor: '#FEF2F2', borderWidth: 1, borderColor: '#FECACA', borderLeftWidth: 4, borderLeftColor: '#DC2626', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, marginBottom: 6, gap: 4 },
-  reportQuoteTitle: { color: '#B91C1C', fontSize: 13, fontWeight: '700' },
-  reportQuoteText: { color: '#374151', fontSize: 14, lineHeight: 20 },
-  reportQuoteMeta: { color: '#991B1B', fontSize: 12 },
+  reportQuote: { marginBottom: 8, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: 'rgba(15,23,42,0.08)', backgroundColor: 'rgba(15,23,42,0.04)', gap: 3 },
+  reportQuoteHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  reportQuoteDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#94A3B8' },
+  reportQuoteDotUrgent: { backgroundColor: '#EF4444' },
+  reportQuoteTitle: { flexShrink: 1, color: COLORS.textSecondary, fontSize: 12, fontWeight: '600' },
+  reportQuoteText: { color: COLORS.textSecondary, fontSize: 13, lineHeight: 18 },
   senderLabel: { color: COLORS.textMuted, fontSize: TYPE.micro, fontWeight: '600', marginHorizontal: SPACE.xs, marginBottom: SPACE.xxs },
   senderLabelEnd: { color: COLORS.secondaryDark, textAlign: 'right' },
   bubble: { maxWidth: '100%', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 11, borderWidth: 1 },
   bubbleDefault: { backgroundColor: COLORS.primary, borderColor: COLORS.primary, borderBottomRightRadius: RADIUS.xs },
-  bubbleSecondary: { backgroundColor: COLORS.surface, borderColor: COLORS.border, borderBottomLeftRadius: RADIUS.xs },
-  bubbleGroupedTop: { borderTopLeftRadius: RADIUS.sm, borderTopRightRadius: RADIUS.sm, marginTop: -SPACE.xs },
+  bubbleSecondary: { backgroundColor: '#EEF1F5', borderColor: '#EEF1F5', borderBottomLeftRadius: RADIUS.xs },
+  bubbleGroupedTop: { borderTopLeftRadius: RADIUS.sm, borderTopRightRadius: RADIUS.sm },
   bubbleGroupedBottom: { borderBottomLeftRadius: RADIUS.sm, borderBottomRightRadius: RADIUS.sm },
   bubbleText: { color: COLORS.textPrimary, fontSize: 14, lineHeight: 21 },
   bubbleTextLight: { color: '#FFFFFF' },

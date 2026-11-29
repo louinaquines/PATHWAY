@@ -8,6 +8,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as IntentLauncher from 'expo-intent-launcher';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { auth } from '../firebaseConfig';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createSupportDraft, hasUnsubmittedSupportDraft, loadSupportPage, requestSupport, downloadSupportAttachment, philippineToday, SUPPORT_TYPES, SUPPORT_STATUSES } from '../services/workplaceSupport';
 import { studentAlert as Alert } from '../services/studentAlert';
 import { AppText as Text, AppTextInput as TextInput } from '../components/AppText';
@@ -35,6 +36,13 @@ export default function WorkplaceSupportScreen({ navigation, route }) {
   const [reportId, setReportId] = useState(route?.params?.reportId || null);
   const [detail, setDetail] = useState(null);
   const [page, setPage] = useState({ records: [], hasMore: false, cursor: null });
+  const [summary, setSummary] = useState(null);
+  const [seenReply, setSeenReply] = useState('');
+  const submittedId = (draft || controller.current?.state)?.result?.id;
+  useEffect(() => {
+    if (!submittedId) return;
+    loadSupportPage('reports').then(list => { if (alive.current) setSummary({ records: list?.records || [], hasMore: !!list?.hasMore }); }).catch(() => {});
+  }, [submittedId]);
   const [visibleReports, setVisibleReports] = useState(5);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -80,6 +88,9 @@ export default function WorkplaceSupportScreen({ navigation, route }) {
         setContext(null);
         const result = await requestSupport('/student/workplace-support/context', { method: 'GET' });
         if (current() && request === sequence.current) setContext(result);
+        // Summary for the "Your reports" card; failures only change its second line.
+        loadSupportPage('reports').then(list => { if (current()) setSummary({ records: list?.records || [], hasMore: !!list?.hasMore }); }).catch(() => { if (current()) setSummary({ failed: true }); });
+        AsyncStorage.getItem(`workplaceReplySeen:${owner.uid}`).then(value => { if (current()) setSeenReply(value || ''); }).catch(() => {});
       } else if (view === 'history') {
         const result = await loadSupportPage('reports', more ? page.cursor : null);
         if (current() && request === sequence.current) {
@@ -90,6 +101,9 @@ export default function WorkplaceSupportScreen({ navigation, route }) {
         setDetail(null);
         const result = await requestSupport(`/student/workplace-support/${encodeURIComponent(reportId)}`, { method: 'GET' });
         if (current() && request === sequence.current) setDetail(result);
+        if (result && (result.status === 'Following up' || result.status === 'Resolved')) {
+          AsyncStorage.setItem(`workplaceReplySeen:${owner.uid}`, reportId).catch(() => {}); setSeenReply(reportId);
+        }
       }
     } catch (failure) { if (current() && request === sequence.current) setError(failure.message); }
     finally { if (request === sequence.current) { pageLock.current = false; if (current()) setBusy(false); } }
@@ -155,8 +169,8 @@ export default function WorkplaceSupportScreen({ navigation, route }) {
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingTop: insets.top + SPACE.md, paddingBottom: insets.bottom + SPACE.xl }]}>
       <View style={styles.header}>
         <MotionTouchableOpacity accessibilityRole="button" accessibilityLabel="Back" onPress={() => view === 'form' ? navigation.goBack() : setView('form')} style={styles.headerButton}><ChevronLeftIcon size={21} color={COLORS.primary} /></MotionTouchableOpacity>
-        <Text style={styles.headerTitle}>Workplace support</Text>
-        <MotionTouchableOpacity accessibilityRole="button" accessibilityLabel={busy ? 'Refreshing workplace support' : 'Refresh workplace support'} accessibilityState={{ disabled: busy, busy }} disabled={busy} onPress={() => load()} style={styles.headerButton}><RefreshIcon size={19} color={COLORS.primary} /></MotionTouchableOpacity>
+        <Text style={styles.headerTitle} numberOfLines={1}>Workplace support</Text>
+        <View style={styles.headerSpacer} />
       </View>
       {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
       {view === 'form' ? <>
@@ -167,7 +181,26 @@ export default function WorkplaceSupportScreen({ navigation, route }) {
           <Text style={styles.heroTitle}>We’re here to help.</Text>
           <Text style={styles.heroBody}>Share a workplace concern with your coordinator.</Text>
         </View>
-        <MotionTouchableOpacity accessibilityRole="button" onPress={() => setView('history')} style={styles.reportsLink}><Text style={styles.buttonText}>Your reports ›</Text></MotionTouchableOpacity>
+        {(() => {
+          const records = summary?.records || [];
+          const latest = [...records].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))[0];
+          const replied = latest && (latest.status === 'Following up' || latest.status === 'Resolved');
+          const latestStatus = !latest ? '' : replied ? 'Replied' : status(latest.status);
+          const latestDate = latest ? new Date(latest.createdAt).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' }) : '';
+          const count = records.length ? `${records.length}${summary?.hasMore ? '+' : ''}` : '';
+          const newReply = replied && seenReply !== latest.id;
+          const line = !summary ? 'Checking…' : summary.failed ? 'Tap to view' : !latest ? 'Nothing sent yet' : null;
+          return <MotionTouchableOpacity accessibilityRole="button" accessibilityLabel={`Your reports${count ? `, ${count}` : ''}${latest ? `. Latest: ${latestStatus}, ${latestDate}` : ''}${newReply ? '. New reply' : ''}`} onPress={() => setView('history')} style={styles.reportsCard}>
+            <View style={styles.historyIcon}><FileIcon size={22} color="#0765D4" />{newReply && <View style={styles.replyDot} />}</View>
+            <View style={styles.reportsCopy}>
+              <Text style={styles.reportsTitle}>Your reports</Text>
+              {line ? <Text style={styles.reportsLine} numberOfLines={1}>{line}</Text>
+                : <Text style={styles.reportsLine} numberOfLines={1}>Latest: <Text style={[styles.reportsStatus, replied && styles.reportsReplied]}>{latestStatus}</Text> · {latestDate}</Text>}
+            </View>
+            {!!count && <View style={styles.reportsCount}><Text style={styles.reportsCountText}>{count}</Text></View>}
+            <ChevronRightIcon size={19} color="#0765D4" />
+          </MotionTouchableOpacity>;
+        })()}
         {form.result ? <View style={styles.card}><Text accessibilityLiveRegion="polite" style={styles.title}>Sent—awaiting coordinator review</Text>{button('View report', () => { setReportId(form.result.id); setView('detail'); })}</View> : <View style={styles.card}>
           <Text style={styles.label}>To: {context?.available ? context.coordinator?.name : context ? 'Coordinator unavailable' : 'Recipient not confirmed'}</Text>
           {!context?.available && <Text style={styles.body}>Your draft stays here while a coordinator is unavailable. Refresh to check your recipient before sending.</Text>}
@@ -273,8 +306,18 @@ const styles = StyleSheet.create({
   title: { color: COLORS.textPrimary, fontSize: 24, fontWeight: '700', flexShrink: 1 },
   header: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight, paddingBottom: SPACE.sm },
   headerButton: { width: 44, minHeight: 44, borderRadius: 14, backgroundColor: COLORS.primaryLight, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { flex: 1, minWidth: 0, fontSize: 16, fontWeight: '600', color: COLORS.textPrimary },
+  headerTitle: { flex: 1, textAlign: 'center', color: COLORS.textPrimary, fontSize: 17, fontWeight: '700' },
+  headerSpacer: { width: 44 },
   reportsLink: { minHeight: 44, alignSelf: 'flex-end', paddingHorizontal: SPACE.sm, justifyContent: 'center' },
+  reportsCard: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 68, paddingVertical: 12, paddingHorizontal: 14, backgroundColor: COLORS.surface, borderColor: COLORS.borderLight, borderWidth: 1, borderRadius: 18 },
+  reportsCopy: { flex: 1, minWidth: 0, gap: 2 },
+  reportsTitle: { color: COLORS.textPrimary, fontSize: 15, fontWeight: '700' },
+  reportsLine: { color: COLORS.textSecondary, fontSize: 13 },
+  reportsStatus: { color: COLORS.textPrimary, fontWeight: '600' },
+  reportsReplied: { color: COLORS.successDark },
+  reportsCount: { minWidth: 26, height: 24, paddingHorizontal: 8, borderRadius: 12, backgroundColor: '#EAF3FF', alignItems: 'center', justifyContent: 'center' },
+  reportsCountText: { color: '#0765D4', fontSize: 12.5, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  replyDot: { position: 'absolute', top: -2, right: -2, width: 12, height: 12, borderRadius: 6, backgroundColor: COLORS.success, borderWidth: 2, borderColor: COLORS.surface },
   card: { backgroundColor: COLORS.surface, borderColor: COLORS.borderLight, borderWidth: 1, borderRadius: 20, padding: 18, gap: 12 },
   label: { color: COLORS.textPrimary, fontSize: 14, fontWeight: '600' },
   body: { color: COLORS.textSecondary, fontSize: 13, lineHeight: 21 },

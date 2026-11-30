@@ -73,7 +73,7 @@ export default function PostedAnnouncements({ section, switcher, refreshKey = 0 
     </section>
     <section className="pa-detail">
       {open ? <>
-        <header className="pa-head"><button type="button" className="pa-del" onClick={remove} disabled={deleting} aria-label="Delete announcement" title="Delete announcement"><Icon name="trash" size={16} /></button><h3>{open.title}</h3><p>To {section?.name} · posted {full(open.createdAt)}{open.emailed ? ' · also sent by email' : ''}</p></header>
+        <header className="pa-head"><button type="button" className="pa-del" onClick={remove} disabled={deleting} aria-label="Delete announcement" title="Delete announcement"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16" /><path d="M10 11v6M14 11v6" /><path d="M9 7V4h6v3" /><path d="M6 7l1 13h10l1-13" /></svg></button><h3>{open.title}</h3><p>To {section?.name} · posted {full(open.createdAt)}{open.emailed ? ' · also sent by email' : ''}</p></header>
         <div className="pa-body">
           <p className="pa-msg">{open.message}</p>
           <div className="pa-seen">

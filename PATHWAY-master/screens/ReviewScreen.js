@@ -313,32 +313,32 @@ export default function ReviewScreen({ navigation, route }) {
         {readOnlyStep && <Text style={{ color: '#526174', fontSize: 14, marginBottom: 16 }}>Completed step — view only. Return to your current step to continue.</Text>}
 
         {/* Review status adapts to draft, pending, revision, superseded, and approved states. */}
-        <Card title="Submission status" icon={<FileIcon size={20} color={COLORS.primary} />}>
-          <View style={styles.statusSummary}>
-            <Text style={styles.statusDescription}>{statusDescription}</Text>
-            <View style={[
-              styles.statusBadge,
-              statusTone === 'success' && styles.statusBadgeSuccess,
-              statusTone === 'warning' && styles.statusBadgeWarning,
-              statusTone === 'info' && styles.statusBadgeInfo,
-              statusTone === 'ready' && styles.statusBadgeReady,
-            ]}>
-              <Text style={[
-                styles.statusBadgeText,
-                statusTone === 'success' && styles.statusBadgeTextSuccess,
-                statusTone === 'warning' && styles.statusBadgeTextWarning,
-                statusTone === 'info' && styles.statusBadgeTextInfo,
-                statusTone === 'ready' && styles.statusBadgeTextReady,
-              ]}>{statusBadgeText}</Text>
-            </View>
+        {/* Compact submission status strip */}
+        <View style={styles.statusStrip} accessible accessibilityLabel={`Submission status: ${statusBadgeText}. ${statusDescription}`}>
+          <View style={[styles.statusStripDot, { backgroundColor: statusTone === 'success' ? '#10B981' : statusTone === 'warning' ? '#F59E0B' : statusTone === 'ready' ? '#10B981' : COLORS.primary }]} />
+          <Text style={styles.statusStripText} numberOfLines={2}>{statusDescription}</Text>
+          <View style={[
+            styles.statusBadge,
+            statusTone === 'success' && styles.statusBadgeSuccess,
+            statusTone === 'warning' && styles.statusBadgeWarning,
+            statusTone === 'info' && styles.statusBadgeInfo,
+            statusTone === 'ready' && styles.statusBadgeReady,
+          ]}>
+            <Text style={[
+              styles.statusBadgeText,
+              statusTone === 'success' && styles.statusBadgeTextSuccess,
+              statusTone === 'warning' && styles.statusBadgeTextWarning,
+              statusTone === 'info' && styles.statusBadgeTextInfo,
+              statusTone === 'ready' && styles.statusBadgeTextReady,
+            ]}>{statusBadgeText}</Text>
           </View>
-          {request?.reviewReason ? (
-            <View style={styles.reasonBox}>
-              <Text style={styles.reasonHeader}>COORDINATOR NOTE</Text>
-              <Text style={styles.reason}>{request.reviewReason}</Text>
-            </View>
-          ) : null}
-        </Card>
+        </View>
+        {request?.reviewReason ? (
+          <View style={[styles.reasonBox, { marginBottom: 12 }]}>
+            <Text style={styles.reasonHeader}>COORDINATOR NOTE</Text>
+            <Text style={styles.reason}>{request.reviewReason}</Text>
+          </View>
+        ) : null}
 
         {hasBlockers && !requestPending && !requestApproved && (
           <View style={styles.blockersCard}>
@@ -536,6 +536,9 @@ function Detail({ label, value }) {
 }
 
 const styles = StyleSheet.create({
+  statusStrip: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 11, borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E3EAF4', marginBottom: 12 },
+  statusStripDot: { width: 8, height: 8, borderRadius: 4 },
+  statusStripText: { flex: 1, fontSize: 13, lineHeight: 18, color: '#334155' },
   docStatusLine: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3, flexWrap: 'nowrap' },
   docStatusDot: { width: 7, height: 7, borderRadius: 4 },
   docStatusWord: { fontSize: 12.5, fontWeight: '700' },

@@ -72,6 +72,8 @@ function installStudentInbox({ app, db, requireUser, allowRate }) {
       for (const item of snapshot.docs) {
         const data = item.data();
         if (legacy && !data.senderId && !['message', 'chat'].includes(data.type)) continue;
+        // Announcements live in Notifications (with their own pop-up), not in the coordinator chat.
+        if (legacy && data.type === 'announcement') continue;
         const participantId = data.senderId !== uid ? data.senderId : data.recipientId;
         const id = legacy ? `legacy:${data.senderId || data.senderEmail || data.senderName || data.senderRole || 'coordinator'}` : data.conversationId;
         if (!id) continue;
@@ -97,25 +99,29 @@ function installStudentInbox({ app, db, requireUser, allowRate }) {
     if (body.legacy) {
       const senderId = id.replace(/^legacy:/, '');
       if (!id.startsWith('legacy:') || !validId(senderId)) throw Object.assign(new Error('This older conversation cannot be opened.'), { status: 400 });
-      return { base: notices(uid).where('senderId', '==', senderId), owns: item => item.recipientId === uid && item.senderId === senderId, collection: 'notifications' };
+      return { base: notices(uid).where('senderId', '==', senderId), owns: item => item.recipientId === uid && item.senderId === senderId, collection: 'notifications', keep: item => item.type !== 'announcement' };
     }
     return { base: messages(uid).where('conversationId', '==', id), owns: item => item.participantIds?.includes(uid) && item.conversationId === id, collection: 'messages' };
   }
   app.post('/student/inbox/conversation', requireUser, student, guarded(async (req, res) => {
     const scope = conversationQuery(req.user.uid, req.body || {});
-    const result = await page(scope.base.orderBy('createdAt', 'desc'), { cursor: req.body?.cursor, size: 20, owns: scope.owns, collection: scope.collection });
+    const result = await page(scope.base.orderBy('createdAt', 'desc'), { cursor: req.body?.cursor, size: 20, owns: scope.owns, collection: scope.collection, matches: scope.keep });
     res.json({ ...result, records: result.records.reverse() });
   }));
   app.post('/student/inbox/read', requireUser, student, guarded(async (req, res) => {
     const scope = conversationQuery(req.user.uid, req.body || {});
     let count = 0;
     // Only incoming messages for this authenticated student can be marked read.
+    // Opening the chat never marks announcements read: students see those in Notifications.
+    const keep = scope.keep || (() => true);
     while (true) {
       const snapshot = await scope.base.where('recipientId', '==', req.user.uid).where('read', '==', false).limit(200).get();
-      if (snapshot.empty) break;
+      const docs = snapshot.docs.filter(item => keep(item.data()));
+      if (!docs.length) break;   // nothing left but announcements (or nothing at all)
       const batch = db.batch();
-      snapshot.docs.forEach(item => batch.update(item.ref, { read: true, readAt: new Date().toISOString() }));
-      await batch.commit(); count += snapshot.size;
+      docs.forEach(item => batch.update(item.ref, { read: true, readAt: new Date().toISOString() }));
+      await batch.commit(); count += docs.length;
+      if (snapshot.size < 200) break;
     }
     res.json({ success: true, marked: count });
   }));

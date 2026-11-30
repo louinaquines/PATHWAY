@@ -553,7 +553,7 @@ function Field({ label, value, onChangeText, editable, half, multiline, placehol
 
 const styles = StyleSheet.create({
   companyIntro: { minHeight: 160, paddingRight: 130, justifyContent: 'center' },
-  companyGuide: { position: 'absolute', right: -6, bottom: -10, width: 142, height: 148 },
+  companyGuide: { position: 'absolute', right: -6, bottom: -1, width: 146, height: 137 },
   changeHero: { position: 'relative', overflow: 'hidden', borderRadius: 22, padding: 20, marginBottom: 18 },
   changeTitle: { fontSize: 24, lineHeight: 30, fontWeight: '600' },
   changeSummary: { backgroundColor: '#FFFFFF', borderColor: '#E3ECF8', borderRadius: 22, padding: 20, gap: 16 },

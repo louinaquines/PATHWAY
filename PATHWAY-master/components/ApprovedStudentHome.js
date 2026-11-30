@@ -46,13 +46,13 @@ export default function ApprovedStudentHome({ student, metrics, recent, width, g
         <ScreenEntrance style={[styles.welcome, compact && styles.welcomeCompact]}>
           <HomeSurface tone="welcome" />
           <StickerSheet />
-          <View style={[styles.welcomeCopy, { paddingRight: compact ? 104 : 122 }]}>
+          <View style={[styles.welcomeCopy, { paddingRight: compact ? 140 : 160 }]}>
             <Text variant="heading" numberOfLines={1} style={[styles.greeting, compact && styles.greetingCompact]}>Welcome,</Text>
             <Text variant="heading" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.greeting, compact && styles.greetingCompact]}>{student?.firstName || 'Student'}</Text>
             <Text numberOfLines={1} style={styles.department}>{student?.department || student?.course || 'OJT Student'}</Text>
           </View>
           {/* Home uses the PATHWAY guide; the student's own photo stays on the Profile screen. */}
-          <WavingGuide width={compact ? 132 : 152} style={styles.wavingGuide} />
+          <WavingGuide width={compact ? 176 : 200} style={styles.wavingGuide} />
         </ScreenEntrance>
 
         <ScreenEntrance style={[styles.card, styles.hero]}>

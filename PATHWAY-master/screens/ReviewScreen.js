@@ -601,7 +601,7 @@ const styles = StyleSheet.create({
     position: 'relative', overflow: 'hidden', borderRadius: 22,
     minHeight: 160, justifyContent: 'center', padding: 18, paddingRight: 130,
   },
-  reviewGuide: { position: 'absolute', right: -4, bottom: -14, width: 140, height: 148 },
+  reviewGuide: { position: 'absolute', right: -4, bottom: -1, width: 156, height: 130 },
   heading: {
     color: COLORS.textPrimary,
     fontSize: 25,

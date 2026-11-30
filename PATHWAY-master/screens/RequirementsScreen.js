@@ -858,7 +858,7 @@ const styles = StyleSheet.create({
   aiStudentHint: { marginTop: 8, fontSize: 11.5, color: '#64748B' },
   documentHubIntro: { minHeight: 135, justifyContent: 'center', paddingRight: 128, marginBottom: 0, overflow: 'hidden' },
   submissionIntro: { borderRadius: 22, paddingLeft: 18, paddingVertical: 18, minHeight: 160, marginBottom: 16 },
-  documentHubGuide: { position: 'absolute', width: 142, height: 145, right: -4, bottom: -8 },
+  documentHubGuide: { position: 'absolute', width: 156, height: 130, right: -4, bottom: -1 },
   documentHubHeading: { fontSize: 24, lineHeight: 30, fontWeight: '600' },
   documentHubChecklist: { marginTop: -10 },
   documentHubTopBar: {

@@ -912,11 +912,11 @@ function Gate({
           <View style={styles.gateWelcomeRow}>
             <StudentSurface tone="welcome" waves />
             <View style={styles.gateWelcomeCopy}>
-              <Text style={styles.gateEyebrow}>STUDENT DASHBOARD</Text>
-              <Text style={styles.gateWelcomeTitle}>Welcome, {firstName}</Text>
-              <Text style={styles.gateWelcomeSub}>Check your application status.</Text>
+              <Text variant="heading" numberOfLines={1} style={styles.gateGreeting}>Welcome,</Text>
+              <Text variant="heading" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={styles.gateGreeting}>{firstName}</Text>
+              <Text numberOfLines={1} style={styles.gateDepartment}>{student?.department || student?.course || 'OJT Student'}</Text>
             </View>
-            <WavingGuide width={152} style={styles.gateWelcomeCharacter} />
+            <WavingGuide width={200} style={styles.gateWelcomeCharacter} />
           </View>
 
           <JourneyMap steps={journeySteps} mood={journeyMood} title={title} message={message} button={button} onPress={onPress} />
@@ -2546,9 +2546,9 @@ const styles = StyleSheet.create({
   tabLabelActive: { color: COLORS.primaryDark, fontWeight: '700' },
   centerNavLabelColumn: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', gap: 1, borderWidth: 1, borderColor: 'transparent' },
   tabIndicatorDot: { width: 5, height: 5, borderRadius: RADIUS.full, backgroundColor: COLORS.primary, marginTop: 1 },
-  centerAddHit: { position: 'absolute', top: -36, left: '50%', marginLeft: -31, width: 62, height: 62, zIndex: 3 },
+  centerAddHit: { position: 'absolute', top: -28, left: '50%', marginLeft: -31, width: 62, height: 62, zIndex: 3 },
   centerAddButton: { width: 62, height: 62, borderRadius: RADIUS.full, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center', ...SHADOWS.card },
-  centerAddRing: { position: 'absolute', top: -42, left: '50%', marginLeft: -37, width: 74, height: 74, borderRadius: 37, borderWidth: 3, borderColor: '#F8AA04', zIndex: 2 },
+  centerAddRing: { position: 'absolute', top: -34, left: '50%', marginLeft: -37, width: 74, height: 74, borderRadius: 37, borderWidth: 3, borderColor: '#F8AA04', zIndex: 2 },
   centerNavSlot: { flex: 1, minHeight: 54, position: 'relative', alignItems: 'center', justifyContent: 'center' },
   centerNavHalo: { position: 'absolute', top: -32, left: '50%', marginLeft: -38, width: 76, height: 76, borderRadius: 38, backgroundColor: COLORS.background, zIndex: 2 },
   centerNavButton: { position: 'absolute', top: -36, left: '50%', marginLeft: -31, width: 62, height: 62, borderRadius: RADIUS.full, backgroundColor: COLORS.primary, borderWidth: 0, alignItems: 'center', justifyContent: 'center', zIndex: 3, ...SHADOWS.card, ...Platform.select({ web: { cursor: 'pointer', transitionProperty: 'background-color, border-color, transform, box-shadow', transitionDuration: '180ms' }, default: {} }) },
@@ -2576,7 +2576,7 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     minHeight: 148,
     padding: 18,
-    paddingRight: 125,
+    paddingRight: 160,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -2584,7 +2584,9 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
   gateWelcomeCharacter: { position: 'absolute', right: 0, bottom: 0 },
-  gateWelcomeCopy: { flex: 1, minWidth: 0 },
+  gateWelcomeCopy: { flex: 1, minWidth: 0, gap: 2 },
+  gateGreeting: { fontSize: 27, lineHeight: 34, fontWeight: '700', color: '#0A1631', letterSpacing: -0.4, flexShrink: 1 },
+  gateDepartment: { fontSize: 14, lineHeight: 21, color: COLORS.textMuted },
   gateEyebrow: {
     color: COLORS.primary,
     fontSize: 10,

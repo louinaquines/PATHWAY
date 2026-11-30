@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { collection, getDocs, query, updateDoc, doc, where, orderBy } from 'firebase/firestore';
 import { auth, db } from '../firebase';
 import { adminDownload, adminRequest } from '../adminApi';
-import { fetchOpenWorkplaceReports } from '../workplaceReports';
+import { fetchOpenWorkplaceReports, markReportNoticesRead } from '../workplaceReports';
 import './MessagesTab.css';
 import './MessagesRedesign.css';
 import { createPortal } from 'react-dom';
@@ -140,9 +140,10 @@ export default function MessagesTab({ selectedSection, sections = [], onSectionC
     setItems(previous => previous.map(message => item.messages.some(current => current.id === message.id) ? { ...message, read: true } : message));
   };
 
-  const send = async () => {
-    const body = draft.trim();
-    if (!body || !selected || sending) return;
+  const send = async (text) => {
+    const fromReport = typeof text === 'string';
+    const body = (fromReport ? text : draft).trim();
+    if (!body || !selected || sending) return false;
     setSending(true);
     try {
       const result = await adminRequest('/messages', {
@@ -152,14 +153,16 @@ export default function MessagesTab({ selectedSection, sections = [], onSectionC
       const created = { id: result.messageId, ...payload };
       setItems(previous => [...previous, created]);
       setSelected(previous => previous?.id === selected.id ? { ...previous, messages: [...previous.messages, created] } : previous);
-      setDraft(previous => previous === draft ? '' : previous);
-    } catch (error) { showNotice(error.message || 'Unable to send message.'); }
+      if (!fromReport) setDraft(previous => previous === draft ? '' : previous);
+      return true;
+    } catch (error) { showNotice(error.message || 'Unable to send message.'); return false; }
     finally { setSending(false); }
   };
 
   const threadsByStudent = new Map(conversations.map(thread => [thread.studentId, thread]));
   const sortedStudents = [...students].sort((a, b) => {
-    const ra = reports.get(a.id), rb = reports.get(b.id);
+    const pinned = id => { const r = reports.get(id); return r && r.status === 'Submitted' ? r : null; };
+    const ra = pinned(a.id), rb = pinned(b.id);
     if (ra || rb) {
       if (!ra) return 1; if (!rb) return -1;
       if (ra.priority !== rb.priority) return ra.priority === 'high' ? -1 : 1;
@@ -184,22 +187,50 @@ export default function MessagesTab({ selectedSection, sections = [], onSectionC
     adminRequest(`/coordinator/workplace-support/${encodeURIComponent(selectedReport.id)}`).then(data => { if (on) setReportDetail(data); }).catch(() => {});
     return () => { on = false; };
   }, [selectedReport?.id, selectedReport?.version]);
-  const reportAction = async (action) => {
+  const reportAnswered = !!selectedReport && !['Submitted', 'Under review'].includes((reportDetail || selectedReport).status);
+  // The coordinator's first message after the report is the reply; the report is quoted above it.
+  const reportReplyId = reportAnswered ? (selected?.messages || []).filter(m => m.senderId === coordinatorId && String(m.createdAt) >= String(selectedReport.createdAt)).sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)))[0]?.id : null;
+  const [reportReply, setReportReply] = useState(false); // true while the compose box is replying to the report
+  const [reportMore, setReportMore] = useState(false);
+  const [quoteOpen, setQuoteOpen] = useState(false);
+  const composeRef = useRef(null);
+  useEffect(() => { setReportReply(false); setReportMore(false); setQuoteOpen(false); }, [selectedReport?.id, selected?.id]);
+  const postReportEvent = async (report, action, extra = {}) => {
+    let version = report.version;
+    if (report.status === 'Submitted' && action !== 'acknowledge') {
+      const ack = await adminRequest(`/coordinator/workplace-support/${encodeURIComponent(report.id)}/events`, { method: 'POST', quietError: true, body: JSON.stringify({ requestId: requestId(), expectedVersion: version, action: 'acknowledge' }) });
+      version = ack.version;
+    }
+    return adminRequest(`/coordinator/workplace-support/${encodeURIComponent(report.id)}/events`, { method: 'POST', quietError: true, body: JSON.stringify({ requestId: requestId(), expectedVersion: version, action, ...extra }) });
+  };
+  const reportAction = async () => {
     const report = reportDetail || selectedReport;
     if (!report || reportBusy) return;
     setReportBusy(true);
     try {
-      let version = report.version;
-      if (action === 'resolve' && report.status === 'Submitted') {
-        const ack = await adminRequest(`/coordinator/workplace-support/${encodeURIComponent(report.id)}/events`, { method: 'POST', body: JSON.stringify({ requestId: requestId(), expectedVersion: version, action: 'acknowledge' }) });
-        version = ack.version;
-      }
-      await adminRequest(`/coordinator/workplace-support/${encodeURIComponent(report.id)}/events`, { method: 'POST', body: JSON.stringify({ requestId: requestId(), expectedVersion: version, action, ...(action === 'resolve' ? { reason: 'Handled by coordinator.' } : {}) }) });
-      showSuccess(action === 'resolve' ? 'Report resolved' : 'Report reviewed', action === 'resolve' ? 'It moves out of the priority list.' : 'The student can see it is being reviewed.');
+      await postReportEvent(report, 'acknowledge');
+      showSuccess('Report reviewed', 'The student can see it is being reviewed.');
       await loadReports();
     } catch (failure) { showNotice(failure.message || 'Could not update the report.'); }
     finally { setReportBusy(false); }
   };
+  const replyToReport = async () => {
+    const report = reportDetail || selectedReport;
+    const text = draft.trim();
+    if (!report || !text || reportBusy) return;
+    setReportBusy(true);
+    try {
+      const sent = await send();
+      if (!sent) return;
+      // Record the contact on the report; the message itself is already delivered.
+      await postReportEvent(report, 'contact', { contactOutcome: 'successful', note: text.slice(0, 8000) }).catch(() => {});
+      await markReportNoticesRead(selectedSection?.id, selected.studentId);
+      setReportReply(false);
+      showSuccess('Reply sent', 'It is now the latest message in your conversation.');
+      await loadReports();
+    } finally { setReportBusy(false); }
+  };
+
   const visibleStudents = sortedStudents.filter(student => {
             const thread = threadsByStudent.get(student.id);
             return `${student.firstName || ''} ${student.lastName || ''} ${student.idNumber || ''} ${thread?.messages.at(-1)?.body || ''}`.toLowerCase().includes(search.toLowerCase());
@@ -269,9 +300,10 @@ export default function MessagesTab({ selectedSection, sections = [], onSectionC
             const last = thread?.messages.at(-1);
             const unread = thread?.messages.filter(message => message.recipientId === coordinatorId && !message.read).length || 0;
             const report = reports.get(student.id);
-            return <button key={student.id} type="button" aria-label={report ? `${name}, workplace report` : name} aria-pressed={selected?.studentId === student.id} className="msg-row" data-report={report ? report.priority : undefined} data-unread={unread > 0 || undefined} onClick={() => openConversation(thread || { id: [coordinatorId, student.id].sort().join('__'), studentId: student.id, name, messages: [] })}>
+            const unreviewed = report && (report.status === 'Submitted' || report.status === 'Under review');
+            return <button key={student.id} type="button" aria-label={report ? `${name}, workplace report` : name} aria-pressed={selected?.studentId === student.id} className="msg-row" data-unread={unread > 0 || undefined} onClick={() => openConversation(thread || { id: [coordinatorId, student.id].sort().join('__'), studentId: student.id, name, messages: [] })}>
               <span className="msg-av" aria-hidden="true">{initialsOf(name)}</span>
-              <span className="msg-row-main">{report && <span className="msg-row-report">{report.priority === 'high' ? 'Urgent workplace report' : 'Workplace report'} · {reportTime(report.createdAt)}</span>}<span className="msg-row-top"><strong>{name}</strong><time>{last ? shortTime(last.createdAt) : ''}</time></span>
+              <span className="msg-row-main">{unreviewed && <span className="msg-row-report"><i className="msg-quote-dot" data-urgent={report.priority === 'high' || undefined} aria-hidden="true" />{report.priority === 'high' ? 'Urgent workplace report' : 'Workplace report'}</span>}<span className="msg-row-top"><strong>{name}</strong><time>{last ? shortTime(last.createdAt) : ''}</time></span>
                 <span className="msg-row-prev">{last ? (last.senderId === coordinatorId ? 'You: ' : '') + last.body : 'Start a conversation'}</span></span>
               {unread > 0 && <i className="msg-dot" aria-label={`${unread} unread`} />}
             </button>;
@@ -289,18 +321,24 @@ export default function MessagesTab({ selectedSection, sections = [], onSectionC
       {selected ? <>
         <header className="msg-chat-head"><span className="msg-av" aria-hidden="true">{initialsOf(selected.name)}</span><div><h2>{selected.name}</h2><p>{selectedSection?.name}</p></div>
           <button className="plt-x" type="button" aria-label="Close conversation" onClick={() => setSelected(null)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button></header>
-        {selectedReport && <aside className="msg-report" data-priority={selectedReport.priority} aria-label="Workplace report">
-          <div className="msg-report-head">
-            <strong>{selectedReport.priority === 'high' ? 'Urgent workplace report' : 'Workplace report'}</strong>
-            <span>{reportTime(selectedReport.createdAt)} · {(reportDetail || selectedReport).status}</span>
+        {selectedReport && !reportAnswered && <aside className="msg-report" aria-label="Workplace report">
+          <div className="msg-report-body">
+            <div className="msg-report-head">
+              <strong>Workplace report</strong>
+              {selectedReport.priority === 'high' && <span className="msg-tag-urgent">Urgent</span>}
+              <span className="msg-report-time">{reportTime(selectedReport.createdAt)} · {(reportDetail || selectedReport).status}</span>
+            </div>
+            {reportDetail?.description ? <p className={`msg-report-text${reportMore ? ' is-open' : ''}`}>{reportDetail.description}</p> : <p className="msg-report-text is-muted">Loading report…</p>}
+            {reportMore && reportDetail?.incidentDate && <p className="msg-report-meta">When it happened: {new Date(reportDetail.incidentDate).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' })}</p>}
+            {reportMore && reportDetail?.immediateSafety && <p className="msg-report-meta">The student said they are concerned about their immediate safety.</p>}
+            <div className="msg-report-links">
+              {reportDetail?.description && <button type="button" className="rq-link" onClick={() => setReportMore(v => !v)}>{reportMore ? 'Show less' : 'Show more'}</button>}
+              {reportDetail?.attachment && <button type="button" className="rq-link" onClick={async () => { try { await adminDownload(`/coordinator/workplace-support/${encodeURIComponent(selectedReport.id)}/attachment`, reportDetail.attachment.fileName || 'workplace-report-attachment'); } catch (failure) { showNotice(failure.message || 'Could not open the attachment.'); } }}>View attachment</button>}
+            </div>
           </div>
-          {reportDetail?.description ? <p className="msg-report-text">{reportDetail.description}</p> : <p className="msg-report-text is-muted">Loading report…</p>}
-          {reportDetail?.incidentDate && <p className="msg-report-meta">When it happened: {new Date(reportDetail.incidentDate).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' })}</p>}
-          {reportDetail?.immediateSafety && <p className="msg-report-meta"><b>The student said they are concerned about their immediate safety.</b></p>}
-          {reportDetail?.attachment && <button type="button" className="rq-link" onClick={async () => { try { await adminDownload(`/coordinator/workplace-support/${encodeURIComponent(selectedReport.id)}/attachment`, reportDetail.attachment.fileName || 'workplace-report-attachment'); } catch (failure) { showNotice(failure.message || 'Could not open the attachment.'); } }}>View attachment</button>}
           <div className="msg-report-acts">
-            {(reportDetail || selectedReport).status === 'Submitted' && <button type="button" className="rq-btn" disabled={reportBusy} onClick={() => reportAction('acknowledge')}>Mark as reviewed</button>}
-            <button type="button" className="rq-btn rq-primary" disabled={reportBusy} onClick={() => reportAction('resolve')}>Mark as resolved</button>
+            <button type="button" className="rq-btn rq-primary" disabled={reportBusy} onClick={() => { setReportReply(true); setTimeout(() => composeRef.current?.focus(), 0); }}>Reply</button>
+            {(reportDetail || selectedReport).status === 'Submitted' && <button type="button" className="rq-btn" disabled={reportBusy} onClick={reportAction}>Mark as reviewed</button>}
           </div>
         </aside>}
         <div className="msg-thread" role="log" aria-label="Conversation">
@@ -308,10 +346,15 @@ export default function MessagesTab({ selectedSection, sections = [], onSectionC
           {threadPage.pageCount > 1 && <div className="msg-older"><Pager page={threadPage.page} pages={threadPage.pageCount} onGo={threadPage.onPageChange} label="Message history (newest page first)" /></div>}
           {[...threadPage.items].reverse().map((message, i, arr) => { const mine = message.senderId === coordinatorId; const day = new Date(message.createdAt).toDateString(); const showDay = i === 0 || new Date(arr[i - 1].createdAt).toDateString() !== day;
             return <div key={message.id}>{showDay && <p className="msg-day">{day === new Date().toDateString() ? 'Today' : new Date(message.createdAt).toLocaleDateString('en-PH', { weekday: 'short', month: 'short', day: 'numeric' })}</p>}
-              <div className={`msg-b-row${mine ? ' is-out' : ''}`}><div className="msg-b">{message.body}</div><small>{new Date(message.createdAt).toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })}{mine && message.read ? ' · Seen' : ''}</small></div></div>; })}
+              {<div className={`msg-b-row${mine ? ' is-out' : ''}`}><div className="msg-b">{message.id === reportReplyId && <button type="button" className="msg-quote" aria-expanded={quoteOpen} onClick={() => setQuoteOpen(v => !v)}>
+                <span className="msg-quote-head"><i className="msg-quote-dot" data-urgent={selectedReport.priority === 'high' || undefined} aria-hidden="true" />{selectedReport.priority === 'high' ? 'Urgent workplace report' : 'Workplace report'} · {reportTime(selectedReport.createdAt)}</span>
+                <span className={`msg-quote-text${quoteOpen ? ' is-open' : ''}`}>{reportDetail?.description || 'Loading report…'}</span>
+                {quoteOpen && reportDetail?.incidentDate && <span className="msg-quote-meta">When it happened: {new Date(reportDetail.incidentDate).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' })}</span>}
+              </button>}{message.body}</div><small>{new Date(message.createdAt).toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })}{mine && message.read ? ' · Seen' : ''}</small></div>}</div>; })}
         </div>
-        <div className="msg-compose"><textarea aria-label="Message reply" value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.keyCode !== 229) { event.preventDefault(); if (!event.repeat) send(); } }} placeholder="Write a message" rows={1} />
-          <button type="button" className="rq-btn rq-primary" onClick={send} disabled={!draft.trim() || sending}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4z" /><path d="M22 2 11 13" /></svg>{sending ? 'Sending...' : 'Send'}</button></div>
+        {reportReply && <div className="msg-replying"><span>Replying to workplace report</span><button type="button" aria-label="Cancel reply to report" onClick={() => setReportReply(false)}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button></div>}
+        <div className="msg-compose"><textarea ref={composeRef} aria-label="Message reply" value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.keyCode !== 229) { event.preventDefault(); if (!event.repeat) (reportReply ? replyToReport() : send()); } }} placeholder="Write a message" rows={1} />
+          <button type="button" className="rq-btn rq-primary" onClick={() => reportReply ? replyToReport() : send()} disabled={!draft.trim() || sending || reportBusy}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4z" /><path d="M22 2 11 13" /></svg>{sending ? 'Sending...' : 'Send'}</button></div>
       </> : <div className="msg-hello msg-pick"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.8-.8L3 21l1.9-5.1A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z" /></svg><h2>Your conversations</h2><p>Pick a student on the left to read or send messages.</p></div>}
     </section>
     </div>

@@ -24,6 +24,14 @@ const TONE = {
 const H = 150;
 
 // steps: [{ label, state: 'done' | 'current' | 'fix' | 'todo' }]
+// One fixed character per stop, so it never flips while statuses change:
+// Account and Documents point the way, Company wonders (question mark), Final celebrates.
+function poseFor(at, allDone, count) {
+  if (allDone || at >= count - 1) return POSES.done;
+  if (at >= 2) return POSES.waiting;
+  return POSES.ready;
+}
+
 export default function JourneyMap({ steps, mood = 'ready', title, message, button, onPress }) {
   const reduced = useReducedMotion();
   const [w, setW] = useState(0);
@@ -101,7 +109,7 @@ export default function JourneyMap({ steps, mood = 'ready', title, message, butt
           })}
         </Svg>}
         {w > 0 && mood === 'waiting' && !allDone && <Animated.View pointerEvents="none" style={[styles.pulse, { left: here.x - 18, top: here.y - 18, opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.5, 0] }), transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1.6] }) }] }]} />}
-        {w > 0 && <Animated.Image source={POSES[mood] || POSES.ready} resizeMode="contain" accessible={false}
+        {w > 0 && <Animated.Image source={poseFor(at, allDone, steps.length)} resizeMode="contain" accessible={false}
           style={[styles.guide, { left: here.x - 30, top: here.y - 78, opacity: guide, transform: [{ translateY: guide.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }]} />}
         {w > 0 && pts.map((p, i) => <Text key={i} numberOfLines={1} style={[styles.label, { left: p.x - 36, top: p.y + 15 }, i === at && styles.labelHere]}>{steps[i].label}</Text>)}
       </View>

@@ -26,8 +26,13 @@ export default function PreDeploymentNotificationsSheet({ visible, onClose }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [opened, setOpened] = useState(null);   // announcement shown in the pop-up
-  useEffect(() => { if (!visible) setOpened(null); }, [visible]);
+  // `opened` is the announcement in the pop-up; `annOpen` only shows/hides it, so the content
+  // stays in place while the pop-up fades out (no null reads, no blank card).
+  const [opened, setOpened] = useState(null);
+  const [annOpen, setAnnOpen] = useState(false);
+  const openAnnouncement = item => { setOpened(item); setAnnOpen(true); };
+  const closeAnnouncement = () => setAnnOpen(false);
+  useEffect(() => { if (!visible) setAnnOpen(false); }, [visible]);
   const uid = auth.currentUser?.uid;
   useEffect(() => {
     if (!visible || !uid) return;
@@ -150,7 +155,7 @@ export default function PreDeploymentNotificationsSheet({ visible, onClose }) {
                       const message = merged ? 'Your submitted requirements were approved.' : row.message;
                       const time = Number.isNaN(row.date.getTime()) ? '' : row.date.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' });
                       return (
-                        <TouchableOpacity key={row.group[0].id} onPress={() => { if (row.group[0].type === 'announcement') setOpened(row.group[0]); row.group.forEach(markRead); }} activeOpacity={0.8}
+                        <TouchableOpacity key={row.group[0].id} onPress={() => { if (row.group[0].type === 'announcement') openAnnouncement(row.group[0]); row.group.forEach(markRead); }} activeOpacity={0.8}
                           accessibilityRole="button" accessibilityLabel={`${title}${unread ? ', unread' : ''}`}
                           style={[styles.row, idx > 0 && styles.rowDivider]}>
                           <View style={[styles.rowIcon, { backgroundColor: bg }]}><Icon size={18} color={color} /></View>
@@ -173,23 +178,23 @@ export default function PreDeploymentNotificationsSheet({ visible, onClose }) {
         </View>
       </View>
     </Modal>
-      <Modal visible={!!opened} transparent animationType="fade" onRequestClose={() => setOpened(null)}>
+      <Modal visible={annOpen && !!opened} transparent animationType="fade" onRequestClose={closeAnnouncement}>
           <View style={styles.annOverlay}>
-            <TouchableOpacity style={StyleSheet.absoluteFillObject} activeOpacity={1} onPress={() => setOpened(null)} accessibilityRole="button" accessibilityLabel="Close announcement" />
+            <TouchableOpacity style={StyleSheet.absoluteFillObject} activeOpacity={1} onPress={closeAnnouncement} accessibilityRole="button" accessibilityLabel="Close announcement" />
             <View style={styles.annPanel} accessibilityViewIsModal>
               <View style={styles.annHeader}>
                 <View style={[styles.rowIcon, { backgroundColor: '#EAF2FF' }]}><BellIcon size={18} color={COLORS.primary} /></View>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={styles.annKicker}>Announcement</Text>
-                  <Text style={styles.annDate}>{(() => { const d = typeof opened.createdAt?.toDate === 'function' ? opened.createdAt.toDate() : new Date(opened.createdAt || ''); return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' }); })()}</Text>
+                  <Text style={styles.annDate}>{(() => { const d = typeof opened?.createdAt?.toDate === 'function' ? opened?.createdAt.toDate() : new Date(opened?.createdAt || ''); return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' }); })()}</Text>
                 </View>
-                <TouchableOpacity onPress={() => setOpened(null)} style={styles.annClose} accessibilityRole="button" accessibilityLabel="Close announcement"><CloseIcon size={20} color={COLORS.textSecondary} /></TouchableOpacity>
+                <TouchableOpacity onPress={closeAnnouncement} style={styles.annClose} accessibilityRole="button" accessibilityLabel="Close announcement"><CloseIcon size={20} color={COLORS.textSecondary} /></TouchableOpacity>
               </View>
               <ScrollView contentContainerStyle={styles.annBody}>
-                <Text style={styles.annTitle}>{opened.title || 'Announcement'}</Text>
-                <Text selectable style={styles.annMessage}>{opened.message || opened.body || 'No additional details.'}</Text>
+                <Text style={styles.annTitle}>{opened?.title || 'Announcement'}</Text>
+                <Text selectable style={styles.annMessage}>{opened?.message || opened?.body || 'No additional details.'}</Text>
               </ScrollView>
-              <TouchableOpacity onPress={() => setOpened(null)} style={styles.annDone} accessibilityRole="button"><Text style={styles.annDoneText}>Got it</Text></TouchableOpacity>
+              <TouchableOpacity onPress={closeAnnouncement} style={styles.annDone} accessibilityRole="button"><Text style={styles.annDoneText}>Got it</Text></TouchableOpacity>
             </View>
           </View>
       </Modal>

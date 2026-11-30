@@ -26,6 +26,8 @@ export default function PreDeploymentNotificationsSheet({ visible, onClose }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [opened, setOpened] = useState(null);   // announcement shown in the pop-up
+  useEffect(() => { if (!visible) setOpened(null); }, [visible]);
   const uid = auth.currentUser?.uid;
   useEffect(() => {
     if (!visible || !uid) return;
@@ -52,7 +54,7 @@ export default function PreDeploymentNotificationsSheet({ visible, onClose }) {
       visible={visible}
       animationType="slide"
       transparent
-      onRequestClose={onClose}
+      onRequestClose={opened ? () => setOpened(null) : onClose}
     >
       <View style={styles.overlay}>
         <TouchableOpacity
@@ -116,7 +118,7 @@ export default function PreDeploymentNotificationsSheet({ visible, onClose }) {
               const rows = [];
               items.forEach(it => {
                 const last = rows[rows.length - 1], d = dateOf(it), title = it.title || 'Coordinator update';
-                if (last && last.title === title && dayKey(last.date) === dayKey(d)) { last.group.push(it); return; }
+                if (it.type !== 'announcement' && last && last.group[0].type !== 'announcement' && last.title === title && dayKey(last.date) === dayKey(d)) { last.group.push(it); return; }
                 rows.push({ title, message: it.message || it.body || '', date: d, group: [it] });
               });
               const sections = [];
@@ -125,7 +127,8 @@ export default function PreDeploymentNotificationsSheet({ visible, onClose }) {
                 const sec = sections[sections.length - 1];
                 if (sec && sec.label === label) sec.rows.push(row); else sections.push({ label, rows: [row] });
               });
-              const iconFor = t => {
+              const iconFor = (t, type) => {
+                if (type === 'announcement') return [BellIcon, COLORS.primary, '#EAF2FF'];
                 const x = t.toLowerCase();
                 if (/return|revision|reject|declin|change/.test(x)) return [AlertCircleIcon, '#DC2626', '#FDECEC'];
                 if (/approv|clear/.test(x)) return [CheckCircleIcon, '#0C8A5F', '#E6F7EF'];
@@ -139,14 +142,14 @@ export default function PreDeploymentNotificationsSheet({ visible, onClose }) {
                   <View style={styles.listCard}>
                     {sec.rows.map((row, idx) => {
                       const unread = row.group.some(g => !g.read);
-                      const [Icon, color, bg] = iconFor(row.title);
+                      const [Icon, color, bg] = iconFor(row.title, row.group[0].type);
                       const count = row.group.length;
                       const merged = count > 1 && /^requirement approved$/i.test(row.title);
                       const title = merged ? `${count} requirements approved` : count > 1 ? `${row.title} · ${count}` : row.title;
                       const message = merged ? 'Your submitted requirements were approved.' : row.message;
                       const time = Number.isNaN(row.date.getTime()) ? '' : row.date.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' });
                       return (
-                        <TouchableOpacity key={row.group[0].id} onPress={() => row.group.forEach(markRead)} activeOpacity={0.8}
+                        <TouchableOpacity key={row.group[0].id} onPress={() => { if (row.group[0].type === 'announcement') setOpened(row.group[0]); row.group.forEach(markRead); }} activeOpacity={0.8}
                           accessibilityRole="button" accessibilityLabel={`${title}${unread ? ', unread' : ''}`}
                           style={[styles.row, idx > 0 && styles.rowDivider]}>
                           <View style={[styles.rowIcon, { backgroundColor: bg }]}><Icon size={18} color={color} /></View>
@@ -167,12 +170,43 @@ export default function PreDeploymentNotificationsSheet({ visible, onClose }) {
             })()}
           </ScrollView>
         </View>
+        {opened && (
+          <View style={styles.annOverlay}>
+            <TouchableOpacity style={StyleSheet.absoluteFillObject} activeOpacity={1} onPress={() => setOpened(null)} accessibilityRole="button" accessibilityLabel="Close announcement" />
+            <View style={styles.annPanel} accessibilityViewIsModal>
+              <View style={styles.annHeader}>
+                <View style={[styles.rowIcon, { backgroundColor: '#EAF2FF' }]}><BellIcon size={18} color={COLORS.primary} /></View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={styles.annKicker}>Announcement</Text>
+                  <Text style={styles.annDate}>{(() => { const d = typeof opened.createdAt?.toDate === 'function' ? opened.createdAt.toDate() : new Date(opened.createdAt || ''); return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' }); })()}</Text>
+                </View>
+                <TouchableOpacity onPress={() => setOpened(null)} style={styles.annClose} accessibilityRole="button" accessibilityLabel="Close announcement"><CloseIcon size={20} color={COLORS.textSecondary} /></TouchableOpacity>
+              </View>
+              <ScrollView contentContainerStyle={styles.annBody}>
+                <Text style={styles.annTitle}>{opened.title || 'Announcement'}</Text>
+                <Text selectable style={styles.annMessage}>{opened.message || opened.body || 'No additional details.'}</Text>
+              </ScrollView>
+              <TouchableOpacity onPress={() => setOpened(null)} style={styles.annDone} accessibilityRole="button"><Text style={styles.annDoneText}>Got it</Text></TouchableOpacity>
+            </View>
+          </View>
+        )}
       </View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
+  annOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(15,23,42,0.45)', justifyContent: 'center', alignItems: 'center', padding: 20 },
+  annPanel: { width: '100%', maxWidth: 520, maxHeight: '80%', backgroundColor: '#FFFFFF', borderRadius: 22, padding: 18 },
+  annHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: '#EEF2F7' },
+  annKicker: { fontSize: 12, fontWeight: '800', letterSpacing: 0.6, color: COLORS.primary, textTransform: 'uppercase' },
+  annDate: { fontSize: 12.5, color: '#8A97AA', marginTop: 2 },
+  annClose: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F1F5FB' },
+  annBody: { paddingVertical: 16, gap: 10 },
+  annTitle: { fontSize: 20, lineHeight: 27, fontWeight: '800', color: '#0A1631' },
+  annMessage: { fontSize: 15, lineHeight: 23, color: '#526174' },
+  annDone: { minHeight: 48, borderRadius: 14, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
+  annDoneText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
   markAll: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: '#EAF2FF' },
   markAllText: { fontSize: 12.5, fontWeight: '700', color: COLORS.primary },
   dayLabel: { fontSize: 12, fontWeight: '800', letterSpacing: 0.6, color: '#6B7A90', marginBottom: 8, marginLeft: 4, textTransform: 'uppercase' },

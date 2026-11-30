@@ -120,6 +120,22 @@ const workedLabel = log => {
   return mins === 0 ? `${hrs}h` : `${hrs}h ${mins}m`;
 };
 
+// Worked column: minutes and seconds (hours too once past 60 min).
+const workedClock = (from, to) => {
+  const a = Date.parse(from), b = typeof to === 'number' ? to : Date.parse(to);
+  if (Number.isNaN(a) || Number.isNaN(b)) return '--';
+  const t = Math.max(0, Math.floor((b - a) / 1000));
+  const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), sec = t % 60;
+  return h ? `${h}h ${m}m ${sec}s` : `${m}m ${sec}s`;
+};
+
+// Ticks every second on its own, so the whole Logs screen doesn't re-render.
+function LiveWorked({ from }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
+  return workedClock(from, now);
+}
+
 const formatHours = h => {
   const n = Number(h);
   if (!n || Number.isNaN(n)) return '—';
@@ -1193,9 +1209,9 @@ function LogsPanel({ logbook, openAttendance, openProgress, logbookRecords = [],
           <View style={styles.attTimeDivider} />
           <View style={styles.attTimeBox}>
             <Text style={styles.attTimeLabel}>Worked</Text>
-            <Text style={[styles.attTimeValue, { color: COLORS.secondary }, !(selectedLog?.timeIn) && styles.attTimeMuted]}>
-              {selectedLog?.timeIn && selectedLog?.timeOut ? workedLabel(selectedLog)
-                : selectedIsToday && selectedLog?.timeIn ? (() => { const mins = Math.max(0, Math.floor((nowTick - new Date(selectedLog.timeIn).getTime()) / 60000)); return `${Math.floor(mins / 60)}h ${mins % 60}m`; })() : '--'}
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.attTimeValue, { color: COLORS.secondary }, !(selectedLog?.timeIn) && styles.attTimeMuted]}>
+              {selectedLog?.timeIn && selectedLog?.timeOut ? workedClock(selectedLog.timeIn, selectedLog.timeOut)
+                : selectedIsToday && selectedLog?.timeIn ? <LiveWorked from={selectedLog.timeIn} /> : '--'}
             </Text>
           </View>
         </View>

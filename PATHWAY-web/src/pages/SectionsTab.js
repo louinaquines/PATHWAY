@@ -5,7 +5,7 @@ import usePortalAutoRefresh from '../usePortalAutoRefresh';
 import { quietly, showSuccess, showNotice } from '../successFx';
 // src/pages/SectionsTab.js
 import { useEffect, useState, useCallback } from 'react';
-import { collection, getDocs, query, where } from 'firebase/firestore';
+import { collection, getCountFromServer, getDocs, query, where } from 'firebase/firestore';
 import { db } from '../firebase';
 import { COLORS, THEME } from '../theme';
 import Icon from '../components/Icons';
@@ -38,6 +38,9 @@ function groupChatHref(value) {
 export default function SectionsTab({ coordinatorId, selectedSection: sharedSection, onSectionChange, journalSettings, sectionActions, department, onAddStudents, onManageAccounts }) {
   const [sections, setSections]         = useState([]);
   const [students, setStudents]         = useState([]);
+  // Real student counts per section, from the same query the student list uses.
+  // (A section's studentIds array can be out of date, e.g. students added by sectionId only.)
+  const [counts, setCounts] = useState({});
   const [selected, setSelected]         = useState(null);
   const [requirements, setRequirements] = useState([]);
   const [loading, setLoading]           = useState(true);
@@ -145,9 +148,11 @@ export default function SectionsTab({ coordinatorId, selectedSection: sharedSect
     setSelected(section);
     onSectionChange?.(section);
     setView('students');
+    setStudents([]);   // don't show the previous section's students while this one loads
     try {
       const snap = await getDocs(query(collection(db, 'users'), where('role', '==', 'student'), where('department', '==', section.department), where('sectionId', '==', section.id)));
       setStudents(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+      setCounts(current => ({ ...current, [section.id]: snap.size }));
     } catch (e) {
       console.error(e);
     }
@@ -284,6 +289,18 @@ export default function SectionsTab({ coordinatorId, selectedSection: sharedSect
 
   const recordsPage = useRecordPage(filteredStudents.sort(compareStudents), (selected?.id || '') + ':' + searchQuery);
   const sectionsPage = useRecordPage(filteredSections, searchQuery + ':' + termFilter);
+  const visibleKey = sectionsPage.items.map(sec => sec.id).join(',');
+  useEffect(() => {
+    let cancelled = false;
+    sectionsPage.items.filter(sec => counts[sec.id] === undefined).forEach(sec => {
+      getCountFromServer(query(collection(db, 'users'), where('role', '==', 'student'), where('department', '==', sec.department), where('sectionId', '==', sec.id)))
+        .then(snap => { if (!cancelled) setCounts(current => ({ ...current, [sec.id]: snap.data().count })); })
+        .catch(() => {});
+    });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visibleKey]);
+
   if (loading) {
     return <SectionsSkeleton />;
   }
@@ -301,7 +318,7 @@ export default function SectionsTab({ coordinatorId, selectedSection: sharedSect
         {filteredSections.length === 0 && (searchQuery ? <p className="sx-empty">No sections match “{searchQuery}”.</p>
           : sections.length && termFilter !== 'all' ? <p className="sx-empty">No sections in this term. <button type="button" className="rq-link" onClick={() => setTermFilter('all')}>Show all terms</button></p>
           : <PortalEmpty compact icon="section" title="No sections yet" description="Click New Section to create your first one." />)}
-        {sectionsPage.items.map(sec => { const on = selected?.id === sec.id; const n = on ? students.length : Array.isArray(sec.studentIds) ? sec.studentIds.length : null;
+        {sectionsPage.items.map(sec => { const on = selected?.id === sec.id; const n = on && counts[sec.id] === undefined ? students.length : counts[sec.id] !== undefined ? counts[sec.id] : Array.isArray(sec.studentIds) ? sec.studentIds.length : null;
           return <button key={sec.id} type="button" className="section-select sx-card" aria-pressed={on} onClick={() => { setStuPage(1); setAddOpen(false); fetchStudents(sec); }}>
             <strong>{sec.name}</strong><small>{[n != null ? `${n} student${n === 1 ? '' : 's'}` : null, sec.hoursRequired ? `${sec.hoursRequired} hrs` : null, termFilter === 'all' || termFilter === 'none' ? sec.termName || null : null].filter(Boolean).join(' · ')}</small>
           </button>; })}

@@ -403,3 +403,7 @@
     grid-row: 1;
   }
 }
+
+.ana-scope { display: flex; gap: 6px; padding: 4px; border-radius: 12px; background: #F1F5FB; }
+.ana-scope button { flex: 1; border: 0; background: transparent; padding: 9px 12px; border-radius: 9px; font: inherit; font-weight: 600; color: #526174; cursor: pointer; }
+.ana-scope button.on { background: #FFFFFF; color: #0B5FD3; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12); }

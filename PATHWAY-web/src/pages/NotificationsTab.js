@@ -491,12 +491,17 @@ export function NotificationWorkspace({
                 </div>
               ) : (
                 <fieldset disabled={saving}>
-                  <label className="ana-field"><span>Send to</span>
+                  <div className="ana-field"><span>Send to</span>
+                    <div className="ana-scope" role="radiogroup" aria-label="Send to">
+                      <button type="button" role="radio" aria-checked={!toAll} className={!toAll ? "on" : ""} onClick={() => setDraft({ ...draft, sectionId: section?.id || sections[0]?.id || "" })}>One section</button>
+                      <button type="button" role="radio" aria-checked={toAll} className={toAll ? "on" : ""} onClick={() => setDraft({ ...draft, sectionId: "all" })}>All sections · {allCount} students</button>
+                    </div>
+                  </div>
+                  {!toAll && <label className="ana-field"><span>Section</span>
                     <span className="ana-sel"><select required aria-label="Section" value={draft.sectionId} onChange={(e) => setDraft({ ...draft, sectionId: e.target.value })}>
                       <option value="">Choose section</option>
-                      {sections.length > 0 && <option value="all">All sections · {allCount} students</option>}
-                      {sections.map((x) => <option key={x.id} value={x.id}>{x.name}{Array.isArray(x.studentIds) ? ` · ${x.studentIds.length} students` : ""}</option>)}
-                    </select><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></span></label>
+                                            {sections.map((x) => <option key={x.id} value={x.id}>{x.name}{Array.isArray(x.studentIds) ? ` · ${x.studentIds.length} students` : ""}</option>)}
+                    </select><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></span></label>}
                   <label className="ana-field"><span>Title <em>{draft.title.length} / 120</em></span>
                     <input required aria-label="Title" maxLength={120} placeholder="e.g. Orientation moved to Friday" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} /></label>
                   <label className="ana-field"><span>Message <em>{draft.message.length.toLocaleString()} / 4,000</em></span>

@@ -45,6 +45,7 @@ import {
   AlertCircleIcon,
   ChevronIcon,
   ChevronLeftIcon,
+  ChevronRightIcon,
 } from '../components/Icons';
 
 // Default standard pre-deployment checklist as shown in Storyboard Figure 39
@@ -86,6 +87,23 @@ const DEFAULT_PREDEPLOYMENT_DOCS = [
   },
 ];
 
+// Sort a requirement into an OJT phase: coordinator category first, then the document name.
+const PHASES = [
+  { key: 'pre', label: 'Pre-OJT', title: 'Pre-OJT documents' },
+  { key: 'ongoing', label: 'Ongoing OJT', title: 'Ongoing OJT documents' },
+  { key: 'after', label: 'After OJT', title: 'After OJT documents' },
+];
+export function phaseOf(item) {
+  const c = String(item?.category || '').toLowerCase();
+  if (/post|after|completion|final|exit/.test(c)) return 'after';
+  if (/during|ongoing|on-going|weekly|monthly|daily/.test(c)) return 'ongoing';
+  if (/pre|deploy/.test(c)) return 'pre';
+  const n = String(item?.label || '').toLowerCase();
+  if (/completion|evaluation|narrative|final report|terminal|exit/.test(n)) return 'after';
+  if (/\bdtr\b|daily time|weekly|monthly|journal|accomplishment/.test(n)) return 'ongoing';
+  return 'pre';
+}
+
 export default function RequirementsScreen({ navigation, route }) {
   const reachedStep = Math.max(1, Math.min(4, Number(route?.params?.reachedStep) || 1));
   const readOnlyStep = route?.params?.readOnlyStep === true;
@@ -102,6 +120,7 @@ export default function RequirementsScreen({ navigation, route }) {
   const { loggingOut, logout } = useStudentLogout(navigation);
   const [showMenuDrawer, setShowMenuDrawer] = useState(false);
   const [expandedRequirementId, setExpandedRequirementId] = useState(null);
+  const [phase, setPhase] = useState(null);   // document hub tab: 'pre' | 'ongoing' | 'after'
   const [requirementsEligible, setRequirementsEligible] = useState(false);
   const [driveLink, setDriveLink] = useState('');
   const [driveSaved, setDriveSaved] = useState(false);
@@ -214,7 +233,7 @@ export default function RequirementsScreen({ navigation, route }) {
         return {
           id: r.id,
           label: r.label || r.id.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
-          category: r.category || 'Pre-OJT',
+          category: r.category || '',
           required: r.required !== false,
           fileTypeHint: r.fileTypeHint || 'PDF or Word (Max 5MB)',
           submissionLink: r.submissionLink || '',
@@ -482,8 +501,21 @@ export default function RequirementsScreen({ navigation, route }) {
   };
 
   const visibleRequirements = isDocumentHub ? requirements : requirements.filter(item => !item.category || /pre|deploy/i.test(item.category));
-  const requiredRequirements = visibleRequirements.filter(item => item.required !== false);
-  const canContinueToAssignment = requiredRequirements.length > 0 && requiredRequirements.every(item => ['submitted', 'approved'].includes(item.status));
+  const byPhase = { pre: [], ongoing: [], after: [] };
+  requirements.forEach(item => byPhase[phaseOf(item)].push(item));
+  const defaultPhase = byPhase.ongoing.length ? 'ongoing' : byPhase.pre.length ? 'pre' : 'after';
+  const activePhase = phase || defaultPhase;
+  const listItems = isDocumentHub ? byPhase[activePhase] : visibleRequirements;
+  const phaseInfo = key => {
+    const req = byPhase[key].filter(i => i.required !== false);
+    const left = req.filter(i => !['submitted', 'approved'].includes(i.status)).length;
+    const allApproved = req.length > 0 && req.every(i => i.status === 'approved');
+    return { left, allApproved, empty: byPhase[key].length === 0 };
+  };
+  const needsAttention = isDocumentHub ? requirements.filter(i => ['rejected', 'needs_revision'].includes(i.status)) : [];
+  const requiredRequirements = (isDocumentHub ? listItems : visibleRequirements).filter(item => item.required !== false);
+  const preRequired = visibleRequirements.filter(item => item.required !== false);
+  const canContinueToAssignment = preRequired.length > 0 && preRequired.every(item => ['submitted', 'approved'].includes(item.status));
   const requiredCount = requiredRequirements.length;
   const approvedCount = requiredRequirements.filter(item => item.status === 'approved').length;
   const inReviewCount = requiredRequirements.filter(item => item.status === 'submitted').length;
@@ -539,7 +571,7 @@ export default function RequirementsScreen({ navigation, route }) {
             <Text style={styles.subPipelineLabel}>{isDocumentHub ? 'YOUR RECORDS' : 'PRE-DEPLOYMENT'}</Text>
           </View>
           <Text style={[styles.screenHeading, isNarrowScreen && styles.screenHeadingNarrow, styles.documentHubHeading]}>{isDocumentHub ? 'Your requirements' : 'Document submission'}</Text>
-          <Text style={styles.headerDescription}>{isDocumentHub ? 'View your documents, review status and requested revisions.' : 'Upload your required documents.'}</Text>
+          <Text style={styles.headerDescription}>{isDocumentHub ? 'Documents for every stage of your OJT.' : 'Upload your required documents.'}</Text>
         </View>
 
         {!isDocumentHub && <PreDeploymentStepper
@@ -554,6 +586,34 @@ export default function RequirementsScreen({ navigation, route }) {
         />}
         {readOnlyStep && <Text style={{ color: '#526174', fontSize: 14, marginBottom: 16 }}>Completed step — view only. Return to your current step to continue.</Text>}
 
+        {activeStep === 1 && isDocumentHub && <>
+          {needsAttention.length > 0 && (
+            <TouchableOpacity activeOpacity={0.85} style={styles.attention} onPress={() => { const d = needsAttention[0]; setPhase(phaseOf(d)); setExpandedRequirementId(d.id); }} accessibilityRole="button">
+              <View style={styles.attentionDot} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.attentionTitle}>{needsAttention.length === 1 ? '1 document needs changes' : `${needsAttention.length} documents need changes`}</Text>
+                <Text style={styles.attentionSub} numberOfLines={1}>{needsAttention.map(d => d.label).join(' · ')}</Text>
+              </View>
+              <ChevronRightIcon size={16} color={COLORS.dangerDark} />
+            </TouchableOpacity>
+          )}
+          <View style={styles.segment} accessibilityRole="tablist">
+            {PHASES.map(ph => {
+              const info = phaseInfo(ph.key), on = activePhase === ph.key;
+              return (
+                <TouchableOpacity key={ph.key} activeOpacity={0.85} onPress={() => { setPhase(ph.key); setExpandedRequirementId(null); }} accessibilityRole="tab" accessibilityState={{ selected: on }}
+                  accessibilityLabel={`${ph.label}${info.empty ? ', no documents' : info.allApproved ? ', all approved' : info.left ? `, ${info.left} to submit` : ''}`}
+                  style={[styles.segmentTab, on && styles.segmentTabOn]}>
+                  <Text style={[styles.segmentText, on && styles.segmentTextOn]} numberOfLines={1}>{ph.label}</Text>
+                  {!info.empty && (info.allApproved
+                    ? <CheckCircleIcon size={13} color={COLORS.successDark} />
+                    : info.left ? <View style={[styles.segmentCount, on && styles.segmentCountOn]}><Text style={[styles.segmentCountText, on && { color: COLORS.primary }]}>{info.left}</Text></View> : null)}
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </>}
+
         {activeStep === 1 && <>
           <View style={[styles.checklistCard, isDocumentHub && styles.documentHubChecklist, { overflow: 'hidden' }]}>
             <StudentSurface />
@@ -562,7 +622,7 @@ export default function RequirementsScreen({ navigation, route }) {
                 <FileIcon size={18} color={COLORS.primary} />
               </View>
               <View style={styles.checklistCopy}>
-                <Text style={styles.checklistTitle}>Required documents</Text>
+                <Text style={styles.checklistTitle}>{isDocumentHub ? PHASES.find(x => x.key === activePhase).title : 'Required documents'}</Text>
                 <Text style={styles.checklistSubtitle}>{receivedCount} of {requiredCount} received</Text>
               </View>
               <View style={styles.progressValuePill}>
@@ -579,7 +639,9 @@ export default function RequirementsScreen({ navigation, route }) {
             </View>
           <Text style={styles.checklistFootnote}>
               {requiredCount === 0
-                ? 'No requirements assigned.'
+                ? (isDocumentHub ? 'No documents in this phase.' : 'No requirements assigned.')
+                : isDocumentHub && activePhase === 'after' && receivedCount === 0
+                  ? 'Submit these near the end of your OJT.'
                 : approvedCount === requiredCount
                   ? 'All required documents approved.'
                 : receivedCount === requiredCount
@@ -593,14 +655,14 @@ export default function RequirementsScreen({ navigation, route }) {
               <Text style={styles.documentsTitle}>Your documents</Text>
               <Text style={styles.documentsSubtitle}>Select a document to upload or check its status.</Text>
             </View>
-            <Text style={styles.documentsCount}>{visibleRequirements.length} items</Text>
+            <Text style={styles.documentsCount}>{listItems.length} items</Text>
           </View>
         </>}
 
         {activeStep === 1 && <>
         {/* ── Document List Cards (Figure 39) ── */}
         <View style={styles.docsList}>
-          {visibleRequirements.map((docItem) => {
+          {listItems.map((docItem) => {
             const isUploading = uploadingId === docItem.id;
             const isApproved = docItem.status === 'approved';
             const isRejected = docItem.status === 'rejected' || docItem.status === 'needs_revision';
@@ -642,39 +704,50 @@ export default function RequirementsScreen({ navigation, route }) {
                   </View>
 
                   <View style={styles.docHeaderCopy}>
-                    <Text style={styles.docTitle} numberOfLines={1}>{docItem.label}</Text>
+                    <Text style={styles.docTitle} numberOfLines={isDocumentHub ? 2 : 1}>{docItem.label}</Text>
+                    {isDocumentHub && (() => {
+                      const st = isApproved ? ['#10B981', COLORS.successDark, 'Approved']
+                        : isRejected ? ['#DC2626', COLORS.dangerDark, 'Needs changes']
+                        : docItem.status === 'submitted' ? ['#F59E0B', '#B45309', ['queued', 'checking'].includes(docItem.autoReview?.status) ? 'AI checking' : 'In review']
+                        : ['#A3AFC0', COLORS.textMuted, docItem.required === false ? 'Optional' : 'Not submitted'];
+                      return <View style={styles.docStatusLine}><View style={[styles.docStatusDot, { backgroundColor: st[0] }]} /><Text style={[styles.docStatusWord, { color: st[1] }]}>{st[2]}</Text></View>;
+                    })()}
                     <Text style={styles.docSubtitle} numberOfLines={1}>{headerDescription}</Text>
                   </View>
 
-                  {isApproved && (
+                  {isDocumentHub && isNotSubmitted && !isExpanded && (
+                    <View style={styles.uploadPill}><Text style={styles.uploadPillText}>Upload</Text></View>
+                  )}
+
+                  {!isDocumentHub && isApproved && (
                     <View style={styles.verifiedBadge}>
                       <CheckCircleIcon size={13} color={COLORS.successDark} />
                       <Text style={styles.verifiedBadgeText}>Approved</Text>
                     </View>
                   )}
 
-                  {docItem.status === 'submitted' && (
+                  {!isDocumentHub && docItem.status === 'submitted' && (
                     <View style={styles.pendingBadge}>
                       <Text style={styles.pendingBadgeIcon}>•</Text>
                       <Text style={styles.pendingBadgeText}>{['queued', 'checking'].includes(docItem.autoReview?.status) ? 'AI checking' : 'In review'}</Text>
                     </View>
                   )}
 
-                  {isRejected && (
+                  {!isDocumentHub && isRejected && (
                     <View style={styles.issueBadge}>
                       <AlertCircleIcon size={12} color={COLORS.danger} />
                       <Text style={styles.issueBadgeText}>{docItem.status === 'needs_revision' ? 'Needs update' : 'Resubmit'}</Text>
                     </View>
                   )}
 
-                  {isNotSubmitted && (
+                  {!isDocumentHub && isNotSubmitted && (
                     <View style={styles.requiredBadge}>
                       <Text style={styles.requiredBadgeDot}>!</Text>
                       <Text style={styles.requiredBadgeText}>{docItem.required === false ? 'Optional' : 'Required'}</Text>
                     </View>
                   )}
 
-                  <ChevronIcon size={16} color={COLORS.textMuted} expanded={isExpanded} />
+                  {!(isDocumentHub && isNotSubmitted && !isExpanded) && <ChevronIcon size={16} color={COLORS.textMuted} expanded={isExpanded} />}
                 </View>
 
                 {isExpanded && docItem.status === 'submitted' && (
@@ -857,7 +930,7 @@ const styles = StyleSheet.create({
   aiStudentSub: { marginTop: 6, fontSize: 12.5, color: '#475569' },
   aiStudentIssue: { marginTop: 4, fontSize: 12.5, lineHeight: 18, color: '#92400E' },
   aiStudentHint: { marginTop: 8, fontSize: 11.5, color: '#64748B' },
-  documentHubIntro: { minHeight: 135, justifyContent: 'center', paddingRight: 128, marginBottom: 0, overflow: 'hidden' },
+  documentHubIntro: { minHeight: 135, justifyContent: 'center', paddingRight: 128, marginBottom: 12, overflow: 'hidden', borderRadius: 22 },
   submissionIntro: { borderRadius: 22, paddingLeft: 18, paddingVertical: 18, minHeight: 160, marginBottom: 16 },
   documentHubGuide: { position: 'absolute', width: 156, height: 130, right: -4, bottom: -1 },
   documentHubHeading: { fontSize: 24, lineHeight: 30, fontWeight: '600' },
@@ -1231,6 +1304,23 @@ const styles = StyleSheet.create({
   docStatusIconReview: {
     backgroundColor: COLORS.warningSubtle,
   },
+  attention: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 16, backgroundColor: '#FDECEC', marginBottom: 12 },
+  attentionDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#DC2626' },
+  attentionTitle: { fontSize: 14, fontWeight: '700', color: '#991B1B' },
+  attentionSub: { fontSize: 12.5, color: '#B91C1C', marginTop: 1 },
+  segment: { flexDirection: 'row', padding: 4, borderRadius: 16, backgroundColor: '#EAF0F8', marginBottom: 12, gap: 4 },
+  segmentTab: { flex: 1, minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 12, paddingHorizontal: 6 },
+  segmentTabOn: { backgroundColor: '#FFFFFF' },
+  segmentText: { fontSize: 13, fontWeight: '700', color: '#5B6B82' },
+  segmentTextOn: { color: COLORS.primary },
+  segmentCount: { minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5, backgroundColor: '#D6E2F2', alignItems: 'center', justifyContent: 'center' },
+  segmentCountOn: { backgroundColor: '#E3EEFF' },
+  segmentCountText: { fontSize: 11, fontWeight: '800', color: '#5B6B82' },
+  docStatusLine: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 },
+  docStatusDot: { width: 7, height: 7, borderRadius: 4 },
+  docStatusWord: { fontSize: 12.5, fontWeight: '700' },
+  uploadPill: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: COLORS.primary },
+  uploadPillText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
   docHeaderCopy: {
     flex: 1,
     minWidth: 0,

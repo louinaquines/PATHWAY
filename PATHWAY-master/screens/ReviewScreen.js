@@ -478,9 +478,10 @@ export default function ReviewScreen({ navigation, route }) {
 
           <MotionTouchableOpacity
             style={[styles.primaryBtn, narrow && styles.stackedAction, !ready && !requestPending && !requestApproved && styles.disabledBtn]}
-            disabled={readOnlyStep || (!ready && !requestPending && !requestApproved) || saving}
+            // "View approval status" must work even on the view-only copy of this step.
+            disabled={saving || (!(requestPending || requestApproved) && (readOnlyStep || !ready))}
             onPress={() => {
-              if (requestPending || requestApproved) navigation.replace('Approval', readOnlyStep ? { readOnlyStep: 4 < reachedStep, reachedStep } : { readOnlyStep: false });
+              if (requestPending || requestApproved) navigation.replace('Approval', { readOnlyStep: false, reachedStep: 4 });
               else submit();
             }}
             activeOpacity={0.85}

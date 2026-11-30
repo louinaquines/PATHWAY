@@ -10,7 +10,7 @@ import { COLORS, RADIUS, SHADOWS, SPACE, TYPE } from '../theme';
 import { MotionTouchableOpacity } from '../components/Motion';
 import StudentScreenSkeleton from '../components/StudentScreenSkeleton';
 import RefreshableScrollView from '../components/RefreshableScrollView';
-import { ArrowRightIcon, BellIcon, ChatBubbleIcon, CheckCircleIcon, ChevronLeftIcon, CloseIcon, SearchIcon } from '../components/Icons';
+import { AlertCircleIcon, ArrowRightIcon, BellIcon, BuildingIcon, ChatBubbleIcon, CheckCircleIcon, ClockIcon, FileIcon, ChevronLeftIcon, CloseIcon, SearchIcon } from '../components/Icons';
 import { postBackend } from '../services/backendApi';
 import { loadSupportPage, openSupportNotice, requestSupport } from '../services/workplaceSupport';
 import { watchStudentInbox } from '../services/studentInboxLive';
@@ -446,10 +446,57 @@ export default function NotificationsScreen({ navigation, route }) {
       </View>
       <View style={styles.searchWrap}><View style={styles.searchField}><SearchIcon size={17} color={COLORS.textMuted} /><TextInput value={search} onChangeText={setSearch} placeholder={tab === 'messages' ? 'Search conversations' : 'Search notifications'} placeholderTextColor={COLORS.textMuted} style={styles.searchInput} accessibilityLabel={tab === 'messages' ? 'Search conversations' : 'Search notifications'} /></View></View>
       <RefreshableScrollView onRefresh={load} skeletonVariant="inbox" style={styles.listViewport} contentContainerStyle={[styles.scroll, listIsEmpty && styles.scrollEmpty]} showsVerticalScrollIndicator={false}>
-        {tab === 'notifications' ? (!notificationsEnabled ? <EmptyState pose={2} icon="bell" title="Notifications are off" text="Coordinator updates are paused on this device. Turn them back on in Profile → Settings. Your messages remain available in the Messages tab." /> : filteredNotifications.length ? filteredNotifications.map(item => {
-          const unread = !item.read;
-          return <MotionTouchableOpacity key={item.id} accessibilityRole="button" accessibilityLabel={`${item.title || 'Notification'}${unread ? ', unread' : ''}. ${item.message || 'No additional details.'}`} style={[styles.notificationCard, unread && styles.notificationUnread]} onPress={() => markRead(item)} activeOpacity={0.88}><View style={styles.notificationIcon}><BellIcon size={18} color={unread ? COLORS.primary : COLORS.textMuted} /></View><View style={styles.rowBody}><View style={styles.rowTitleLine}><Text style={[styles.cardTitle, unread && styles.unreadTitle]} numberOfLines={1}>{item.title || 'Notification'}</Text></View><Text style={styles.message} numberOfLines={2}>{item.message || 'No additional details.'}</Text><Text style={styles.date}>{formatDate(item.createdAt)}</Text></View>{unread && <View style={styles.unreadDot} />}{item.read && <CheckCircleIcon size={15} color={COLORS.textMuted} />}</MotionTouchableOpacity>;
-        }) : <EmptyState pose={2} icon="bell" title={search ? 'No matching notifications' : 'No notifications'} text={search ? 'Try a different search.' : 'No coordinator updates yet.'} />) : (filteredConversations.length ? filteredConversations.map(item => {
+        {tab === 'notifications' ? (!notificationsEnabled ? <EmptyState pose={2} icon="bell" title="Notifications are off" text="Coordinator updates are paused on this device. Turn them back on in Profile → Settings. Your messages remain available in the Messages tab." /> : filteredNotifications.length ? (() => {
+          const dateOf = it => (typeof it.createdAt?.toDate === 'function' ? it.createdAt.toDate() : new Date(it.createdAt?.seconds ? it.createdAt.seconds * 1000 : it.createdAt || ''));
+          const dayKey = d => (Number.isNaN(d.getTime()) ? 'Earlier' : d.toLocaleDateString('en-PH', { month: 'short', day: 'numeric', timeZone: 'Asia/Manila' }));
+          const now = new Date(), todayKey = dayKey(now), yesterdayKey = dayKey(new Date(now.getTime() - 864e5));
+          const iconFor = t => {
+            const x = (t || '').toLowerCase();
+            if (/message|chat/.test(x)) return [ChatBubbleIcon, COLORS.primary, '#EAF2FF'];
+            if (/return|revision|reject|declin/.test(x)) return [AlertCircleIcon, '#DC2626', '#FDECEC'];
+            if (/approv|clear/.test(x)) return [CheckCircleIcon, '#0C8A5F', '#E6F7EF'];
+            if (/workplace|company|placement/.test(x)) return [BuildingIcon, '#6D4AD1', '#F0EBFF'];
+            if (/review|pending/.test(x)) return [ClockIcon, '#B45309', '#FFF4DB'];
+            if (/document|requirement|logbook|journal/.test(x)) return [FileIcon, COLORS.primary, '#EAF2FF'];
+            return [BellIcon, COLORS.primary, '#EAF2FF'];
+          };
+          const sections = [];
+          filteredNotifications.forEach(item => {
+            const d = dateOf(item), k = dayKey(d);
+            const label = k === todayKey ? 'Today' : k === yesterdayKey ? 'Yesterday' : k;
+            const sec = sections[sections.length - 1];
+            if (sec && sec.label === label) sec.items.push({ item, d }); else sections.push({ label, items: [{ item, d }] });
+          });
+          const unreadItems = filteredNotifications.filter(i => !i.read);
+          return <View>
+            <View style={styles.nHead}>
+              <Text style={styles.nHeadText}>{unreadItems.length ? `${unreadItems.length} unread` : 'All caught up'}</Text>
+              {unreadItems.length > 0 && <Pressable onPress={() => unreadItems.forEach(markRead)} accessibilityRole="button" style={styles.nMarkAll}><Text style={styles.nMarkAllText}>Mark all read</Text></Pressable>}
+            </View>
+            {sections.map(sec => <View key={sec.label} style={{ marginBottom: 16 }}>
+              <Text style={styles.nDay}>{sec.label}</Text>
+              <View style={styles.nCard}>
+                {sec.items.map(({ item, d }, idx) => {
+                  const unread = !item.read;
+                  const [Icon, color, bg] = iconFor(item.title);
+                  const msg = item.message && item.message !== 'No additional details.' ? item.message : '';
+                  const time = Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' });
+                  return <MotionTouchableOpacity key={item.id} accessibilityRole="button" accessibilityLabel={`${item.title || 'Notification'}${unread ? ', unread' : ''}. ${msg}`} style={[styles.nRow, idx > 0 && styles.nDivider, unread && styles.nRowUnread]} onPress={() => markRead(item)} activeOpacity={0.85}>
+                    <View style={[styles.nIcon, { backgroundColor: bg }]}><Icon size={18} color={color} /></View>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <View style={styles.nTop}>
+                        <Text style={[styles.nTitle, !unread && styles.nTitleRead]} numberOfLines={1}>{item.title || 'Notification'}</Text>
+                        <Text style={styles.nTime}>{time}</Text>
+                      </View>
+                      {msg ? <Text style={styles.nMsg} numberOfLines={2}>{msg}</Text> : null}
+                    </View>
+                    {unread && <View style={styles.nDot} />}
+                  </MotionTouchableOpacity>;
+                })}
+              </View>
+            </View>)}
+          </View>;
+        })() : <EmptyState pose={2} icon="bell" title={search ? 'No matching notifications' : 'No notifications'} text={search ? 'Try a different search.' : 'No coordinator updates yet.'} />) : (filteredConversations.length ? filteredConversations.map(item => {
           const latest = item.messages[item.messages.length - 1];
           const unread = item.unread;
           return <MotionTouchableOpacity key={item.id} accessibilityRole="button" accessibilityLabel={`Conversation with ${item.name}${unread ? ', unread' : ''}. ${latest.body || latest.message || latest.title || 'Open conversation'}`} style={[styles.conversationCard, unread && styles.unreadCard]} onPress={() => openConversation(item)} activeOpacity={0.88}><View style={styles.avatar}><Text style={styles.avatarText}>{item.name.slice(0, 1).toUpperCase()}</Text></View><View style={styles.rowBody}><View style={styles.rowTitleLine}><Text style={[styles.cardTitle, unread && styles.unreadTitle]}>{item.name}</Text><Text style={styles.date}>{formatDate(latest.createdAt)}</Text></View><Text style={styles.message} numberOfLines={2}>{latest.body || latest.message || latest.title || 'Open conversation'}</Text></View>{unread && <View style={styles.unreadDot} />}</MotionTouchableOpacity>;
@@ -481,6 +528,22 @@ function EmptyState({ icon, title, text, pose }) {
 }
 
 const styles = StyleSheet.create({
+  nHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14, paddingHorizontal: 2 },
+  nHeadText: { fontSize: 13.5, fontWeight: '700', color: '#526174' },
+  nMarkAll: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: '#EAF2FF' },
+  nMarkAllText: { fontSize: 12.5, fontWeight: '700', color: COLORS.primary },
+  nDay: { fontSize: 12, fontWeight: '800', letterSpacing: 0.6, color: '#6B7A90', marginBottom: 8, marginLeft: 4, textTransform: 'uppercase' },
+  nCard: { backgroundColor: '#FFFFFF', borderRadius: 18, borderWidth: 1, borderColor: '#E6EEF9', overflow: 'hidden' },
+  nRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 13 },
+  nRowUnread: { backgroundColor: '#F7FAFF' },
+  nDivider: { borderTopWidth: 1, borderTopColor: '#EEF2F7' },
+  nIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  nTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  nTitle: { flex: 1, fontSize: 14.5, fontWeight: '800', color: '#0A1631' },
+  nTitleRead: { fontWeight: '600', color: '#334155' },
+  nTime: { fontSize: 11.5, color: '#8A97AA' },
+  nMsg: { fontSize: 13, lineHeight: 18, color: '#526174', marginTop: 2 },
+  nDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: COLORS.primary },
   inboxHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: COLORS.surface, paddingBottom: 14, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight, flexShrink: 0 },
   inboxBack: { width: 40, height: 40, borderRadius: RADIUS.md, backgroundColor: COLORS.secondaryLight, alignItems: 'center', justifyContent: 'center' },
   inboxCaption: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 8 },

@@ -131,7 +131,8 @@ export default function AnimatedSplash({ appReady, destination, progress: legacy
   useAnimatedReaction(() => fold.value > 0.02, (now, prev) => { if (now && !prev && soundOn.value) runOnJS(playSound)('whoosh'); });
   useAnimatedReaction(() => logo.value > 0.02, (now, prev) => { if (now && !prev && soundOn.value) runOnJS(playSound)('logo'); });
   useAnimatedReaction(
-    () => (walkX.value > startX + 1 && walkX.value < endX - 1 ? Math.floor(((walkX.value - startX) / stride) * 2) : -1),
+    // Heel strikes are at frames 2 and 13 of the 23-frame cycle (measured from the clip).
+    () => { const fp = ((walkX.value - startX) / stride) * WALK.frames; return walkX.value < endX - 1 && fp >= 2 ? Math.floor((fp - 2) / (WALK.frames / 2)) : -1; },
     (step, prev) => { if (step >= 0 && step !== prev && soundOn.value) runOnJS(playSound)('step'); },
   );
   useAnimatedReaction(

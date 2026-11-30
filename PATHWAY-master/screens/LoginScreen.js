@@ -32,7 +32,7 @@ export default function LoginScreen({ navigation, initialError = '', onClearInit
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [openingDashboard, setOpeningDashboard] = useState(false);
+  const [openingDashboard, setOpeningDashboard] = useState(null);   // { firstName, destination } while the hand-off plays
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isFocusedEmail, setIsFocusedEmail] = useState(false);
@@ -73,7 +73,7 @@ export default function LoginScreen({ navigation, initialError = '', onClearInit
       }
       // Skip the dashboard animation when the student must change their password first.
       if (destination !== 'ChangePassword') {
-        setOpeningDashboard(true);
+        setOpeningDashboard({ firstName: userData.firstName || '', destination });
         await new Promise(resolve => setTimeout(resolve, 1500));
       }
       navigation.reset({ index: 0, routes: [{ name: destination }] });
@@ -90,12 +90,12 @@ export default function LoginScreen({ navigation, initialError = '', onClearInit
         default: setError('Something went wrong. Try again.');
       }
     } finally {
-      setOpeningDashboard(false);
+      setOpeningDashboard(null);
       setLoading(false);
     }
   };
 
-  if (openingDashboard) return <DashboardLoading />;
+  if (openingDashboard) return <DashboardLoading firstName={openingDashboard.firstName} destination={openingDashboard.destination} />;
 
   return (
     <KeyboardAvoidingView

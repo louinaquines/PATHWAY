@@ -14,6 +14,7 @@ import { signOut } from 'firebase/auth';
 import { collection, getCountFromServer } from 'firebase/firestore';
 import { auth, db } from '../firebaseConfig';
 import { COLORS, SHADOWS, RADIUS } from '../theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   UserIcon,
   BuildingIcon,
@@ -24,6 +25,7 @@ import {
 } from '../components/Icons';
 
 export default function AdminDashboard({ navigation }) {
+  const insets = useSafeAreaInsets();
   const [counts, setCounts] = useState({ users: 0, companies: 0, students: 0 });
   const [loading, setLoading] = useState(true);
 
@@ -90,7 +92,7 @@ export default function AdminDashboard({ navigation }) {
       <StatusBar barStyle="light-content" backgroundColor={COLORS.primaryDark} />
 
       {/* Header */}
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingTop: Math.max(16, insets.top + 8) }]}>
         <View style={styles.headerTitleGroup}>
           <View style={styles.badgeRow}>
             <View style={styles.adminTag}>

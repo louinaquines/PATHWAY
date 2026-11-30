@@ -56,7 +56,7 @@ import PreDeploymentTopBar from '../components/PreDeploymentTopBar';
 import PreDeploymentDrawer, { setDrawerStatus } from '../components/PreDeploymentDrawer';
 import PreDeploymentNotificationsSheet from '../components/PreDeploymentNotificationsSheet';
 import StudentLogoutScreen from '../components/StudentLogoutScreen';
-import useStudentLogout from '../hooks/useStudentLogout';
+import useStudentLogout, { rememberFirstName } from '../hooks/useStudentLogout';
 import { buildActivity } from '../services/recordPagination';
 import { attendanceHistoryForDate } from '../services/attendanceHistory';
 import {
@@ -244,6 +244,7 @@ export default function StudentDashboard({ navigation }) {
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [notificationPreferenceLoaded, setNotificationPreferenceLoaded] = useState(false);
   const { loggingOut, logout } = useStudentLogout(navigation);
+  rememberFirstName(student?.firstName);   // for the goodbye line on sign-out
   const fade = useRef(new Animated.Value(1)).current;
   const summaryRequestRef = useRef(0);
   const reducedMotion = useReducedMotion();

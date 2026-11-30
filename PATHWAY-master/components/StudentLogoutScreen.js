@@ -1,80 +1,77 @@
-import React from 'react';
-import { ActivityIndicator, StatusBar, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+// components/StudentLogoutScreen.js
+// "See you": the mirror of the sign-in hand-off.
+// White screen (same as the dashboard), the waving student says goodbye in a white card,
+// a time-aware goodbye with the first name, a gold line that drains while sign-out finishes,
+// then the Login screen's blue header drops in from the top as the card drifts away.
+import React, { useEffect } from 'react';
+import { StatusBar, StyleSheet, View, useWindowDimensions } from 'react-native';
+import Reanimated, { Easing, Extrapolation, interpolate, runOnJS, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText as Text } from './AppText';
-import PathwayMark from './PathwayMark';
-import { COLORS } from '../theme';
+import { useReducedMotion } from './Motion';
+import WavingGuide from './WavingGuide';
+import { registerLogoutExit, rememberedFirstName } from '../hooks/useStudentLogout';
+
+const BLUE = '#0B5FD3', INK = '#0A1631';
+const DECEL = Easing.bezier(0.05, 0.7, 0.1, 1);
+const C = Extrapolation.CLAMP;
+
+function goodbye(name) {
+  const hour = (new Date().getUTCHours() + 8) % 24;   // Philippine time
+  const word = hour >= 18 || hour < 5 ? 'Good night' : 'See you later';
+  return name ? `${word}, ${name}` : word;
+}
 
 export default function StudentLogoutScreen() {
+  const reducedMotion = useReducedMotion();
+  const insets = useSafeAreaInsets();
+  const { height: h } = useWindowDimensions();
+  const headerH = Math.min(360, Math.max(280, h * 0.4)) + insets.top;   // the Login header's height
+  const name = rememberedFirstName();
+
+  const enter = useSharedValue(reducedMotion ? 1 : 0), words = useSharedValue(reducedMotion ? 1 : 0);
+  const line = useSharedValue(1), out = useSharedValue(0);
+
+  useEffect(() => {
+    if (!reducedMotion) {
+      enter.value = withTiming(1, { duration: 320, easing: DECEL });
+      words.value = withDelay(200, withTiming(1, { duration: 340, easing: DECEL }));
+    }
+    line.value = withDelay(300, withTiming(0, { duration: 900, easing: Easing.inOut(Easing.quad) }));
+    return registerLogoutExit(() => new Promise(resolve => {
+      out.value = withTiming(1, { duration: reducedMotion ? 1 : 360, easing: Easing.bezier(0.2, 0, 0, 1) }, f => { if (f) runOnJS(resolve)(); });
+    }));
+  }, []);
+
+  const cardSt = useAnimatedStyle(() => ({ opacity: enter.value * interpolate(out.value, [0, 0.6], [1, 0], C), transform: [{ translateY: (1 - enter.value) * 24 + out.value * 50 }] }));
+  const wordsSt = useAnimatedStyle(() => ({ opacity: words.value * interpolate(out.value, [0, 0.5], [1, 0], C), transform: [{ translateY: (1 - words.value) * 8 + out.value * 50 }] }));
+  const lineSt = useAnimatedStyle(() => ({ width: `${line.value * 100}%` }));
+  const blueSt = useAnimatedStyle(() => ({ height: out.value * headerH }));
+
   return (
-    <SafeAreaView style={styles.screen}>
-      <StatusBar barStyle="dark-content" backgroundColor="#F6F9FE" />
-      <View style={styles.layout}>
-      <View style={styles.brandHeader}>
-        <PathwayMark size={42} />
-        <Text style={styles.brand}>PATHWAY</Text>
+    <View style={styles.screen} accessible accessibilityLiveRegion="polite" accessibilityLabel={`${goodbye(name)}. Signing you out safely.`}>
+      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+      <View style={styles.center}>
+        <Reanimated.View style={[styles.card, cardSt]}><WavingGuide width={210} /></Reanimated.View>
+        <Reanimated.View style={[styles.copy, wordsSt]}>
+          <Text variant="heading" style={styles.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{goodbye(name)}</Text>
+          <Text style={styles.sub}>Signing you out safely</Text>
+          <View style={styles.track}><Reanimated.View style={[styles.fill, lineSt]} /></View>
+        </Reanimated.View>
       </View>
-      <View style={styles.centerStage} accessible accessibilityLabel="Signing you out">
-      <View style={styles.card}>
-        <View style={styles.spinnerTile}>
-        <ActivityIndicator
-          size="large"
-          color={COLORS.primary}
-          style={styles.spinner}
-          accessibilityLabel="Signing out"
-        />
-        </View>
-        <Text style={styles.eyebrow}>ENDING YOUR SESSION</Text>
-        <Text variant="heading" style={styles.title}>Signing you out</Text>
-        <Text style={styles.description}>Please wait while we securely end your session.</Text>
-        <View style={styles.statusStrip}><Text style={styles.statusText}>Returning to sign in…</Text></View>
-      </View>
-      </View>
-      </View>
-    </SafeAreaView>
+      <Reanimated.View pointerEvents="none" style={[styles.blue, blueSt]} />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    minHeight: '100%',
-    backgroundColor: '#F6F9FE',
-  },
-  layout: { flex: 1 },
-  brandHeader: { position: 'absolute', top: 16, left: 24, right: 24, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  brand: { fontSize: 12, letterSpacing: 3, fontWeight: '700', color: COLORS.primary },
-  centerStage: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 22, paddingVertical: 80 },
-  spinnerTile: { padding: 14, borderRadius: 20, backgroundColor: '#EFF6FF', marginBottom: 18 },
-  eyebrow: { fontSize: 10, letterSpacing: 1.2, fontWeight: '700', color: COLORS.primary, marginBottom: 12 },
-  statusStrip: { marginTop: 24, alignSelf: 'stretch', padding: 16, borderRadius: 14, backgroundColor: '#EFF6FF', alignItems: 'center' },
-  statusText: { fontSize: 13, fontWeight: '600', color: COLORS.primary },
-  card: {
-    width: '100%',
-    maxWidth: 396,
-    alignItems: 'center',
-    padding: 24,
-    borderRadius: 26,
-    borderWidth: 1,
-    borderColor: '#E2EAF4',
-    backgroundColor: COLORS.surface,
-  },
-  spinner: {
-    width: 32,
-    height: 32,
-  },
-  title: {
-    color: COLORS.textPrimary,
-    fontSize: 27,
-    lineHeight: 34,
-    textAlign: 'center',
-  },
-  description: {
-    maxWidth: 260,
-    marginTop: 12,
-    color: COLORS.textSecondary,
-    fontSize: 14,
-    lineHeight: 22,
-    textAlign: 'center',
-  },
+  screen: { flex: 1, backgroundColor: '#FFFFFF' },
+  center: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 },
+  card: { width: 236, height: 168, borderRadius: 28, backgroundColor: '#F3F7FD', overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end' },
+  copy: { alignItems: 'center', marginTop: 24, alignSelf: 'stretch' },
+  title: { color: INK, fontSize: 26, lineHeight: 32, fontWeight: '700', textAlign: 'center' },
+  sub: { color: '#5B6B82', fontSize: 14.5, lineHeight: 20, marginTop: 6, textAlign: 'center' },
+  track: { width: 168, height: 4, borderRadius: 2, backgroundColor: '#E3EAF4', marginTop: 22, overflow: 'hidden' },
+  fill: { height: 4, borderRadius: 2, backgroundColor: '#F8AA04' },
+  blue: { position: 'absolute', left: 0, right: 0, top: 0, backgroundColor: BLUE, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
 });

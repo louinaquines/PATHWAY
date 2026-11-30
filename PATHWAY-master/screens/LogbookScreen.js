@@ -293,6 +293,12 @@ export default function LogbookScreen({ navigation }) {
   const revisionReason = editingEntry?.reviewReason || editingEntry?.rejectionReason || editingEntry?.reviewComment || editingEntry?.feedback || '';
   const openEntry = async () => {
     if (recoveryRequired) { setModal(true); return; }
+    // Open right away with the cached settings; refresh in the background (submit re-checks them anyway).
+    if (journalSettings) {
+      setDraftSettings(journalSettings); setDraftNeedsConfirmation(false); setModal(true);
+      refreshSettings().then(value => { setDraftSettings(value); }).catch(() => setDraftNeedsConfirmation(true));
+      return;
+    }
     try { const value = await refreshSettings(); setDraftSettings(value); setDraftNeedsConfirmation(false); setModal(true); }
     catch (error) { Alert.alert('Journal settings unavailable', error.message); }
   };

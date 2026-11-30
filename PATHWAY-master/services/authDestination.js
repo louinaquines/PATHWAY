@@ -1,5 +1,3 @@
-import { hasCompletedPreDeployment } from './preDeploymentStatus';
-
 export function destinationForProfile(profile) {
   switch (profile?.role) {
     case 'admin': return 'AdminDashboard';
@@ -7,11 +5,8 @@ export function destinationForProfile(profile) {
     case 'supervisor': return 'SupervisorDashboard';
     case 'student':
       if (profile.passwordChangeRequired) return 'ChangePassword';
-      if (profile.accountApproved &&
-        (profile.requirementsStatus === 'approved' || hasCompletedPreDeployment(profile))) {
-        return 'StudentDashboard';
-      }
-      return profile.accountApproved ? 'Requirements' : 'StudentDashboard';
+      // Every student lands on the dashboard; unapproved students see their application status there.
+      return 'StudentDashboard';
     default: return null;
   }
 }

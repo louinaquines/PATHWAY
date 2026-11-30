@@ -59,7 +59,8 @@ export default function AuthHero({
     return () => { cancelled = true; };
   }, [illustrated, startupTransition, copyIn, guideIn]);
   const copyEnter = { opacity: copyIn, transform: [{ translateY: copyIn.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] };
-  const guideEnter = { opacity: guideIn, transform: [{ translateY: guideIn.interpolate({ inputRange: [0, 1], outputRange: [28, 0] }) }] };
+  // Never start invisible: if the entrance animation doesn't run, the character still shows.
+  const guideEnter = { opacity: guideIn.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] }), transform: [{ translateY: guideIn.interpolate({ inputRange: [0, 1], outputRange: [28, 0] }) }] };
   const heroH = (heroHeight ?? Math.min(360, Math.max(280, height * 0.4))) + insets.top;
   const wide = measuredWidth >= 600;
   // Responsive layout: everything scales from the hero's real width and height,

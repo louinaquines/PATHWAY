@@ -35,7 +35,8 @@ export default function AnimatedGuide({ tone = 'success', style }) {
   const swayY = sway.interpolate({ inputRange: [-1, 0, 1], outputRange: [-3, 0, -3] });
   const hopY = hop.interpolate({ inputRange: [0, 1], outputRange: [0, -14] });
   return <Animated.Image source={SOURCES[tone] || SOURCES.success} resizeMode="contain" accessible={false}
-    style={[style, { opacity: pop, transform: [
+    // Opacity never starts at 0, so the character shows even if the pop-in doesn't run.
+    style={[style, { opacity: pop.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }), transform: [
       { scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) },
       { translateY: Animated.add(swayY, hopY) }, { rotate },
     ] }]} />;

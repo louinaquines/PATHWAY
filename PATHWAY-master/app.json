@@ -20,7 +20,8 @@
           "icon": "./assets/pathway-notification-icon.png",
           "defaultChannel": "pathway"
         }
-      ]
+      ],
+      ["expo-audio", { "microphonePermission": false, "recordAudioAndroid": false }]
     ],
     "newArchEnabled": true,
     "splash": {

@@ -11,13 +11,14 @@
 // WALK_FRAMES: replace the single image with sprite frames when the real walk cycle arrives.
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated as LegacyAnimated, Easing as LegacyEasing, Image, StatusBar, StyleSheet, View, useWindowDimensions } from 'react-native';
-import Reanimated, { Easing, Extrapolation, cancelAnimation, interpolate, interpolateColor, runOnJS, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Reanimated, { Easing, Extrapolation, cancelAnimation, interpolate, interpolateColor, runOnJS, useAnimatedReaction, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS } from '../theme';
 import { useMotionPreferenceReady, useReducedMotion } from './Motion';
 import { AppText as Text } from './AppText';
 import PathwayMark from './PathwayMark';
+import { useSplashSounds } from './SplashSounds';
 
 // Real walk cycle: 23 frames (6 x 4 sheet) cut from a generated clip, frames 182 x 264 px, 8px gaps.
 const WALK_SHEET = require('../assets/pathway-guide-walk-sheet.webp');
@@ -120,13 +121,32 @@ export default function AnimatedSplash({ appReady, destination, progress: legacy
   const fold = useSharedValue(0), cheer = useSharedValue(0), logo = useSharedValue(0), burst = useSharedValue(0), words = useSharedValue(0);
   const breathe = useSharedValue(1), fly = useSharedValue(0), ring = useSharedValue(0), cover = useSharedValue(1);
 
+  // Sounds: fired from the animation values themselves, so they always land on their moment.
+  const playSound = useSplashSounds();
+  const soundOn = useSharedValue(1);
+  const signXs = signs.map(sg => sg.x);
+  const once = (getter, name) => useAnimatedReaction(getter, (now, prev) => { if (now && !prev && soundOn.value) runOnJS(playSound)(name); });
+  once(() => school.value > 0.02, 'rise');
+  once(() => lights.value > 0.02, 'shimmer');
+  once(() => grad.value > 0.02, 'cheer');
+  once(() => fold.value > 0.02, 'whoosh');
+  once(() => logo.value > 0.02, 'logo');
+  useAnimatedReaction(
+    () => (walkX.value > startX + 1 && walkX.value < endX - 1 ? Math.floor(((walkX.value - startX) / stride) * 2) : -1),
+    (step, prev) => { if (step >= 0 && step !== prev && soundOn.value) runOnJS(playSound)('step'); },
+  );
+  useAnimatedReaction(
+    () => signXs.filter(x => walkX.value >= x).length,
+    (n, prev) => { if (prev != null && n > prev && soundOn.value) runOnJS(playSound)(`tick${n}`); },
+  );
+
   const legacyTo = (v, d) => legacyProgress && LegacyAnimated.timing(legacyProgress, { toValue: v, duration: d, easing: LegacyEasing.out(LegacyEasing.cubic), useNativeDriver: false }).start();
   const done = () => onCompleteRef.current?.();
   const finishStory = () => { horizon.value = 1; school.value = 1; office.value = 1; boyIn.value = 1; walkX.value = endX; lights.value = 1; grad.value = 1; fold.value = 1; cheer.value = 1; logo.value = 1; words.value = 1.3; };
 
   useEffect(() => {
     if (!preferenceReady) return undefined;
-    if (reducedMotion) { finishStory(); legacyProgress?.setValue(0.24); setStoryDone(true); return undefined; }
+    if (reducedMotion) { soundOn.value = 0; finishStory(); playSound('logo'); legacyProgress?.setValue(0.24); setStoryDone(true); return undefined; }
     horizon.value = withTiming(1, { duration: 600, easing: EMPHASIZED });
     school.value = withDelay(150, withTiming(1, { duration: 650, easing: DECEL }));
     office.value = withDelay(380, withTiming(1, { duration: 650, easing: DECEL }));

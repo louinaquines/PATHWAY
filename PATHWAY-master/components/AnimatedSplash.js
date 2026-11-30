@@ -125,18 +125,17 @@ export default function AnimatedSplash({ appReady, destination, progress: legacy
   const playSound = useSplashSounds();
   const soundOn = useSharedValue(1);
   const signXs = signs.map(sg => sg.x);
-  const once = (getter, name) => useAnimatedReaction(getter, (now, prev) => { if (now && !prev && soundOn.value) runOnJS(playSound)(name); });
-  once(() => school.value > 0.02, 'rise');
-  once(() => lights.value > 0.02, 'shimmer');
-  once(() => grad.value > 0.02, 'cheer');
-  once(() => fold.value > 0.02, 'whoosh');
-  once(() => logo.value > 0.02, 'logo');
+  useAnimatedReaction(() => school.value > 0.02, (now, prev) => { if (now && !prev && soundOn.value) runOnJS(playSound)('rise'); });
+  useAnimatedReaction(() => lights.value > 0.02, (now, prev) => { if (now && !prev && soundOn.value) runOnJS(playSound)('shimmer'); });
+  useAnimatedReaction(() => grad.value > 0.02, (now, prev) => { if (now && !prev && soundOn.value) runOnJS(playSound)('cheer'); });
+  useAnimatedReaction(() => fold.value > 0.02, (now, prev) => { if (now && !prev && soundOn.value) runOnJS(playSound)('whoosh'); });
+  useAnimatedReaction(() => logo.value > 0.02, (now, prev) => { if (now && !prev && soundOn.value) runOnJS(playSound)('logo'); });
   useAnimatedReaction(
     () => (walkX.value > startX + 1 && walkX.value < endX - 1 ? Math.floor(((walkX.value - startX) / stride) * 2) : -1),
     (step, prev) => { if (step >= 0 && step !== prev && soundOn.value) runOnJS(playSound)('step'); },
   );
   useAnimatedReaction(
-    () => signXs.filter(x => walkX.value >= x).length,
+    () => (walkX.value >= signXs[0] ? 1 : 0) + (walkX.value >= signXs[1] ? 1 : 0) + (walkX.value >= signXs[2] ? 1 : 0),
     (n, prev) => { if (prev != null && n > prev && soundOn.value) runOnJS(playSound)(`tick${n}`); },
   );
 

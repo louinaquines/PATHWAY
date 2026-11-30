@@ -30,6 +30,7 @@ import { MotionTouchableOpacity } from '../components/Motion';
 import StudentScreenSkeleton from '../components/StudentScreenSkeleton';
 import ScrollView from '../components/RefreshableScrollView';
 import StudentLogoutScreen from '../components/StudentLogoutScreen';
+import { phaseOf } from '../services/requirementPhase';
 import StudentSurface from '../components/StudentSurface';
 import useStudentLogout from '../hooks/useStudentLogout';
 import PreDeploymentDrawer from '../components/PreDeploymentDrawer';
@@ -88,22 +89,11 @@ const DEFAULT_PREDEPLOYMENT_DOCS = [
   },
 ];
 
-// Sort a requirement into an OJT phase: coordinator category first, then the document name.
 const PHASES = [
   { key: 'pre', label: 'Pre-OJT', title: 'Pre-OJT documents' },
   { key: 'ongoing', label: 'Ongoing OJT', title: 'Ongoing OJT documents' },
   { key: 'after', label: 'After OJT', title: 'After OJT documents' },
 ];
-export function phaseOf(item) {
-  const c = String(item?.category || '').toLowerCase();
-  if (/post|after|completion|final|exit/.test(c)) return 'after';
-  if (/during|ongoing|on-going|weekly|monthly|daily/.test(c)) return 'ongoing';
-  if (/pre|deploy/.test(c)) return 'pre';
-  const n = String(item?.label || '').toLowerCase();
-  if (/completion|evaluation|narrative|final report|terminal|exit/.test(n)) return 'after';
-  if (/\bdtr\b|daily time|weekly|monthly|journal|accomplishment/.test(n)) return 'ongoing';
-  return 'pre';
-}
 
 export default function RequirementsScreen({ navigation, route }) {
   const reachedStep = Math.max(1, Math.min(4, Number(route?.params?.reachedStep) || 1));

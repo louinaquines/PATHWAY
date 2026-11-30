@@ -21,6 +21,7 @@ import { AppText as Text } from '../components/AppText';
 import { MotionTouchableOpacity } from '../components/Motion';
 import StudentScreenSkeleton from '../components/StudentScreenSkeleton';
 import StudentLogoutScreen from '../components/StudentLogoutScreen';
+import { phaseOf } from '../services/requirementPhase';
 import StudentSurface from '../components/StudentSurface';
 import useStudentLogout from '../hooks/useStudentLogout';
 import PreDeploymentDrawer from '../components/PreDeploymentDrawer';
@@ -79,8 +80,10 @@ export default function ReviewScreen({ navigation, route }) {
         ? configured
         : Object.keys(saved).map(id => ({ id, label: id.replace(/_/g, ' ') }));
 
+      // Final review covers the pre-OJT documents only; ongoing and after-OJT papers come later.
       setRequirements(
         ids.map(item => ({ ...item, ...saved[item.id], label: item.label || item.id }))
+          .filter(item => phaseOf(item) === 'pre')
       );
 
       const proposalSnap = await getDocs(
@@ -406,21 +409,12 @@ export default function ReviewScreen({ navigation, route }) {
                       : <FileIcon size={17} color={itemSubmitted ? COLORS.primary : COLORS.textMuted} />}
                 </View>
                 <View style={styles.documentCopy}>
-                  <Text style={styles.itemTitle} numberOfLines={1}>{item.label}</Text>
-                  <Text style={styles.mutedText} numberOfLines={1}>{item.fileName || (itemSubmitted ? 'Received by coordinator' : itemApproved ? 'Approved by coordinator' : 'No file submitted')}</Text>
-                </View>
-                <View style={[
-                  styles.documentStatusBadge,
-                  itemApproved && styles.documentStatusBadgeApproved,
-                  itemSubmitted && styles.documentStatusBadgeSubmitted,
-                  itemNeedsChanges && styles.documentStatusBadgeIssue,
-                ]}>
-                  <Text style={[
-                    styles.documentStatusText,
-                    itemApproved && styles.documentStatusTextApproved,
-                    itemSubmitted && styles.documentStatusTextSubmitted,
-                    itemNeedsChanges && styles.documentStatusTextIssue,
-                  ]}>{itemStatus}</Text>
+                  <Text style={styles.itemTitle} numberOfLines={2}>{item.label}</Text>
+                  <View style={styles.docStatusLine}>
+                    <View style={[styles.docStatusDot, { backgroundColor: itemApproved ? '#10B981' : itemNeedsChanges ? '#DC2626' : itemSubmitted ? '#F59E0B' : '#A3AFC0' }]} />
+                    <Text style={[styles.docStatusWord, { color: itemApproved ? COLORS.successDark : itemNeedsChanges ? COLORS.dangerDark : itemSubmitted ? '#B45309' : COLORS.textMuted }]}>{itemApproved ? 'Approved' : itemNeedsChanges ? 'Needs changes' : itemSubmitted ? 'In review' : 'Not submitted'}</Text>
+                    {item.fileName ? <Text style={styles.mutedText} numberOfLines={1}>  ·  {item.fileName}</Text> : null}
+                  </View>
                 </View>
               </View>
             );
@@ -444,28 +438,31 @@ export default function ReviewScreen({ navigation, route }) {
           )}
         >
 
-          <Detail label="Company Name" value={company.companyName} />
-          <Detail label="Office Address" value={company.companyAddress} />
+          <Text style={styles.groupLabel}>COMPANY</Text>
+          <Detail label="Name" value={company.companyName} />
+          <Detail label="Address" value={company.companyAddress} />
           <Detail label="Industry" value={company.companyIndustry} />
           <Detail
-            label="Company Contact"
+            label="Contact"
             value={[company.companyEmail, company.companyPhone].filter(Boolean).join(' · ')}
           />
+          <Text style={styles.groupLabel}>SUPERVISOR</Text>
           <Detail
-            label="Supervisor"
+            label="Name"
             value={[company.supervisorName, company.supervisorPosition].filter(Boolean).join(' · ')}
           />
           <Detail
-            label="Supervisor Contact"
+            label="Contact"
             value={[company.supervisorEmail, company.supervisorPhone].filter(Boolean).join(' · ')}
           />
-          <Detail label="Internship Role" value={company.internshipRole} />
+          <Text style={styles.groupLabel}>INTERNSHIP</Text>
+          <Detail label="Role" value={company.internshipRole} />
           <Detail
-            label="Schedule Dates"
-            value={`${company.startDate || '—'} to ${company.endDate || '—'}`}
+            label="Schedule"
+            value={`${nice(company.startDate)} – ${nice(company.endDate)}`}
           />
-          <Detail label="Work Arrangement" value={company.workArrangement} />
-          <Detail label="Additional Notes" value={company.notes} />
+          <Detail label="Work arrangement" value={company.workArrangement} />
+          {company.notes ? <Detail label="Notes" value={company.notes} /> : null}
         </Card>
 
         {/* Action Buttons */}
@@ -527,6 +524,8 @@ function Card({ title, icon, action, children }) {
   );
 }
 
+const nice = d => { const t = Date.parse(d); return Number.isNaN(t) ? (d || '—') : new Date(t).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }); };
+
 function Detail({ label, value }) {
   return (
     <View style={styles.detail}>
@@ -537,6 +536,10 @@ function Detail({ label, value }) {
 }
 
 const styles = StyleSheet.create({
+  docStatusLine: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3, flexWrap: 'nowrap' },
+  docStatusDot: { width: 7, height: 7, borderRadius: 4 },
+  docStatusWord: { fontSize: 12.5, fontWeight: '700' },
+  groupLabel: { fontSize: 10.5, fontWeight: '800', letterSpacing: 1, color: COLORS.primary, marginTop: 14, marginBottom: 2 },
   container: {
     flex: 1,
     backgroundColor: COLORS.background,

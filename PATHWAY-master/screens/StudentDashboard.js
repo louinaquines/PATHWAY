@@ -1274,25 +1274,30 @@ function LogsPanel({ logbook, openAttendance, openProgress, logbookRecords = [],
             <View style={styles.attHistoryEmptyIcon}><CalendarIcon size={18} color={COLORS.primary} /></View>
             <Text style={styles.emptyText}>{selectedIsToday ? 'No previous attendance records yet.' : 'No attendance for this date.'}</Text>
           </View>
-        ) : visibleAttendanceLogs.slice(0, 5).map((log, index) => (
-          <View key={log.id} style={[styles.attLogRow, index > 0 && styles.attLogRowDivider]}>
-            <View style={styles.logsHistoryIcon}><CalendarIcon size={23} color={COLORS.primary} /></View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.attLogDate}>{attFormatDate(log.date + 'T00:00:00')}</Text>
-              <Text style={styles.attLogTime}>
-                {attFormatTime(log.timeIn)} — {attFormatTime(log.timeOut)}
-              </Text>
-            </View>
-            <View style={{ alignItems: 'flex-end', gap: 4 }}>
-              <Text style={styles.attLogHours}>{log.hoursToday ? formatHours(log.hoursToday) : '--'}</Text>
-              <View style={[styles.attLogStatus, log.status === 'verified' && styles.attLogStatusVerified]}>
-                <Text style={[styles.attLogStatusText, log.status === 'verified' && { color: COLORS.successDark }]}>
-                  {log.status === 'verified' ? 'Verified' : 'Pending'}
-                </Text>
+        ) : visibleAttendanceLogs.slice(0, 5).map((log, index) => {
+          // Same row as the Attendance timesheet: date block, times, status dot + word, hours.
+          const live = log.date === todayStr && log.timeIn && !log.timeOut;
+          const missing = !live && log.timeIn && !log.timeOut;
+          const verified = ['verified', 'approved'].includes(log.status);
+          const returned = ['rejected', 'returned', 'needs_revision'].includes(log.status);
+          const st = live ? ['#10B981', COLORS.successDark, 'On shift'] : missing ? ['#DC2626', COLORS.dangerDark, 'No time-out · ask your coordinator']
+            : verified ? ['#10B981', COLORS.successDark, 'Verified'] : returned ? ['#DC2626', COLORS.dangerDark, 'Returned'] : ['#F59E0B', '#B45309', 'In review'];
+          const d = new Date(`${log.date}T00:00:00+08:00`);
+          return (
+            <MotionTouchableOpacity key={log.id} onPress={openAttendance} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel={`${log.date}, ${st[2]}`}
+              style={[styles.histRow, index > 0 && styles.histDivider]}>
+              <View style={styles.histDate}>
+                <Text style={styles.histDateNum}>{d.toLocaleDateString('en-PH', { day: 'numeric', timeZone: 'Asia/Manila' })}</Text>
+                <Text style={styles.histDateDow}>{d.toLocaleDateString('en-PH', { weekday: 'short', timeZone: 'Asia/Manila' }).toUpperCase()}</Text>
               </View>
-            </View>
-          </View>
-        ))}
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={styles.histTimes} numberOfLines={1}>{attFormatTime(log.timeIn)} → {missing ? '—' : live ? 'now' : attFormatTime(log.timeOut)}</Text>
+                <View style={styles.histStatus}><View style={[styles.histDot, { backgroundColor: st[0] }]} /><Text style={[styles.histStatusText, { color: st[1] }]} numberOfLines={1}>{st[2]}</Text></View>
+              </View>
+              <Text style={[styles.histHours, missing && { color: COLORS.dangerDark }]}>{missing || live ? '—' : log.hoursToday ? formatHours(log.hoursToday) : '—'}</Text>
+            </MotionTouchableOpacity>
+          );
+        })}
       </Card>
 
       {/* ── Recent logbook entries ── */}
@@ -1303,42 +1308,40 @@ function LogsPanel({ logbook, openAttendance, openProgress, logbookRecords = [],
         </MotionTouchableOpacity>
       </View>
       <Card style={styles.logsJournalCard}>
-        {selectedDate === todayStr && !selectedLogbook.length ? (
-          <View style={styles.logsEmptyState}>
-            <View style={styles.attHistoryEmptyIcon}><FileIcon size={18} color={COLORS.primary} /></View>
-            <Text style={styles.emptyText}>No logbook entries for this date.</Text>
-          </View>
-        ) : selectedLogbook.length ? (
-          selectedLogbook.slice(0, 3).map((item, index) => {
-            const isApproved = item.status === 'approved';
-            const isPending  = !item.status || item.status === 'pending';
-            return (
-              <View style={[styles.logSummaryRow, index > 0 && styles.logSummaryDivider]} key={item.id}>
-                <View style={styles.logsJournalIcon}><LogbookIcon size={23} color={COLORS.warningDark} /></View>
-                <View style={styles.logSummaryCopy}>
-                  <Text style={styles.logSummaryTitle}>{item.frequency === 'daily' ? 'Daily journal' : item.frequency === 'weekly' ? 'Weekly journal' : `Week ${item.weekNum || '—'}`}</Text>
-                  <Text style={styles.logSummarySub}>{item.frequency === 'daily' ? item.periodStart : item.weekRange || 'Weekly entry'}</Text>
+        {selectedLogbook.length ? selectedLogbook.slice(0, 3).map((item, index) => {
+          const approved = item.status === 'approved';
+          const pending = !item.status || item.status === 'pending';
+          const st = approved ? ['#10B981', COLORS.successDark, 'Approved'] : pending ? ['#F59E0B', '#B45309', 'In review'] : ['#DC2626', COLORS.dangerDark, item.status === 'rejected' ? 'Rejected' : 'Needs revision'];
+          const title = item.frequency === 'daily' ? 'Daily journal' : item.frequency === 'weekly' ? 'Weekly journal' : `Week ${item.weekNum || '—'}`;
+          const when = item.frequency === 'daily' ? item.periodStart : item.weekRange || 'Weekly entry';
+          const preview = String(item.refined || item.content?.refined || item.rawNotes || item.content?.rawNotes || '').replace(/\s+/g, ' ').trim();
+          return (
+            <MotionTouchableOpacity key={item.id} onPress={logbook} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel={`${title}, ${st[2]}`}
+              style={[styles.journalRow, index > 0 && styles.histDivider]}>
+              <View style={styles.journalIcon}><LogbookIcon size={20} color={COLORS.primary} /></View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <View style={styles.journalTop}>
+                  <Text style={styles.journalTitle} numberOfLines={1}>{title}</Text>
+                  {item.hours ? <Text style={styles.journalHours}>{formatHours(item.hours)}</Text> : null}
                 </View>
-                <View style={[
-                  styles.logStatusPill,
-                  isApproved && styles.logStatusApprovedPill,
-                  !isPending && !isApproved && styles.logStatusRejectedPill,
-                ]}>
-                  <Text style={[
-                    styles.logStatusText,
-                    isApproved && { color: COLORS.successDark },
-                    !isPending && !isApproved && { color: COLORS.dangerDark },
-                  ]}>
-                    {isApproved ? 'Approved' : isPending ? 'In review' : item.status === 'rejected' ? 'Rejected' : 'Needs revision'}
-                  </Text>
-                </View>
+                <Text style={styles.journalWhen} numberOfLines={1}>{when}</Text>
+                {preview ? <Text style={styles.journalPreview} numberOfLines={2}>{preview}</Text> : null}
+                <View style={styles.histStatus}><View style={[styles.histDot, { backgroundColor: st[0] }]} /><Text style={[styles.histStatusText, { color: st[1] }]}>{st[2]}</Text></View>
               </View>
-            );
-          })
-        ) : (
-          <View style={styles.logsEmptyState}>
-            <View style={styles.attHistoryEmptyIcon}><FileIcon size={18} color={COLORS.primary} /></View>
-            <Text style={styles.emptyText}>No logbook entries for this date.</Text>
+            </MotionTouchableOpacity>
+          );
+        }) : (
+          <View style={styles.journalEmpty}>
+            <View style={styles.journalIcon}><FileIcon size={20} color={COLORS.primary} /></View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={styles.journalTitle}>{selectedDate === todayStr ? 'No journal yet today' : 'No journal for this date'}</Text>
+              <Text style={styles.journalWhen}>{selectedDate === todayStr ? 'Write a few lines about what you did.' : 'Nothing was written on this day.'}</Text>
+            </View>
+            {selectedDate === todayStr && (
+              <MotionTouchableOpacity onPress={logbook} accessibilityRole="button" accessibilityLabel="Write today's journal" style={styles.journalWrite}>
+                <Text style={styles.journalWriteText}>Write</Text>
+              </MotionTouchableOpacity>
+            )}
           </View>
         )}
       </Card>
@@ -2116,7 +2119,7 @@ const styles = StyleSheet.create({
   logsSectionAction: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4 },
   logsHistoryIcon: { width: 42, height: 42, borderRadius: 13, backgroundColor: '#EAF4FF', alignItems: 'center', justifyContent: 'center' },
   logsJournalIcon: { width: 42, height: 42, borderRadius: 13, backgroundColor: '#FFF2DC', alignItems: 'center', justifyContent: 'center' },
-  logsJournalCard: { borderRadius: 21, borderColor: '#E7EEF8', ...SHADOWS.card },
+  logsJournalCard: { paddingVertical: 4, paddingHorizontal: 14, borderRadius: 21, borderColor: '#E7EEF8', ...SHADOWS.card },
   calendarCard: { padding: 16, overflow: 'hidden', borderRadius: 22, borderColor: '#E0EBFC', ...SHADOWS.card },
   calendarHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12 },
   calendarTitleGroup: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 7 },
@@ -2162,6 +2165,26 @@ const styles = StyleSheet.create({
   profileManagedNotice: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 10, paddingHorizontal: 10, paddingVertical: 9, borderRadius: RADIUS.sm, backgroundColor: COLORS.secondarySubtle },
   attSectionRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginTop: 2 },
   attSectionCount: { color: COLORS.textMuted, fontSize: 11 },
+  histRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  histDivider: { borderTopWidth: 1, borderTopColor: '#EEF2F7' },
+  histDate: { width: 44, height: 44, borderRadius: 12, backgroundColor: '#EEF4FD', alignItems: 'center', justifyContent: 'center' },
+  histDateNum: { fontSize: 16, fontWeight: '800', color: '#0A1631', lineHeight: 19 },
+  histDateDow: { fontSize: 9.5, fontWeight: '800', color: COLORS.primary, letterSpacing: 0.6 },
+  histTimes: { fontSize: 14.5, fontWeight: '700', color: '#0A1631' },
+  histStatus: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 },
+  histDot: { width: 7, height: 7, borderRadius: 4 },
+  histStatusText: { fontSize: 12.5, fontWeight: '600', flexShrink: 1 },
+  histHours: { fontSize: 15, fontWeight: '800', color: COLORS.primary },
+  journalRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 12 },
+  journalIcon: { width: 44, height: 44, borderRadius: 12, backgroundColor: '#EEF4FD', alignItems: 'center', justifyContent: 'center' },
+  journalTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  journalTitle: { fontSize: 14.5, fontWeight: '700', color: '#0A1631', flexShrink: 1 },
+  journalHours: { fontSize: 13, fontWeight: '800', color: COLORS.primary },
+  journalWhen: { fontSize: 12.5, color: '#6B7A90', marginTop: 1 },
+  journalPreview: { fontSize: 13, lineHeight: 18, color: '#334155', marginTop: 5 },
+  journalEmpty: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  journalWrite: { paddingHorizontal: 16, paddingVertical: 9, borderRadius: 999, backgroundColor: COLORS.primary },
+  journalWriteText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
   attHistoryCard: { paddingVertical: 4, paddingHorizontal: 14, borderRadius: 21, borderColor: '#E7EEF8', ...SHADOWS.card },
   attHistoryEmpty: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
   attHistoryEmptyIcon: { width: 34, height: 34, borderRadius: 11, backgroundColor: COLORS.primaryLight, alignItems: 'center', justifyContent: 'center' },

@@ -49,10 +49,10 @@ export default function ApprovedStudentHome({ student, metrics, recent, width, g
           <View style={[styles.welcomeCopy, { paddingRight: compact ? 140 : 160 }]}>
             <Text variant="heading" numberOfLines={1} style={[styles.greeting, compact && styles.greetingCompact]}>Welcome,</Text>
             <Text variant="heading" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.greeting, compact && styles.greetingCompact]}>{student?.firstName || 'Student'}</Text>
-            <Text numberOfLines={1} style={styles.department}>{student?.department || student?.course || 'OJT Student'}</Text>
+            <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85} style={styles.department}>{student?.department || student?.course || 'OJT Student'}</Text>
           </View>
           {/* Home uses the PATHWAY guide; the student's own photo stays on the Profile screen. */}
-          <WavingGuide width={compact ? 190 : 216} style={styles.wavingGuide} />
+          <WavingGuide width={compact ? 206 : 234} style={styles.wavingGuide} />
         </ScreenEntrance>
 
         <ScreenEntrance style={[styles.card, styles.hero]}>
@@ -154,8 +154,8 @@ const styles = StyleSheet.create({
   eyebrow: { fontSize: 11, fontWeight: '600', letterSpacing: 1.4, color: COLORS.textMuted },
   greeting: { fontSize: 27, lineHeight: 34, fontWeight: '700', color: '#0A1631', letterSpacing: -0.4, flexShrink: 1 },
   greetingCompact: { fontSize: 24, lineHeight: 31 },
-  department: { fontSize: 14, lineHeight: 21, color: COLORS.textMuted },
-  wavingGuide: { position: 'absolute', right: -16, bottom: 0 },
+  department: { fontSize: 14, lineHeight: 19, color: COLORS.textMuted, marginRight: 28, marginTop: 2 },
+  wavingGuide: { position: 'absolute', right: -22, bottom: 0 },
   avatar: { width: 66, height: 66, flexShrink: 0, borderRadius: 33, backgroundColor: COLORS.primaryLight, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   avatarImage: { width: '100%', height: '100%' },
   initials: { fontSize: 20, fontWeight: '700', color: COLORS.primary },

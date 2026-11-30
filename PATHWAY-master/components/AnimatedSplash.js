@@ -124,12 +124,11 @@ export default function AnimatedSplash({ appReady, destination, progress: legacy
 
   // Sounds: fired from the animation values themselves, so they always land on their moment.
   const playSound = useSplashSounds();
-  // Full soundtrack on the very first launch; after that only the logo sound.
-  const soundOn = useSharedValue(0), logoOn = useSharedValue(1);
+  // Sounds (footsteps included) play only on the very first launch after install; later launches are silent.
+  const soundOn = useSharedValue(0);
   useEffect(() => {
     AsyncStorage.getItem('pathway:splashSoundsPlayed')
-      .then(seen => { if (!seen || __DEV__) { soundOn.value = 1;   // dev builds always play the full set for testing
- AsyncStorage.setItem('pathway:splashSoundsPlayed', '1').catch(() => {}); } })
+      .then(seen => { if (!seen) { soundOn.value = 1; AsyncStorage.setItem('pathway:splashSoundsPlayed', '1').catch(() => {}); } })
       .catch(() => {});
   }, []);
   const signXs = signs.map(sg => sg.x);
@@ -137,7 +136,7 @@ export default function AnimatedSplash({ appReady, destination, progress: legacy
   useAnimatedReaction(() => lights.value > 0.02, (now, prev) => { if (now && !prev && soundOn.value) runOnJS(playSound)('shimmer'); });
   useAnimatedReaction(() => grad.value > 0.02, (now, prev) => { if (now && !prev && soundOn.value) runOnJS(playSound)('cheer'); });
   useAnimatedReaction(() => fold.value > 0.02, (now, prev) => { if (now && !prev && soundOn.value) runOnJS(playSound)('whoosh'); });
-  useAnimatedReaction(() => logo.value > 0.02, (now, prev) => { if (now && !prev && logoOn.value) runOnJS(playSound)('logo'); });
+  useAnimatedReaction(() => logo.value > 0.02, (now, prev) => { if (now && !prev && soundOn.value) runOnJS(playSound)('logo'); });
   useAnimatedReaction(
     // Heel strikes are at frames 2 and 13 of the 23-frame cycle (measured from the clip).
     () => { const fp = ((walkX.value - startX) / stride) * WALK.frames; return walkX.value < endX - 1 && fp >= 2 ? Math.floor((fp - 2) / (WALK.frames / 2)) : -1; },
@@ -154,7 +153,7 @@ export default function AnimatedSplash({ appReady, destination, progress: legacy
 
   useEffect(() => {
     if (!preferenceReady) return undefined;
-    if (reducedMotion) { soundOn.value = 0; logoOn.value = 0; finishStory(); playSound('logo'); legacyProgress?.setValue(0.24); setStoryDone(true); return undefined; }
+    if (reducedMotion) { soundOn.value = 0; finishStory(); legacyProgress?.setValue(0.24); setStoryDone(true); return undefined; }
     horizon.value = withTiming(1, { duration: 600, easing: EMPHASIZED });
     school.value = withDelay(150, withTiming(1, { duration: 650, easing: DECEL }));
     office.value = withDelay(380, withTiming(1, { duration: 650, easing: DECEL }));

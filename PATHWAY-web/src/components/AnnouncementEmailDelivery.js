@@ -25,6 +25,8 @@ export default function AnnouncementEmailDelivery({ announcementId }) {
     } catch (failure) { if (current === generation.current) setError(failure.message || 'Could not update email status. In-app notices are unchanged.'); }
     finally { if (current === generation.current) { setBusy(false); runLock.current = false; } }
   }
+  // Only show email delivery when an announcement sender is connected; otherwise the dialog just confirms the in-app post.
+  if (!data?.connected) return null;
   return <section className="announcement-email-card" aria-label="Announcement email delivery">
     <header><div><h3>Optional email delivery</h3><p>In-app notices are already saved. Email acceptance does not confirm inbox delivery.</p></div>
       <button type="button" disabled={busy} onClick={() => run(false)}>Refresh email status</button></header>

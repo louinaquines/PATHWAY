@@ -1,9 +1,15 @@
 const crypto = require('node:crypto');
 const ID = /^[A-Za-z0-9_-]{1,128}$/;
 const EMAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+// Best available display name for a student record (class-list imports use different fields).
+function studentName(student = {}) {
+  return `${student.firstName || ''} ${student.lastName || ''}`.trim()
+    || String(student.fullName || student.name || student.displayName || '').trim()
+    || String(student.studentId || student.username || '').trim() || 'Student';
+}
 function initialRecipient(student) {
   const email = String(student.email || '').trim().toLowerCase();
-  return { email, name: `${student.firstName || ''} ${student.lastName || ''}`.trim() || 'Student',
+  return { email, name: studentName(student),
     status: email === 'dex@gmail.com' ? 'blocked_known_bounce' : EMAIL.test(email) ? 'pending' : 'blocked_invalid_address' };
 }
 function installAnnouncementEmail({ app, db, requireStaff, coordinatorSection, allowRate, sender }) {
@@ -67,4 +73,4 @@ function installAnnouncementEmail({ app, db, requireStaff, coordinatorSection, a
     } catch (error) { return res.status(error.status || 502).json({ error: error.status ? error.message : 'Email status requires review. In-app announcements are unchanged.' }); }
   });
 }
-module.exports = { installAnnouncementEmail, initialRecipient };
+module.exports = { installAnnouncementEmail, initialRecipient, studentName };

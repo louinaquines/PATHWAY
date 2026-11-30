@@ -35,8 +35,18 @@ function installAnnouncementList({ app, db, requireStaff, coordinatorSection, al
       const { record } = await owned(req);
       const list = await notices(req.staff.uid, record, req.params.announcementId);
       const names = record.emailRecipients || {};
+      // Recipients saved without a real name (older posts, or class-list fields) are looked up live.
+      const ids = [...new Set(list.map(n => n.data().recipientId).filter(id => typeof id === 'string' && ID.test(id)))];
+      const missing = ids.filter(id => !names[id]?.name || names[id].name === 'Student');
+      const live = {};
+      if (missing.length) {
+        const { studentName } = require('./announcementEmail');
+        const snaps = await db.getAll(...missing.map(id => db.collection('users').doc(id)));
+        for (const snap of snaps) if (snap.exists) live[snap.id] = studentName(snap.data());
+      }
+      const nameOf = id => (live[id] && live[id] !== 'Student' ? live[id] : names[id]?.name) || 'Student';
       const seen = [], unseen = [];
-      for (const n of list) { const d = n.data(); (d.read ? seen : unseen).push({ id: d.recipientId, name: names[d.recipientId]?.name || 'Student' }); }
+      for (const n of list) { const d = n.data(); (d.read ? seen : unseen).push({ id: d.recipientId, name: nameOf(d.recipientId) }); }
       return res.json({ total: list.length, seen: seen.length, unseen, seenList: seen });
     } catch (error) { return res.status(error.status || 500).json({ error: error.status ? error.message : 'Could not load who has seen it.' }); }
   });

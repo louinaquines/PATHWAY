@@ -494,7 +494,7 @@ export function NotificationWorkspace({
                   <label className="ana-field"><span>Send to</span>
                     <span className="ana-sel"><select required aria-label="Section" value={draft.sectionId} onChange={(e) => setDraft({ ...draft, sectionId: e.target.value })}>
                       <option value="">Choose section</option>
-                      {sections.length > 1 && <option value="all">All sections · {allCount} students</option>}
+                      {sections.length > 0 && <option value="all">All sections · {allCount} students</option>}
                       {sections.map((x) => <option key={x.id} value={x.id}>{x.name}{Array.isArray(x.studentIds) ? ` · ${x.studentIds.length} students` : ""}</option>)}
                     </select><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></span></label>
                   <label className="ana-field"><span>Title <em>{draft.title.length} / 120</em></span>

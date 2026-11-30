@@ -11,7 +11,7 @@
 // WALK_FRAMES: replace the single image with sprite frames when the real walk cycle arrives.
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated as LegacyAnimated, Easing as LegacyEasing, Image, StatusBar, StyleSheet, View, useWindowDimensions } from 'react-native';
-import Reanimated, { Easing, Extrapolation, cancelAnimation, interpolate, interpolateColor, runOnJS, useAnimatedReaction, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Reanimated, { Easing, Extrapolation, cancelAnimation, interpolate, interpolateColor, runOnJS, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS } from '../theme';
@@ -131,7 +131,7 @@ export default function AnimatedSplash({ appReady, destination, progress: legacy
     school.value = withDelay(150, withTiming(1, { duration: 650, easing: DECEL }));
     office.value = withDelay(380, withTiming(1, { duration: 650, easing: DECEL }));
     boyIn.value = withDelay(800, withTiming(1, { duration: 350 }));
-    walkX.value = withDelay(900, withTiming(endX, { duration: 2600, easing: Easing.bezier(0.3, 0, 0.6, 1) }));
+    walkX.value = withDelay(900, withTiming(endX, { duration: 2600, easing: Easing.bezier(0.35, 0, 0.65, 0.65) }));
     lights.value = withDelay(3300, withTiming(1, { duration: 650 }));
     flash.value = withDelay(3550, withSequence(withTiming(1, { duration: 200 }), withTiming(0, { duration: 500 })));
     grad.value = withDelay(3650, withSpring(1, POP));
@@ -177,11 +177,12 @@ export default function AnimatedSplash({ appReady, destination, progress: legacy
   const glowSt = useAnimatedStyle(() => ({ opacity: Math.max(lights.value * 0.8, flash.value) * (1 - fold.value), transform: [{ scale: 0.6 + lights.value * 0.4 + flash.value * 0.25 }] }));
   const trackSt = useAnimatedStyle(() => ({ opacity: boyIn.value * (1 - fold.value) }));
   const goldSt = useAnimatedStyle(() => ({ width: Math.max(0, walkX.value - startX), opacity: 1 - fold.value }));
-  const [walkFrame, setWalkFrame] = useState(0);
-  useAnimatedReaction(
-    () => Math.floor(((walkX.value - startX) / stride) * WALK.frames) % WALK.frames,
-    (f, prev) => { if (f !== prev) runOnJS(setWalkFrame)(Math.max(0, f)); },
-  );
+  // Walk frame picked on the UI thread from the distance walked (no JS re-renders, feet don't slide).
+  const ws = bh / WALK.fh;
+  const sheetSt = useAnimatedStyle(() => {
+    const f = Math.max(0, Math.floor(((walkX.value - startX) / stride) * WALK.frames)) % WALK.frames;
+    return { transform: [{ translateX: -(f % WALK.cols) * (WALK.fw + WALK.gap) * ws }, { translateY: -Math.floor(f / WALK.cols) * (WALK.fh + WALK.gap) * ws }] };
+  });
   const boySt = useAnimatedStyle(() => {
     return {
       opacity: boyIn.value * interpolate(grad.value, [0, 0.35], [1, 0], C),
@@ -257,17 +258,9 @@ export default function AnimatedSplash({ appReady, destination, progress: legacy
         <Reanimated.View style={[styles.shadow, { top: gy - 4 }, shadowSt]} />
         <Reanimated.View style={[styles.abs, { left: 0, top: gy - bh + 3, width: bw, height: bh }, boySt]}>
           <View style={{ width: bw, height: bh, overflow: 'hidden' }}>
-            <Image
-              source={WALK_SHEET}
-              fadeDuration={0}
-              style={{
-                position: 'absolute',
-                left: -(walkFrame % WALK.cols) * (WALK.fw + WALK.gap) * (bh / WALK.fh),
-                top: -Math.floor(walkFrame / WALK.cols) * (WALK.fh + WALK.gap) * (bh / WALK.fh),
-                width: WALK.cols * (WALK.fw + WALK.gap) * (bh / WALK.fh),
-                height: WALK.rows * (WALK.fh + WALK.gap) * (bh / WALK.fh),
-              }}
-            />
+            <Reanimated.View style={[{ position: 'absolute', left: 0, top: 0, width: WALK.cols * (WALK.fw + WALK.gap) * ws, height: WALK.rows * (WALK.fh + WALK.gap) * ws }, sheetSt]}>
+              <Image source={WALK_SHEET} fadeDuration={0} style={{ width: '100%', height: '100%' }} />
+            </Reanimated.View>
           </View>
         </Reanimated.View>
         {/* Graduate */}

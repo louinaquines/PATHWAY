@@ -4,7 +4,8 @@ import { useReducedMotion } from './Motion';
 
 // Keep the scrim stationary. Native Modal slide animates the entire window,
 // including its dim layer; animate content independently instead.
-export default function BackdropModal({ visible, children, animationType = 'fade', ...props }) {
+// panelAnimation="none": only the scrim fades; the panel animates itself (e.g. a sliding drawer).
+export default function BackdropModal({ visible, children, animationType = 'fade', panelAnimation, ...props }) {
   const [mounted, setMounted] = useState(Boolean(visible));
   const progress = useRef(new Animated.Value(0)).current;
   const reducedMotion = useReducedMotion();
@@ -21,7 +22,7 @@ export default function BackdropModal({ visible, children, animationType = 'fade
   const root = React.Children.only(children);
   const backgroundColor = StyleSheet.flatten(root.props.style)?.backgroundColor || 'rgba(15,23,42,0.45)';
   const panelStyle = {
-    opacity: animationType === 'slide' ? 1 : progress,
+    opacity: animationType === 'slide' || panelAnimation === 'none' ? 1 : progress,
     transform: animationType === 'slide' && !reducedMotion
       ? [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }) }] : [],
   };

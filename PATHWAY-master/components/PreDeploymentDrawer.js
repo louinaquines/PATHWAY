@@ -82,7 +82,7 @@ export default function PreDeploymentDrawer({ visible, activeRoute, onClose, onN
     if (reducedMotion) { slide.value = visible ? 1 : 0; return; }
     slide.value = visible
       ? withTiming(1, { duration: 280, easing: Easing.bezier(0.05, 0.7, 0.1, 1) })
-      : withTiming(0, { duration: 200, easing: Easing.bezier(0.3, 0, 0.8, 0.15) });
+      : withTiming(0, { duration: 190, easing: Easing.bezier(0.3, 0, 0.8, 0.15) });   // ends just before the modal unmounts (200ms)
   }, [visible, reducedMotion]);
   const drawerSt = useAnimatedStyle(() => ({ transform: [{ translateX: (slide.value - 1) * drawerWidth }] }));
 
@@ -98,7 +98,7 @@ export default function PreDeploymentDrawer({ visible, activeRoute, onClose, onN
   let rowIndex = 0;
 
   return (
-    <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="fade" panelAnimation="none" statusBarTranslucent onRequestClose={onClose}>
       <View style={styles.overlay}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close menu" />
         <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>

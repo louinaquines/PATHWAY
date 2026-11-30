@@ -1,5 +1,5 @@
 // components/AnimatedSplash.js
-// "From home to work", about 6s, runs on the UI thread (Reanimated). Tap to skip after 0.8s.
+// "From home to work", about 6s, runs on the UI thread (Reanimated).
 // 1 Stage: a thin horizon draws; the home (start) and the office (goal) rise.
 // 2 Walk: the student walks from home to work, with a step bob, a slight sway and a
 //   ground shadow; the gold road fills behind him; milestone signs check off as he passes.
@@ -10,7 +10,7 @@
 // 5 Hand-off: the mark flies to the first screen's logo spot, a small ring pulses, the cover fades.
 // WALK_FRAMES: replace the single image with sprite frames when the real walk cycle arrives.
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated as LegacyAnimated, Easing as LegacyEasing, Image, Pressable, StatusBar, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Animated as LegacyAnimated, Easing as LegacyEasing, Image, StatusBar, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Reanimated, { Easing, Extrapolation, cancelAnimation, interpolate, interpolateColor, runOnJS, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -92,7 +92,6 @@ export default function AnimatedSplash({ appReady, destination, progress: legacy
   const rootRef = useRef(null);
   const [rootOffset, setRootOffset] = useState(null);
   const [storyDone, setStoryDone] = useState(false);
-  const [skippable, setSkippable] = useState(false);
   const flying = useRef(false);
   const onCompleteRef = useRef(onComplete); onCompleteRef.current = onComplete;
 
@@ -140,8 +139,7 @@ export default function AnimatedSplash({ appReady, destination, progress: legacy
     burst.value = withDelay(5450, withTiming(1, { duration: 750, easing: DECEL }));
     words.value = withDelay(5600, withTiming(1.3, { duration: 900, easing: EMPHASIZED }, f => { if (f) runOnJS(setStoryDone)(true); }));
     const t1 = setTimeout(() => legacyTo(0.24, 900), 5300);
-    const t2 = setTimeout(() => setSkippable(true), 800);
-    return () => { clearTimeout(t1); clearTimeout(t2); };
+    return () => clearTimeout(t1);
   }, [preferenceReady, reducedMotion]);
 
   useEffect(() => {
@@ -161,13 +159,6 @@ export default function AnimatedSplash({ appReady, destination, progress: legacy
     legacyTo(1, 1100);
   }, [storyDone, appReady, target?.left, target?.top]);
 
-  const skip = () => {
-    if (!skippable || storyDone) return;
-    [horizon, school, office, boyIn, walkX, lights, flash, grad, party, cheer, fold, logo, burst, words].forEach(v => cancelAnimation(v));
-    finishStory(); flash.value = 0; party.value = 0; burst.value = 0;
-    legacyProgress?.setValue(0.24);
-    setStoryDone(true);
-  };
 
   // Styles
   const sCx = sx, sCy = gy - 45, oCx = ox, oCy = gy - 64;   // building centres
@@ -222,7 +213,7 @@ export default function AnimatedSplash({ appReady, destination, progress: legacy
   const ringSt = useAnimatedStyle(() => ({ opacity: interpolate(ring.value, [0, 0.2, 1], [0, 0.55, 0]), transform: [{ scale: interpolate(ring.value, [0, 1], [0.35, ringMax]) }] }));
 
   return (
-    <Pressable ref={rootRef} onPress={skip} onLayout={() => rootRef.current?.measureInWindow?.((x, y) => setRootOffset({ x, y }))} accessibilityViewIsModal accessibilityLabel="PATHWAY starting" accessibilityHint="Tap to skip" style={styles.root}>
+    <View ref={rootRef} onLayout={() => rootRef.current?.measureInWindow?.((x, y) => setRootOffset({ x, y }))} accessibilityViewIsModal accessibilityLabel="PATHWAY starting" style={styles.root}>
       <StatusBar barStyle="dark-content" backgroundColor={COLORS.primaryDeep} />
       <Reanimated.View pointerEvents="none" style={[styles.cover, coverSt]}>
         {/* Goal glow + arrival flash */}
@@ -272,13 +263,12 @@ export default function AnimatedSplash({ appReady, destination, progress: legacy
         {[0, 1, 2, 3, 4, 5, 6, 7].map(i => <Ray key={i} i={i} burst={burst} cx={cx} cy={cy} />)}
         <View style={[styles.wordRow, { top: startTop + logoSize + 18 }]}>{WORD.map((ch, i) => <Letter key={i} ch={ch} i={i} words={words} />)}</View>
         <Reanimated.Text style={[styles.tagline, { top: startTop + logoSize + 50 }, tagSt]}>Your path from learning to experience</Reanimated.Text>
-        {skippable && !storyDone && <Text style={[styles.skip, { bottom: insets.bottom + 28 }]}>Tap to skip</Text>}
       </Reanimated.View>
       {target && <Reanimated.View pointerEvents="none" style={[styles.ring, { left: target.left + target.size / 2 - 40, top: target.top + target.size / 2 - 40 }, ringSt]} />}
       <Reanimated.View pointerEvents="none" style={[styles.abs, { left: startLeft, top: startTop, width: logoSize, height: logoSize }, markSt]}>
         <PathwayMark size="100%" decorative />
       </Reanimated.View>
-    </Pressable>
+    </View>
   );
 }
 
@@ -308,7 +298,6 @@ const styles = StyleSheet.create({
   wordRow: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 5 },
   letter: { color: INK, fontSize: 20, fontWeight: '800', letterSpacing: 2 },
   tagline: { position: 'absolute', left: 24, right: 24, textAlign: 'center', color: COLORS.textSecondary, fontSize: 13, fontWeight: '500' },
-  skip: { position: 'absolute', alignSelf: 'center', color: COLORS.textMuted, fontSize: 12.5 },
   ring: { position: 'absolute', width: 80, height: 80, borderRadius: 40, borderWidth: 2.5, borderColor: '#93C5FD' },
   holdRoot: { flex: 1, backgroundColor: COLORS.primaryDeep, alignItems: 'center', justifyContent: 'center' },
 });

@@ -30,6 +30,7 @@ const STEPS = [
 // Shape: [{ state: 'done'|'current'|'review'|'fix'|'locked', note?: string }] x 4
 let lastStatus = null;
 export function setDrawerStatus(status) { lastStatus = status; }
+export function getDrawerStatus() { return lastStatus; }
 
 function statusFor(reachedStep, activeRoute) {
   if (lastStatus) return lastStatus;

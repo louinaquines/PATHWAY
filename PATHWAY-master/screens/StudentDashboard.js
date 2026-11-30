@@ -878,7 +878,7 @@ function Gate({
   // Live status for the sidebar's step timeline (shared with the step screens' sidebars).
   const sideState = kind => kind === 'approved' ? 'done' : kind === 'review' ? 'review' : kind === 'fix' ? 'fix' : 'current';
   const drawerStatus = [
-    { state: docsKind === 'review' && requirementsSubmitted ? 'done' : sideState(docsKind),
+    { state: sideState(docsKind),
       note: docsKind === 'approved' || (docsKind === 'review' && requirementsSubmitted) ? (requirements?.total ? `${requirements.received} of ${requirements.total} received` : 'Done')
         : docsKind === 'fix' ? 'Needs changes'
         : requirements?.total ? `Upload ${Math.max(0, requirements.total - requirements.received)} more` : undefined },
@@ -888,7 +888,8 @@ function Gate({
     reviewStatus && reviewStatus !== 'not_submitted' ? { state: 'current', note: reviewStatus === 'approved' ? 'See your decision' : 'Waiting for the decision' } : { state: 'locked' },
   ];
   setDrawerStatus(drawerStatus);
-  const drawerReached = Math.max(1, drawerStatus.findIndex(x => x.state !== 'done') + 1 || 4);
+  // Submitted-but-unapproved documents show "In review" yet still let the student move on to step 2.
+  const drawerReached = Math.max(1, drawerStatus.findIndex((x, i) => x.state !== 'done' && !(i === 0 && x.state === 'review' && requirementsSubmitted)) + 1 || 4);
   const journeyMood = !currentRow ? 'done' : currentRow.kind === 'fix' ? 'fix' : currentRow.kind === 'review' ? 'waiting' : 'ready';
 
   const renderSummaryItem = item => {

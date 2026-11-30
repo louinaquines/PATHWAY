@@ -16,9 +16,11 @@ import { COLORS } from '../theme';
 
 const guide = require('../assets/pathway-guide-poses.png');
 import WavingGuide from './WavingGuide';
+import { useGreeting } from '../services/phGreeting';
 
 export default function ApprovedStudentHome({ student, metrics, recent, width, go, lastTimeIn }) {
   const placement = usePlacementEligibility();
+  const greeting = useGreeting();
   // Attendance rate from the same rule-based check the coordinator sees (respects excused dates).
   const [rate, setRate] = useState(undefined);
   useEffect(() => {
@@ -47,7 +49,7 @@ export default function ApprovedStudentHome({ student, metrics, recent, width, g
           <HomeSurface tone="welcome" />
           <StickerSheet />
           <View style={[styles.welcomeCopy, { paddingRight: compact ? 140 : 160 }]}>
-            <Text variant="heading" numberOfLines={1} style={[styles.greeting, compact && styles.greetingCompact]}>Welcome,</Text>
+            <Text variant="heading" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.greeting, compact && styles.greetingCompact]}>{greeting}</Text>
             <Text variant="heading" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.greeting, compact && styles.greetingCompact]}>{student?.firstName || 'Student'}</Text>
             <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85} style={styles.department}>{student?.department || student?.course || 'OJT Student'}</Text>
           </View>

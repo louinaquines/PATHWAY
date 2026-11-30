@@ -40,6 +40,7 @@ import ApprovalWelcome from '../components/ApprovalWelcome';
 import HomePanel from '../components/ApprovedStudentHome';
 import GuideBubble from '../components/GuideBubble';
 import WavingGuide from '../components/WavingGuide';
+import { useGreeting } from '../services/phGreeting';
 import GhostIcon from '../components/GhostIcon';
 import { InkStamp } from '../components/Stationery';
 import JourneyMap from '../components/JourneyMap';
@@ -726,6 +727,7 @@ function Gate({
   const { width } = useWindowDimensions();
   const isNarrow = width < 380;
   const firstName = student?.firstName || 'Student';
+  const greeting = useGreeting();
   const requirements = summary?.requirements;
   const placement = summary?.placement;
   const review = summary?.review;
@@ -912,7 +914,7 @@ function Gate({
           <View style={styles.gateWelcomeRow}>
             <StudentSurface tone="welcome" waves />
             <View style={styles.gateWelcomeCopy}>
-              <Text variant="heading" numberOfLines={1} style={styles.gateGreeting}>Welcome,</Text>
+              <Text variant="heading" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.gateGreeting}>{greeting}</Text>
               <Text variant="heading" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={styles.gateGreeting}>{firstName}</Text>
               <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.85} style={styles.gateDepartment}>{student?.department || student?.course || 'OJT Student'}</Text>
             </View>

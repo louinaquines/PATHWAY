@@ -11,7 +11,7 @@
 // WALK_FRAMES: replace the single image with sprite frames when the real walk cycle arrives.
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated as LegacyAnimated, Easing as LegacyEasing, Image, StatusBar, StyleSheet, View, useWindowDimensions } from 'react-native';
-import Reanimated, { Easing, Extrapolation, cancelAnimation, interpolate, interpolateColor, runOnJS, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Reanimated, { Easing, Extrapolation, cancelAnimation, interpolate, interpolateColor, runOnJS, useAnimatedReaction, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS } from '../theme';
@@ -19,7 +19,9 @@ import { useMotionPreferenceReady, useReducedMotion } from './Motion';
 import { AppText as Text } from './AppText';
 import PathwayMark from './PathwayMark';
 
-const WALK_IMG = require('../assets/pathway-guide-walk.png');      // 480 x 452
+// Real walk cycle: 23 frames (6 x 4 sheet) cut from a generated clip, frames 182 x 264 px, 8px gaps.
+const WALK_SHEET = require('../assets/pathway-guide-walk-sheet.webp');
+const WALK = { cols: 6, rows: 4, frames: 23, fw: 182, fh: 264, gap: 8 };
 const GRAD_IMG = require('../assets/pathway-guide-graduate.png');  // 467 x 613
 const C = Extrapolation.CLAMP;
 const EMPHASIZED = Easing.bezier(0.2, 0, 0, 1);
@@ -98,10 +100,11 @@ export default function AnimatedSplash({ appReady, destination, progress: legacy
   // Stage geometry
   const gy = Math.round(h * 0.62);                 // ground line
   const sx = w * 0.16, ox = w * 0.84;              // school door, office door
-  const bh = Math.min(84, h * 0.11), bw = bh * (480 / 452);              // walking boy (shorter than the school)
+  const bh = Math.min(84, h * 0.11), bw = bh * (WALK.fw / WALK.fh);      // walking boy (shorter than the house)
   const gh = Math.min(104, h * 0.135), gw = gh * (467 / 613);            // graduate
   const startX = sx, endX = ox - 66;               // from the front door to just before the office
-  const steps = Math.max(5, Math.round((endX - startX) / (bw * 0.42)));
+  const cycles = Math.max(2, Math.round((endX - startX) / (bh * 0.8)));   // one cycle = two steps
+  const stride = (endX - startX) / cycles;
   const signs = [0.28, 0.54, 0.8].map((f, i) => ({ x: startX + (endX - startX) * f, kind: ['doc', 'clock', 'bag'][i] }));
   const logoSize = Math.min(160, Math.max(136, w * 0.38));
   const cx = w / 2, cy = Math.round(h * 0.38);
@@ -174,18 +177,19 @@ export default function AnimatedSplash({ appReady, destination, progress: legacy
   const glowSt = useAnimatedStyle(() => ({ opacity: Math.max(lights.value * 0.8, flash.value) * (1 - fold.value), transform: [{ scale: 0.6 + lights.value * 0.4 + flash.value * 0.25 }] }));
   const trackSt = useAnimatedStyle(() => ({ opacity: boyIn.value * (1 - fold.value) }));
   const goldSt = useAnimatedStyle(() => ({ width: Math.max(0, walkX.value - startX), opacity: 1 - fold.value }));
+  const [walkFrame, setWalkFrame] = useState(0);
+  useAnimatedReaction(
+    () => Math.floor(((walkX.value - startX) / stride) * WALK.frames) % WALK.frames,
+    (f, prev) => { if (f !== prev) runOnJS(setWalkFrame)(Math.max(0, f)); },
+  );
   const boySt = useAnimatedStyle(() => {
-    const p = interpolate(walkX.value, [startX, endX], [0, 1], C);
-    const phase = p * steps * Math.PI, moving = p > 0 && p < 1 ? 1 : 0;
     return {
       opacity: boyIn.value * interpolate(grad.value, [0, 0.35], [1, 0], C),
-      transform: [{ translateX: walkX.value - bw / 2 }, { translateY: -Math.abs(Math.sin(phase)) * 3 * moving + (1 - boyIn.value) * 6 }, { scale: 0.85 + boyIn.value * 0.15 }, { rotate: `${Math.sin(phase) * 1.6 * moving}deg` }],
+      transform: [{ translateX: walkX.value - bw / 2 }, { translateY: (1 - boyIn.value) * 6 }, { scale: 0.85 + boyIn.value * 0.15 }],
     };
   });
   const shadowSt = useAnimatedStyle(() => {
-    const p = interpolate(walkX.value, [startX, endX], [0, 1], C);
-    const lift = Math.abs(Math.sin(p * steps * Math.PI)) * (p > 0 && p < 1 ? 1 : 0);
-    return { opacity: boyIn.value * 0.18 * (1 - lift * 0.35) * (1 - Math.max(fold.value, grad.value)), transform: [{ translateX: walkX.value - 24 }, { scaleX: 1 - lift * 0.15 }] };
+    return { opacity: boyIn.value * 0.16 * (1 - Math.max(fold.value, grad.value)), transform: [{ translateX: walkX.value - 24 }] };
   });
   const gradSt = useAnimatedStyle(() => {
     const k = cheer.value, wave = Math.sin(k * Math.PI * 4) * (1 - k * 0.5) * (k > 0 && k < 1 ? 1 : 0);
@@ -252,7 +256,19 @@ export default function AnimatedSplash({ appReady, destination, progress: legacy
         {/* Student */}
         <Reanimated.View style={[styles.shadow, { top: gy - 4 }, shadowSt]} />
         <Reanimated.View style={[styles.abs, { left: 0, top: gy - bh + 3, width: bw, height: bh }, boySt]}>
-          <Image source={WALK_IMG} style={{ width: bw, height: bh }} resizeMode="contain" />
+          <View style={{ width: bw, height: bh, overflow: 'hidden' }}>
+            <Image
+              source={WALK_SHEET}
+              fadeDuration={0}
+              style={{
+                position: 'absolute',
+                left: -(walkFrame % WALK.cols) * (WALK.fw + WALK.gap) * (bh / WALK.fh),
+                top: -Math.floor(walkFrame / WALK.cols) * (WALK.fh + WALK.gap) * (bh / WALK.fh),
+                width: WALK.cols * (WALK.fw + WALK.gap) * (bh / WALK.fh),
+                height: WALK.rows * (WALK.fh + WALK.gap) * (bh / WALK.fh),
+              }}
+            />
+          </View>
         </Reanimated.View>
         {/* Graduate */}
         <Reanimated.View style={[styles.abs, { left: endX - gw / 2, top: gy - gh + 4, width: gw, height: gh }, gradSt]}>

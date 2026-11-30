@@ -43,14 +43,14 @@ export default function StudentLogoutScreen() {
     }
     line.value = withDelay(300, withTiming(1, { duration: 900, easing: Easing.inOut(Easing.quad) }));
     return registerLogoutExit(() => new Promise(resolve => {
-      out.value = withTiming(1, { duration: reducedMotion ? 1 : 340, easing: Easing.bezier(0.4, 0, 0.2, 1) }, f => { if (f) runOnJS(resolve)(); });
+      out.value = withTiming(1, { duration: reducedMotion ? 1 : 300, easing: Easing.bezier(0.4, 0, 0.2, 1) }, f => { if (f) runOnJS(resolve)(); });
     }));
   }, []);
 
   const blueSt = useAnimatedStyle(() => {
     const full = interpolate(grow.value, [0, 1], [0, h], C);
     const r = Math.max(1 - grow.value, out.value) * 28;
-    return { height: full + (headerH - full) * out.value, borderBottomLeftRadius: r, borderBottomRightRadius: r };
+    return { height: full * (1 - out.value), borderBottomLeftRadius: r, borderBottomRightRadius: r };   // rolls all the way up, exactly like sign-in
   });
   const cardSt = useAnimatedStyle(() => ({ opacity: card.value * interpolate(out.value, [0, 0.5], [1, 0], C), transform: [{ translateY: (1 - card.value) * 24 - out.value * 40 }] }));
   const wordsSt = useAnimatedStyle(() => ({ opacity: words.value * interpolate(out.value, [0, 0.4], [1, 0], C), transform: [{ translateY: (1 - words.value) * 8 - out.value * 40 }] }));

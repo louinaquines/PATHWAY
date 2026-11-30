@@ -210,19 +210,19 @@ export default function AttendanceScreen({ navigation }) {
 
         {/* Attendance History Section */}
         <View style={styles.sectionHeaderRow}>
-          <Text style={styles.sectionTitle}>Previous shifts</Text>
-          <Text style={styles.sectionCount}>{historyCount} {historyCount === 1 ? 'record' : 'records'}</Text>
+          <Text style={styles.sectionTitle}>Shift history</Text>
+          <Text style={styles.sectionCount}>{historyCount + (today?.timeOut ? 1 : 0)} {historyCount + (today?.timeOut ? 1 : 0) === 1 ? 'record' : 'records'}</Text>
         </View>
 
-        {historyCount === 0 && !historyError && (
+        {historyCount === 0 && !today?.timeOut && !historyError && (
           <View style={styles.emptyCard}>
             <CalendarIcon size={32} color={COLORS.textMuted} />
             <Text style={styles.emptyText}>No previous attendance records recorded yet.</Text>
           </View>
         )}
 
-        {logs
-          .filter(l => l.date !== todayStr)
+        {/* A finished shift today joins the history right away. */}
+        {(today?.timeOut ? [today, ...logs.filter(l => l.date !== todayStr)] : logs.filter(l => l.date !== todayStr))
           .map(log => (
             <View key={log.id} style={styles.logCard}>
               <View style={styles.logLeft}>

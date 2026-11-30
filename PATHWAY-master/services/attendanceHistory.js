@@ -1,6 +1,6 @@
 export function attendanceHistoryForDate(records, selectedDate, todayDate) {
   return records.filter(record => selectedDate === todayDate
-    ? record.date !== todayDate
+    ? record.date !== todayDate || Boolean(record.timeOut)   // today's shift shows once it is timed out
     : record.date === selectedDate);
 }
 

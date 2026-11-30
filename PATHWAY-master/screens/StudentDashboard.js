@@ -111,15 +111,6 @@ const formatTime = value => {
 };
 
 // Format decimal hours → "2h 30m" or "0.5h"
-// Worked time from the real time-in/out stamps, whole minutes only (never rounds up).
-const workedLabel = log => {
-  const a = Date.parse(log?.timeIn), b = Date.parse(log?.timeOut);
-  if (Number.isNaN(a) || Number.isNaN(b) || b < a) return formatHours(log?.hoursToday);
-  const total = Math.floor((b - a) / 60000), hrs = Math.floor(total / 60), mins = total % 60;
-  if (hrs === 0) return `${mins}m`;
-  return mins === 0 ? `${hrs}h` : `${hrs}h ${mins}m`;
-};
-
 // Worked column: minutes and seconds (hours too once past 60 min).
 const workedClock = (from, to) => {
   const a = Date.parse(from), b = typeof to === 'number' ? to : Date.parse(to);
@@ -140,7 +131,7 @@ const formatHours = h => {
   const n = Number(h);
   if (!n || Number.isNaN(n)) return '—';
   const hrs = Math.floor(n);
-  const mins = Math.round((n - hrs) * 60);
+  const mins = Math.floor((n - hrs) * 60 + 1e-6);
   if (hrs === 0) return `${mins}m`;
   if (mins === 0) return `${hrs}h`;
   return `${hrs}h ${mins}m`;
@@ -1218,7 +1209,7 @@ function LogsPanel({ logbook, openAttendance, openProgress, logbookRecords = [],
 
         {/* Punch buttons */}
         {!selectedIsToday ? (
-          selectedLog ? <View style={styles.selectedDayStatus}><Text style={styles.selectedDayStatusText}>{selectedLog.timeOut ? `Completed · ${workedLabel(selectedLog)}` : 'Open time-out · ask your coordinator'}</Text></View> : <Text style={styles.selectedDayEmpty}>No attendance for this date.</Text>
+          selectedLog ? <View style={styles.selectedDayStatus}><Text style={styles.selectedDayStatusText}>{selectedLog.timeOut ? `Completed · ${formatHours(selectedLog.hoursToday)}` : 'Open time-out · ask your coordinator'}</Text></View> : <Text style={styles.selectedDayEmpty}>No attendance for this date.</Text>
         ) : attLoading ? (
           <ActivityIndicator color={COLORS.secondary} style={{ marginTop: 12 }} />
         ) : !hasTimeIn ? (
@@ -1245,7 +1236,7 @@ function LogsPanel({ logbook, openAttendance, openProgress, logbookRecords = [],
           <View style={styles.attDoneBox}>
             <CheckCircleIcon size={18} color={COLORS.successDark} />
             <Text style={styles.attDoneText}>
-              Shift complete · {workedLabel(todayLog)} logged
+              Shift complete · {formatHours(todayLog.hoursToday)} logged
             </Text>
           </View>
         )}
@@ -1276,7 +1267,7 @@ function LogsPanel({ logbook, openAttendance, openProgress, logbookRecords = [],
               </Text>
             </View>
             <View style={{ alignItems: 'flex-end', gap: 4 }}>
-              <Text style={styles.attLogHours}>{log.timeOut || log.hoursToday ? workedLabel(log) : '--'}</Text>
+              <Text style={styles.attLogHours}>{log.hoursToday ? formatHours(log.hoursToday) : '--'}</Text>
               <View style={[styles.attLogStatus, log.status === 'verified' && styles.attLogStatusVerified]}>
                 <Text style={[styles.attLogStatusText, log.status === 'verified' && { color: COLORS.successDark }]}>
                   {log.status === 'verified' ? 'Verified' : 'Pending'}

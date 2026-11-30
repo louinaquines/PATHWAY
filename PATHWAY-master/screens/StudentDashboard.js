@@ -30,6 +30,7 @@ import { uploadCloudinaryFile } from '../services/cloudinaryUpload';
 import { nextPreDeploymentAction, hasCompletedPreDeployment } from '../services/preDeploymentStatus';
 import { getStudentNotificationsEnabled, setStudentNotificationsEnabled } from '../services/studentPreferences';
 import { COLORS, SHADOWS, RADIUS } from '../theme';
+import Reanimated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { AppText as Text } from '../components/AppText';
 import PathwayWatermark from '../components/PathwayWatermark';
 import { MotionTouchableOpacity, ScreenEntrance, useReducedMotion } from '../components/Motion';
@@ -557,7 +558,7 @@ export default function StudentDashboard({ navigation }) {
       </StudentRefreshContext.Provider>
 
       {tab !== 'profile' && (
-        <View style={[styles.floatingActions, { bottom: 84 + insets.bottom }]} pointerEvents="box-none">
+        <View style={[styles.floatingActions, { bottom: 92 + insets.bottom }]} pointerEvents="box-none">
           <Pressable
             style={({ pressed }) => [
               styles.quickMessageButton,
@@ -580,78 +581,98 @@ export default function StudentDashboard({ navigation }) {
       )}
 
       {/* Floating student navigation dock */}
-      <View style={[styles.bottomBar, { paddingBottom: Math.max(10, insets.bottom) }]}>
+      <View style={[styles.bottomBar, { paddingBottom: Math.max(12, insets.bottom + 8) }]}>
         <View style={styles.bottomDock}>
           {TABS.map(({ key, label, Icon }, index) => {
             const active = key === 'settings' ? tab === 'profile' && settingsVisible : key === tab;
-            const hovered = key === hoveredTab;
-            const focused = key === focusedTab;
-            const emphasized = active || hovered || focused;
             return (
               <React.Fragment key={key}>
-                <Pressable
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: active }}
-                  accessibilityLabel={label}
-                  onPress={() => { if (key === 'settings') { setSettingsVisible(true); switchTab('profile'); } else { setSettingsVisible(false); switchTab(key); } }}
-                  onHoverIn={() => setHoveredTab(key)}
-                  onHoverOut={() => setHoveredTab(current => current === key ? null : current)}
-                  onFocus={() => setFocusedTab(key)}
-                  onBlur={() => setFocusedTab(current => current === key ? null : current)}
-                  style={({ pressed }) => [
-                    styles.tabButton,
-                    active && styles.tabButtonActive,
-                    hovered && !active && styles.tabButtonHover,
-                    hovered && active && styles.tabButtonActiveHover,
-                    hovered && !reducedMotion && styles.tabButtonHoverMotion,
-                    focused && styles.tabButtonFocus,
-                    pressed && styles.tabButtonPressed,
-                    pressed && !reducedMotion && styles.tabButtonPressMotion,
-                    reducedMotion && styles.motionDisabledWeb,
-                  ]}
-                >
-                  <View style={[styles.tabIconContainer, emphasized && styles.tabIconContainerEmphasized]}>
-                    <Icon
-                      size={21}
-                      color={emphasized ? COLORS.primaryDark : COLORS.textMuted}
-                      hasUnread={key === 'notifications' && metrics.unread > 0}
-                    />
-                  </View>
-                  <Text style={[styles.tabLabel, active && styles.tabLabelActive]} numberOfLines={1}>{label}</Text>
-                </Pressable>
-                {index === 1 && (
-                  <View style={styles.centerNavSlot}>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="Add logbook entry"
-                      onPress={() => navigation.navigate('Logbook')}
-                      onHoverIn={() => setHoveredTab('new-log')}
-                      onHoverOut={() => setHoveredTab(current => current === 'new-log' ? null : current)}
-                      onFocus={() => setFocusedTab('new-log')}
-                      onBlur={() => setFocusedTab(current => current === 'new-log' ? null : current)}
-                      style={({ pressed }) => [
-                        styles.centerNavButton,
-                        hoveredTab === 'new-log' && styles.centerNavButtonHover,
-                        focusedTab === 'new-log' && styles.centerNavButtonFocus,
-                        hoveredTab === 'new-log' && !reducedMotion && styles.centerNavButtonHoverMotion,
-                        pressed && styles.centerNavButtonPressed,
-                        pressed && !reducedMotion && styles.centerNavButtonPressMotion,
-                        reducedMotion && styles.motionDisabledWeb,
-                      ]}
-                    >
-                      <PlusIcon size={25} color="#FFFFFF" />
-                    </Pressable>
-                    <View pointerEvents="none" style={styles.centerNavLabelColumn}>
-                      <View style={styles.tabIconContainer} />
-                      <Text style={styles.tabLabel} numberOfLines={1}>Add</Text>
-                    </View>
-                  </View>
-                )}
+              <DockTab
+                key={key}
+                label={label}
+                Icon={Icon}
+                active={active}
+                reducedMotion={reducedMotion}
+                hasUnread={key === 'notifications' && metrics.unread > 0}
+                onPress={() => { if (key === 'settings') { setSettingsVisible(true); switchTab('profile'); } else { setSettingsVisible(false); switchTab(key); } }}
+              />
+              {index === 1 && <CenterAdd reducedMotion={reducedMotion} onPress={() => navigation.navigate('Logbook')} />}
               </React.Fragment>
             );
           })}
         </View>
       </View>
+    </View>
+  );
+}
+
+// Bottom dock tab: icon only; the active tab gets a pill and its label.
+// Hover (pointer devices): soft pill preview, icon tint and a small lift. Press: pill squish.
+function DockTab({ label, Icon, active, reducedMotion, hasUnread, onPress }) {
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const on = useSharedValue(active ? 1 : 0), hover = useSharedValue(0), press = useSharedValue(0);
+  const spring = reducedMotion ? { damping: 100, stiffness: 1000 } : { damping: 15, stiffness: 190 };
+  useEffect(() => { on.value = withSpring(active ? 1 : 0, spring); }, [active]);
+  useEffect(() => { hover.value = withTiming(hovered && !active ? 1 : 0, { duration: reducedMotion ? 0 : 160 }); }, [hovered, active]);
+  const pillSt = useAnimatedStyle(() => ({
+    opacity: Math.max(on.value, hover.value * 0.55),
+    backgroundColor: on.value > 0.5 ? COLORS.primarySubtle : '#EEF2F8',
+    transform: [{ scaleX: (0.55 + Math.max(on.value, hover.value * 0.85) * 0.45) * (1 - press.value * 0.08) }, { scaleY: 1 - press.value * 0.08 }],
+  }));
+  const iconSt = useAnimatedStyle(() => ({ transform: [{ translateY: 8 * (1 - on.value) - hover.value * 2 }, { scale: 1 + hover.value * 0.06 - press.value * 0.06 }] }));
+  const labelSt = useAnimatedStyle(() => ({ opacity: interpolate(on.value, [0.4, 1], [0, 1], Extrapolation.CLAMP), transform: [{ translateY: (1 - on.value) * 6 }, { scale: 0.9 + on.value * 0.1 }] }));
+  const tint = active ? COLORS.primaryDark : hovered ? COLORS.primary : COLORS.textMuted;
+  return (
+    <Pressable
+      accessibilityRole="tab"
+      accessibilityState={{ selected: active }}
+      accessibilityLabel={label}
+      onPress={onPress}
+      onPressIn={() => { press.value = withTiming(1, { duration: 90 }); }}
+      onPressOut={() => { press.value = withSpring(0, { damping: 12, stiffness: 260 }); }}
+      onHoverIn={() => setHovered(true)}
+      onHoverOut={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      style={[styles.dockTab, focused && styles.dockTabFocus]}
+    >
+      <Reanimated.View style={iconSt}>
+        <Reanimated.View style={[styles.dockPill, pillSt]} />
+        <View style={styles.tabIconContainer}><Icon size={21} color={tint} hasUnread={hasUnread} /></View>
+      </Reanimated.View>
+      <Reanimated.Text style={[styles.tabLabel, styles.tabLabelActive, labelSt]} numberOfLines={1}>{label}</Reanimated.Text>
+    </Pressable>
+  );
+}
+
+// Raised + button (no label). Hover: the plus turns a quarter and a gold ring glows. Press: squish.
+function CenterAdd({ reducedMotion, onPress }) {
+  const [focused, setFocused] = useState(false);
+  const hover = useSharedValue(0), press = useSharedValue(0);
+  const d = reducedMotion ? 0 : 180;
+  const btnSt = useAnimatedStyle(() => ({ transform: [{ scale: 1 - press.value * 0.08 }] }));
+  const plusSt = useAnimatedStyle(() => ({ transform: [{ rotate: `${hover.value * 90}deg` }] }));
+  const ringSt = useAnimatedStyle(() => ({ opacity: hover.value, transform: [{ scale: 0.9 + hover.value * 0.1 }] }));
+  return (
+    <View style={styles.centerNavSlot}>
+      <Reanimated.View pointerEvents="none" style={[styles.centerAddRing, ringSt]} />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Add logbook entry"
+        onPress={onPress}
+        onPressIn={() => { press.value = withTiming(1, { duration: 90 }); }}
+        onPressOut={() => { press.value = withSpring(0, { damping: 12, stiffness: 260 }); }}
+        onHoverIn={() => { hover.value = withTiming(1, { duration: d }); }}
+        onHoverOut={() => { hover.value = withTiming(0, { duration: d }); }}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        style={[styles.centerAddHit, Platform.OS === 'web' && { cursor: 'pointer' }]}
+      >
+        <Reanimated.View style={[styles.centerAddButton, focused && styles.centerNavButtonFocus, btnSt]}>
+          <Reanimated.View style={plusSt}><PlusIcon size={25} color="#FFFFFF" /></Reanimated.View>
+        </Reanimated.View>
+      </Pressable>
     </View>
   );
 }
@@ -2516,10 +2537,16 @@ const styles = StyleSheet.create({
   markOpen: { backgroundColor: '#F59E0B' },
   markNone: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: '#E2A9A9' },
   punchStamp: { right: 22, bottom: 78 },
+  dockTab: { flex: 1, minHeight: 54, alignItems: 'center', justifyContent: 'center', borderRadius: 16, borderWidth: 2, borderColor: 'transparent', ...Platform.select({ web: { cursor: 'pointer' }, default: {} }) },
+  dockTabFocus: { borderColor: COLORS.focusRing },
+  dockPill: { position: 'absolute', left: -7, right: -7, top: -4, bottom: -4, borderRadius: 999 },
   tabLabel: { color: COLORS.textMuted, fontSize: 11, fontWeight: '600', marginTop: 2 },
   tabLabelActive: { color: COLORS.primaryDark, fontWeight: '700' },
   centerNavLabelColumn: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', gap: 1, borderWidth: 1, borderColor: 'transparent' },
   tabIndicatorDot: { width: 5, height: 5, borderRadius: RADIUS.full, backgroundColor: COLORS.primary, marginTop: 1 },
+  centerAddHit: { position: 'absolute', top: -36, left: '50%', marginLeft: -31, width: 62, height: 62, zIndex: 3 },
+  centerAddButton: { width: 62, height: 62, borderRadius: RADIUS.full, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center', ...SHADOWS.card },
+  centerAddRing: { position: 'absolute', top: -42, left: '50%', marginLeft: -37, width: 74, height: 74, borderRadius: 37, borderWidth: 3, borderColor: '#F8AA04', zIndex: 2 },
   centerNavSlot: { flex: 1, minHeight: 54, position: 'relative', alignItems: 'center', justifyContent: 'center' },
   centerNavHalo: { position: 'absolute', top: -32, left: '50%', marginLeft: -38, width: 76, height: 76, borderRadius: 38, backgroundColor: COLORS.background, zIndex: 2 },
   centerNavButton: { position: 'absolute', top: -36, left: '50%', marginLeft: -31, width: 62, height: 62, borderRadius: RADIUS.full, backgroundColor: COLORS.primary, borderWidth: 0, alignItems: 'center', justifyContent: 'center', zIndex: 3, ...SHADOWS.card, ...Platform.select({ web: { cursor: 'pointer', transitionProperty: 'background-color, border-color, transform, box-shadow', transitionDuration: '180ms' }, default: {} }) },

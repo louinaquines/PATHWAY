@@ -39,6 +39,7 @@ import ScrollView, { StudentRefreshContext } from '../components/RefreshableScro
 import ApprovalWelcome from '../components/ApprovalWelcome';
 import HomePanel from '../components/ApprovedStudentHome';
 import GuideBubble from '../components/GuideBubble';
+import WavingGuide from '../components/WavingGuide';
 import GhostIcon from '../components/GhostIcon';
 import { InkStamp } from '../components/Stationery';
 import JourneyMap from '../components/JourneyMap';
@@ -915,7 +916,7 @@ function Gate({
               <Text style={styles.gateWelcomeTitle}>Welcome, {firstName}</Text>
               <Text style={styles.gateWelcomeSub}>Check your application status.</Text>
             </View>
-            <Image source={require('../assets/pathway-guide-waving.png')} style={styles.gateWelcomeCharacter} resizeMode="contain" accessible={false} />
+            <WavingGuide width={152} style={styles.gateWelcomeCharacter} />
           </View>
 
           <JourneyMap steps={journeySteps} mood={journeyMood} title={title} message={message} button={button} onPress={onPress} />
@@ -2582,7 +2583,7 @@ const styles = StyleSheet.create({
     gap: 12,
     marginBottom: 18,
   },
-  gateWelcomeCharacter: { position: 'absolute', right: -2, bottom: -10, width: 132, height: 142 },
+  gateWelcomeCharacter: { position: 'absolute', right: 0, bottom: 0 },
   gateWelcomeCopy: { flex: 1, minWidth: 0 },
   gateEyebrow: {
     color: COLORS.primary,

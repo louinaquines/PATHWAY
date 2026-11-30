@@ -15,7 +15,7 @@ import usePlacementEligibility from '../services/usePlacementEligibility';
 import { COLORS } from '../theme';
 
 const guide = require('../assets/pathway-guide-poses.png');
-const waving = require('../assets/pathway-guide-waving.png');
+import WavingGuide from './WavingGuide';
 
 export default function ApprovedStudentHome({ student, metrics, recent, width, go, lastTimeIn }) {
   const placement = usePlacementEligibility();
@@ -52,7 +52,7 @@ export default function ApprovedStudentHome({ student, metrics, recent, width, g
             <Text numberOfLines={1} style={styles.department}>{student?.department || student?.course || 'OJT Student'}</Text>
           </View>
           {/* Home uses the PATHWAY guide; the student's own photo stays on the Profile screen. */}
-          <Image source={waving} style={[styles.wavingGuide, compact && styles.wavingGuideCompact]} resizeMode="contain" accessible={false} />
+          <WavingGuide width={compact ? 132 : 152} style={styles.wavingGuide} />
         </ScreenEntrance>
 
         <ScreenEntrance style={[styles.card, styles.hero]}>
@@ -155,8 +155,7 @@ const styles = StyleSheet.create({
   greeting: { fontSize: 27, lineHeight: 34, fontWeight: '700', color: '#0A1631', letterSpacing: -0.4, flexShrink: 1 },
   greetingCompact: { fontSize: 24, lineHeight: 31 },
   department: { fontSize: 14, lineHeight: 21, color: COLORS.textMuted },
-  wavingGuide: { width: 132, height: 132, position: 'absolute', right: 6, bottom: -4 },
-  wavingGuideCompact: { width: 114, height: 114 },
+  wavingGuide: { position: 'absolute', right: 0, bottom: 0 },
   avatar: { width: 66, height: 66, flexShrink: 0, borderRadius: 33, backgroundColor: COLORS.primaryLight, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   avatarImage: { width: '100%', height: '100%' },
   initials: { fontSize: 20, fontWeight: '700', color: COLORS.primary },

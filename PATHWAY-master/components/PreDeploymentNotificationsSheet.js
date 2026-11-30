@@ -13,7 +13,11 @@ import { auth, db } from '../firebaseConfig';
 import { COLORS, RADIUS } from '../theme';
 import { AppText as Text } from './AppText';
 import {
+  AlertCircleIcon,
   BellIcon,
+  BuildingIcon,
+  CheckCircleIcon,
+  ClockIcon,
   CloseIcon,
   FileIcon,
 } from './Icons';
@@ -37,6 +41,7 @@ export default function PreDeploymentNotificationsSheet({ visible, onClose }) {
       setLoading(false);
     });
   }, [visible, uid]);
+  const markAllRead = () => items.filter(i => !i.read).forEach(i => updateDoc(doc(db, 'notifications', i.id), { read: true }).catch(() => {}));
   const markRead = async item => {
     if (item.read) return;
     try { await updateDoc(doc(db, 'notifications', item.id), { read: true }); }
@@ -82,7 +87,9 @@ export default function PreDeploymentNotificationsSheet({ visible, onClose }) {
 
           <View style={styles.updatesHeading}>
             <Text style={styles.updatesTitle}>Recent updates</Text>
-            <Text style={styles.updatesCount}>{items.length} {items.length === 1 ? 'update' : 'updates'}</Text>
+            {items.some(i => !i.read)
+              ? <TouchableOpacity onPress={markAllRead} accessibilityRole="button" style={styles.markAll}><Text style={styles.markAllText}>Mark all read</Text></TouchableOpacity>
+              : <Text style={styles.updatesCount}>{items.length} {items.length === 1 ? 'update' : 'updates'}</Text>}
           </View>
 
           <ScrollView
@@ -101,24 +108,63 @@ export default function PreDeploymentNotificationsSheet({ visible, onClose }) {
                 </View>
               </View>
             ) : null}
-            {!loading && items.map(item => {
-              const date = typeof item.createdAt?.toDate === 'function' ? item.createdAt.toDate() : new Date(item.createdAt || '');
-              return (
-                <TouchableOpacity key={item.id} onPress={() => markRead(item)} activeOpacity={0.8}
-                  accessibilityRole="button" accessibilityLabel={`${item.title || 'Coordinator update'}${item.read ? '' : ', unread'}`}
-                  style={[styles.notification, !item.read && styles.notificationLatest]}>
-                  <View style={[styles.notificationIcon, styles.notificationIconBlue]}><FileIcon size={18} color={COLORS.primary} /></View>
-                  <View style={styles.notificationContent}>
-                    <View style={styles.notificationTop}>
-                      <Text style={styles.notificationTitle}>{item.title || 'Coordinator update'}</Text>
-                      {!item.read ? <Text style={[styles.notificationTime, styles.notificationTimeLatest]}>NEW</Text> : null}
-                    </View>
-                    <Text style={styles.notificationMessage}>{item.message || item.body || ''}</Text>
-                    {Number.isNaN(date.getTime()) ? null : <Text style={styles.notificationMessage}>{date.toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</Text>}
+            {!loading && items.length > 0 && (() => {
+              // Group by day; merge runs of the same update ("3 requirements approved").
+              const dateOf = it => (typeof it.createdAt?.toDate === 'function' ? it.createdAt.toDate() : new Date(it.createdAt || ''));
+              const dayKey = d => (Number.isNaN(d.getTime()) ? 'Earlier' : d.toLocaleDateString('en-PH', { month: 'short', day: 'numeric', timeZone: 'Asia/Manila' }));
+              const todayKey = dayKey(new Date());
+              const rows = [];
+              items.forEach(it => {
+                const last = rows[rows.length - 1], d = dateOf(it), title = it.title || 'Coordinator update';
+                if (last && last.title === title && dayKey(last.date) === dayKey(d)) { last.group.push(it); return; }
+                rows.push({ title, message: it.message || it.body || '', date: d, group: [it] });
+              });
+              const sections = [];
+              rows.forEach(row => {
+                const k = dayKey(row.date), label = k === todayKey ? 'Today' : k;
+                const sec = sections[sections.length - 1];
+                if (sec && sec.label === label) sec.rows.push(row); else sections.push({ label, rows: [row] });
+              });
+              const iconFor = t => {
+                const x = t.toLowerCase();
+                if (/return|revision|reject|declin|change/.test(x)) return [AlertCircleIcon, '#DC2626', '#FDECEC'];
+                if (/approv|clear/.test(x)) return [CheckCircleIcon, '#0C8A5F', '#E6F7EF'];
+                if (/company|placement/.test(x)) return [BuildingIcon, COLORS.primary, '#EAF2FF'];
+                if (/review|pending/.test(x)) return [ClockIcon, '#B45309', '#FFF4DB'];
+                return [FileIcon, COLORS.primary, '#EAF2FF'];
+              };
+              return sections.map(sec => (
+                <View key={sec.label} style={{ marginBottom: 14 }}>
+                  <Text style={styles.dayLabel}>{sec.label}</Text>
+                  <View style={styles.listCard}>
+                    {sec.rows.map((row, idx) => {
+                      const unread = row.group.some(g => !g.read);
+                      const [Icon, color, bg] = iconFor(row.title);
+                      const count = row.group.length;
+                      const merged = count > 1 && /^requirement approved$/i.test(row.title);
+                      const title = merged ? `${count} requirements approved` : count > 1 ? `${row.title} · ${count}` : row.title;
+                      const message = merged ? 'Your submitted requirements were approved.' : row.message;
+                      const time = Number.isNaN(row.date.getTime()) ? '' : row.date.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' });
+                      return (
+                        <TouchableOpacity key={row.group[0].id} onPress={() => row.group.forEach(markRead)} activeOpacity={0.8}
+                          accessibilityRole="button" accessibilityLabel={`${title}${unread ? ', unread' : ''}`}
+                          style={[styles.row, idx > 0 && styles.rowDivider]}>
+                          <View style={[styles.rowIcon, { backgroundColor: bg }]}><Icon size={18} color={color} /></View>
+                          <View style={{ flex: 1, minWidth: 0 }}>
+                            <View style={styles.rowTop}>
+                              <Text style={[styles.rowTitle, !unread && { fontWeight: '600' }]} numberOfLines={1}>{title}</Text>
+                              <Text style={styles.rowTime}>{time}</Text>
+                            </View>
+                            {message ? <Text style={styles.rowMsg} numberOfLines={2}>{message}</Text> : null}
+                          </View>
+                          {unread && <View style={styles.unreadDot} />}
+                        </TouchableOpacity>
+                      );
+                    })}
                   </View>
-                </TouchableOpacity>
-              );
-            })}
+                </View>
+              ));
+            })()}
           </ScrollView>
         </View>
       </View>
@@ -127,6 +173,18 @@ export default function PreDeploymentNotificationsSheet({ visible, onClose }) {
 }
 
 const styles = StyleSheet.create({
+  markAll: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: '#EAF2FF' },
+  markAllText: { fontSize: 12.5, fontWeight: '700', color: COLORS.primary },
+  dayLabel: { fontSize: 12, fontWeight: '800', letterSpacing: 0.6, color: '#6B7A90', marginBottom: 8, marginLeft: 4, textTransform: 'uppercase' },
+  listCard: { backgroundColor: '#FFFFFF', borderRadius: 18, borderWidth: 1, borderColor: '#E6EEF9', overflow: 'hidden' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12 },
+  rowDivider: { borderTopWidth: 1, borderTopColor: '#EEF2F7' },
+  rowIcon: { width: 38, height: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  rowTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  rowTitle: { flex: 1, fontSize: 14.5, fontWeight: '800', color: '#0A1631' },
+  rowTime: { fontSize: 11.5, color: '#8A97AA' },
+  rowMsg: { fontSize: 13, lineHeight: 18, color: '#526174', marginTop: 2 },
+  unreadDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: COLORS.primary },
   overlay: {
     flex: 1,
     justifyContent: 'flex-end',

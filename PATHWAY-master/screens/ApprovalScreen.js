@@ -18,7 +18,8 @@ import { AppText as Text } from '../components/AppText';
 import StudentScreenSkeleton from '../components/StudentScreenSkeleton';
 import StudentSurface from '../components/StudentSurface';
 import StudentLogoutScreen from '../components/StudentLogoutScreen';
-import useStudentLogout from '../hooks/useStudentLogout';
+import useStudentLogout, { rememberedFirstName } from '../hooks/useStudentLogout';
+import DashboardLoading from '../components/DashboardLoading';
 import PreDeploymentDrawer from '../components/PreDeploymentDrawer';
 import PreDeploymentTopBar from '../components/PreDeploymentTopBar';
 import PreDeploymentStepper from '../components/PreDeploymentStepper';
@@ -36,6 +37,7 @@ export default function ApprovalScreen({ navigation, route }) {
   const [loading, setLoading] = useState(true);
   const [request, setRequest] = useState(null);
   const [menu, setMenu] = useState(false);
+  const [enteringHome, setEnteringHome] = useState(false);
   const [notifications, setNotifications] = useState(false);
   const { loggingOut, logout } = useStudentLogout(navigation);
 
@@ -103,6 +105,7 @@ export default function ApprovalScreen({ navigation, route }) {
   };
   const hasStatusIssue = ['needs_revision', 'rejected', 'superseded'].includes(status);
 
+  if (enteringHome) return <DashboardLoading firstName={rememberedFirstName() || ''} destination="StudentDashboard" />;
   if (loggingOut) {
     return <StudentLogoutScreen />;
   }
@@ -199,11 +202,14 @@ export default function ApprovalScreen({ navigation, route }) {
           {status === 'approved' ? (
             <TouchableOpacity
               style={[styles.primaryButton, styles.primaryButtonSuccess]}
-              onPress={() => navigation.replace('StudentDashboard')}
+              onPress={() => {
+                setEnteringHome(true);
+                setTimeout(() => navigation.reset({ index: 0, routes: [{ name: 'StudentDashboard' }] }), 1500);
+              }}
               activeOpacity={0.85}
               accessibilityRole="button"
             >
-              <Text style={styles.primaryText}>Enter Student Dashboard</Text>
+              <Text style={styles.primaryText}>Enter Home Screen</Text>
               <ArrowRightIcon size={16} color="#FFFFFF" />
             </TouchableOpacity>
           ) : needsReviewAction ? (

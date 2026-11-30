@@ -6,7 +6,7 @@
 import React, { useEffect, useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
 import { Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import Reanimated, { Easing, Extrapolation, interpolate, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
+import Reanimated, { Easing, Extrapolation, interpolate, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { auth, db } from '../firebaseConfig';
@@ -48,13 +48,8 @@ function Pulse({ reducedMotion }) {
   return <Reanimated.View pointerEvents="none" style={[styles.pulse, st]} />;
 }
 
-function Row({ index, show, children }) {
-  const st = useAnimatedStyle(() => {
-    const v = interpolate(show.value, [index * 0.08, index * 0.08 + 0.4], [0, 1], Extrapolation.CLAMP);
-    return { opacity: v, transform: [{ translateX: (1 - v) * -12 }] };
-  });
-  return <Reanimated.View style={st}>{children}</Reanimated.View>;
-}
+// Rows appear with the drawer itself (no stagger): simple and smooth.
+function Row({ children }) { return <View>{children}</View>; }
 
 export default function PreDeploymentDrawer({ visible, activeRoute, onClose, onNavigate, onSignOut, onMessage, reachedStep = 1 }) {
   const insets = useSafeAreaInsets();
@@ -81,11 +76,13 @@ export default function PreDeploymentDrawer({ visible, activeRoute, onClose, onN
     return () => { on = false; };
   }, [visible, who]);
 
-  const slide = useSharedValue(0), show = useSharedValue(0);
+  // One smooth slide: decelerate in, accelerate out.
+  const slide = useSharedValue(0), show = null;
   useEffect(() => {
-    if (reducedMotion) { slide.value = visible ? 1 : 0; show.value = visible ? 1 : 0; return; }
-    slide.value = visible ? withSpring(1, { damping: 22, stiffness: 220 }) : withTiming(0, { duration: 180 });
-    show.value = visible ? withDelay(80, withTiming(1, { duration: 520, easing: Easing.out(Easing.cubic) })) : withTiming(0, { duration: 1 });
+    if (reducedMotion) { slide.value = visible ? 1 : 0; return; }
+    slide.value = visible
+      ? withTiming(1, { duration: 280, easing: Easing.bezier(0.05, 0.7, 0.1, 1) })
+      : withTiming(0, { duration: 200, easing: Easing.bezier(0.3, 0, 0.8, 0.15) });
   }, [visible, reducedMotion]);
   const drawerSt = useAnimatedStyle(() => ({ transform: [{ translateX: (slide.value - 1) * drawerWidth }] }));
 

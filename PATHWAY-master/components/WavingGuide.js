@@ -1,38 +1,36 @@
 // components/WavingGuide.js
-// The waving student as a real animation: a 35-frame sprite sheet (7 x 5, 12 fps) cut from a
-// generated clip. Waves twice when shown, then rests on the first frame. Reduced motion: still.
+// The waving student: a 35-frame sprite sheet (7 x 5, 12 fps, loops) cut from a generated clip.
+// Frames are 456 x 260 px (3x for a ~152dp slot) with 8px gaps, so neighbouring frames never bleed.
+// Reduced motion: shows the first frame only.
 import React, { useEffect, useState } from 'react';
-import { Image, View } from 'react-native';
+import { Image, PixelRatio, View } from 'react-native';
 import { useReducedMotion } from './Motion';
 
-const SHEET = require('../assets/pathway-guide-wave-sheet.png'); // 2100 x 855, frames 300 x 171
-const COLS = 7, ROWS = 5, FRAMES = 35, FPS = 12, LOOPS = 2;
-export const WAVE_RATIO = 300 / 171;
+const SHEET = require('../assets/pathway-guide-wave-sheet.webp'); // 3248 x 1340
+const COLS = 7, ROWS = 5, FRAMES = 35, FPS = 12;
+const FW = 456, FH = 260, GAP = 8;
 
-export default function WavingGuide({ width = 152, style, loops = LOOPS }) {
+export default function WavingGuide({ width = 152, style }) {
   const reducedMotion = useReducedMotion();
   const [frame, setFrame] = useState(0);
-  const height = Math.round(width / WAVE_RATIO);
+  const s = width / FW;                                   // dp per sheet pixel
+  const height = PixelRatio.roundToNearestPixel(FH * s);
 
   useEffect(() => {
     if (reducedMotion) { setFrame(0); return undefined; }
-    let n = 0;
-    const total = FRAMES * loops;
-    const id = setInterval(() => {
-      n += 1;
-      if (n >= total) { clearInterval(id); setFrame(0); return; }
-      setFrame(n % FRAMES);
-    }, 1000 / FPS);
+    const id = setInterval(() => setFrame(f => (f + 1) % FRAMES), 1000 / FPS);
     return () => clearInterval(id);
-  }, [reducedMotion, loops]);
+  }, [reducedMotion]);
 
   const col = frame % COLS, row = Math.floor(frame / COLS);
+  const x = PixelRatio.roundToNearestPixel(col * (FW + GAP) * s);
+  const y = PixelRatio.roundToNearestPixel(row * (FH + GAP) * s);
   return (
     <View style={[{ width, height, overflow: 'hidden' }, style]} pointerEvents="none" accessible={false}>
       <Image
         source={SHEET}
         fadeDuration={0}
-        style={{ width: width * COLS, height: height * ROWS, transform: [{ translateX: -col * width }, { translateY: -row * height }] }}
+        style={{ position: 'absolute', left: -x, top: -y, width: COLS * (FW + GAP) * s, height: ROWS * (FH + GAP) * s }}
       />
     </View>
   );

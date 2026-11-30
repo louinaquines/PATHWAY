@@ -238,6 +238,8 @@ export default function NotificationsScreen({ navigation, route }) {
     setAnnouncement(null);
     if (opened) saveNotificationRead(opened);
   };
+  // If the coordinator deletes the announcement while it's open, close it.
+  useEffect(() => { if (announcement && !items.some(item => item.id === announcement.id)) setAnnouncement(null); }, [items, announcement]);
 
   const markConversationRead = async conversationItem => {
     const result = await postBackend('/student/inbox/read', { conversationId: conversationItem.legacy ? conversationItem.id : conversationItem.conversationId, legacy: !!conversationItem.legacy });

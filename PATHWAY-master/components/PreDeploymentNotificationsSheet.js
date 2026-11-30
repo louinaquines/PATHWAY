@@ -33,6 +33,8 @@ export default function PreDeploymentNotificationsSheet({ visible, onClose }) {
   const openAnnouncement = item => { setOpened(item); setAnnOpen(true); };
   const closeAnnouncement = () => setAnnOpen(false);
   useEffect(() => { if (!visible) setAnnOpen(false); }, [visible]);
+  // If the coordinator deletes the announcement while it's open, close it.
+  useEffect(() => { if (annOpen && opened && !items.some(item => item.id === opened.id)) setAnnOpen(false); }, [items, opened, annOpen]);
   const uid = auth.currentUser?.uid;
   useEffect(() => {
     if (!visible || !uid) return;

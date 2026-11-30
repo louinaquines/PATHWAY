@@ -53,7 +53,7 @@ import ProgressCardArtwork from '../components/ProgressCardArtwork';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import PathwayMark from '../components/PathwayMark';
 import PreDeploymentTopBar from '../components/PreDeploymentTopBar';
-import PreDeploymentDrawer from '../components/PreDeploymentDrawer';
+import PreDeploymentDrawer, { setDrawerStatus } from '../components/PreDeploymentDrawer';
 import PreDeploymentNotificationsSheet from '../components/PreDeploymentNotificationsSheet';
 import StudentLogoutScreen from '../components/StudentLogoutScreen';
 import useStudentLogout from '../hooks/useStudentLogout';
@@ -873,6 +873,20 @@ function Gate({
     state: row.kind === 'fix' ? 'fix' : (row.kind === 'approved' || (i === 1 && docsKind === 'review')) ? 'done' : 'todo',
   }));
   const currentRow = passRows[journeySteps.findIndex(step => step.state !== 'done')];
+
+  // Live status for the sidebar's step timeline (shared with the step screens' sidebars).
+  const sideState = kind => kind === 'approved' ? 'done' : kind === 'review' ? 'review' : kind === 'fix' ? 'fix' : 'current';
+  const drawerStatus = [
+    { state: docsKind === 'review' && requirementsSubmitted ? 'done' : sideState(docsKind),
+      note: docsKind === 'approved' || (docsKind === 'review' && requirementsSubmitted) ? (requirements?.total ? `${requirements.received} of ${requirements.total} received` : 'Done')
+        : docsKind === 'fix' ? 'Needs changes'
+        : requirements?.total ? `Upload ${Math.max(0, requirements.total - requirements.received)} more` : undefined },
+    canOpenCompany ? { state: sideState(kindOf(placementStatus)), note: kindOf(placementStatus) === 'approved' ? (companyName || 'Approved') : kindOf(placementStatus) === 'review' ? 'In review' : undefined } : { state: 'locked' },
+    canOpenReview ? { state: sideState(kindOf(reviewStatus)), note: kindOf(reviewStatus) === 'review' ? 'In review' : undefined } : { state: 'locked' },
+    reviewStatus === 'approved' ? { state: accountApproved && placementStatus === 'approved' ? 'current' : 'locked', note: 'See your decision' } : { state: 'locked' },
+  ];
+  setDrawerStatus(drawerStatus);
+  const drawerReached = Math.max(1, drawerStatus.findIndex(x => x.state !== 'done') + 1 || 4);
   const journeyMood = !currentRow ? 'done' : currentRow.kind === 'fix' ? 'fix' : currentRow.kind === 'review' ? 'waiting' : 'ready';
 
   const renderSummaryItem = item => {
@@ -960,6 +974,8 @@ function Gate({
         onClose={() => setShowNotifications(false)}
       />
       <PreDeploymentDrawer
+        reachedStep={drawerReached}
+        onMessage={() => navigation.navigate('Notifications', { initialTab: 'messages', openCoordinatorChat: true })}
         visible={showMenuDrawer}
         activeRoute="StudentDashboard"
         onClose={() => setShowMenuDrawer(false)}

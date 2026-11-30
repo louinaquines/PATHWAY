@@ -501,6 +501,7 @@ export default function ReviewScreen({ navigation, route }) {
       <PreDeploymentNotificationsSheet visible={showNotifications} onClose={() => setShowNotifications(false)} />
 
       <PreDeploymentDrawer
+        onMessage={() => navigation.navigate('Notifications', { initialTab: 'messages', openCoordinatorChat: true })}
         reachedStep={reachedStep}
         visible={showMenuDrawer}
         activeRoute="Review"

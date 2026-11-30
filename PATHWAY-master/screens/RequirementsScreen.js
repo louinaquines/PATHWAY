@@ -839,6 +839,7 @@ export default function RequirementsScreen({ navigation, route }) {
       />
 
       <PreDeploymentDrawer
+        onMessage={() => navigation.navigate('Notifications', { initialTab: 'messages', openCoordinatorChat: true })}
         reachedStep={reachedStep}
         visible={showMenuDrawer}
         activeRoute="Requirements"

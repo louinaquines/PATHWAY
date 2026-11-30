@@ -507,6 +507,7 @@ export default function CompanyScreen({ navigation, route }) {
       <PreDeploymentNotificationsSheet visible={showNotifications} onClose={() => setShowNotifications(false)} />
 
       <PreDeploymentDrawer
+        onMessage={() => navigation.navigate('Notifications', { initialTab: 'messages', openCoordinatorChat: true })}
         reachedStep={reachedStep}
         visible={showMenuDrawer}
         activeRoute="Company"

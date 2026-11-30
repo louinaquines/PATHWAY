@@ -222,6 +222,7 @@ export default function ApprovalScreen({ navigation, route }) {
       <PreDeploymentNotificationsSheet visible={notifications} onClose={() => setNotifications(false)} />
 
       <PreDeploymentDrawer
+        onMessage={() => navigation.navigate('Notifications', { initialTab: 'messages', openCoordinatorChat: true })}
         reachedStep={reachedStep}
         visible={menu}
         activeRoute="Approval"

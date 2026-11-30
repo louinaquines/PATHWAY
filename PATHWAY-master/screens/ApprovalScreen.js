@@ -134,6 +134,7 @@ export default function ApprovalScreen({ navigation, route }) {
 
         <PreDeploymentStepper
           activeStep={4}
+          completedSteps={status === 'approved' ? [1, 2, 3, 4] : ['pending', 'pending_review', 'submitted'].includes(status) ? [1, 2, 3] : undefined}
           reachedStep={reachedStep}
           onStepPress={step => {
             if (step === 1) navigation.replace('Requirements', { readOnlyStep: 1 < reachedStep, reachedStep });
@@ -144,7 +145,7 @@ export default function ApprovalScreen({ navigation, route }) {
         {readOnlyStep && <Text style={{ color: '#526174', fontSize: 14, marginBottom: 16 }}>Completed step — view only. Return to your current step to continue.</Text>}
 
         <View style={[styles.statusCard, status === 'approved' && styles.statusCardApproved]}>
-          <StudentSurface tone={status === 'approved' ? 'mint' : 'blue'} /><GhostIcon Icon={CheckCircleIcon} size={110} />
+          <StudentSurface tone={status === 'approved' ? 'mint' : 'blue'} />
           {status === 'approved' && (
             <Image source={require('../assets/pathway-guide-progress.png')} style={styles.successCharacter} resizeMode="contain" />
           )}
@@ -184,7 +185,7 @@ export default function ApprovalScreen({ navigation, route }) {
           {request?.reviewedAt && (
             <View style={styles.updatedAtRow}>
               <ClockIcon size={14} color={COLORS.textMuted} />
-              <Text style={styles.muted}>Updated {new Date(request.reviewedAt).toLocaleDateString('en-PH')}</Text>
+              <Text style={styles.muted}>Updated {new Date(request.reviewedAt).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'Asia/Manila' })}</Text>
             </View>
           )}
 

@@ -19,9 +19,10 @@ export default function PreDeploymentStepper({ activeStep = 1, completedSteps, o
   const active = Math.min(Math.max(Number(activeStep) || 1, 1), STEPS.length);
   const live = getDrawerStatus();
   const stateOf = step => {
-    if (completedSteps) return completedSteps.includes(step) ? 'done' : step === active ? 'here' : step <= reachedStep ? 'open' : 'locked';
+    if (completedSteps) return completedSteps.includes(step) ? 'done' : step === active ? 'here' : (step <= reachedStep || completedSteps.includes(step - 1)) ? 'open' : 'locked';
     const s = live?.[step - 1]?.state;
     if (s === 'done') return 'done';
+    if (step < active && s !== 'fix') return 'done';
     if (step === active) return 'here';
     if (s && s !== 'locked') return s === 'review' ? 'review' : 'open';
     if (step <= reachedStep) return 'open';   // the screen already knows this step is reachable

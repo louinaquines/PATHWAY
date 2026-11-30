@@ -303,6 +303,7 @@ export default function ReviewScreen({ navigation, route }) {
 
         <PreDeploymentStepper
           activeStep={3}
+          completedSteps={requestApproved ? [1, 2, 3, 4] : requestPending ? [1, 2, 3] : undefined}
           reachedStep={reachedStep}
           onStepPress={step => {
             if (step === 1) navigation.replace('Requirements', { readOnlyStep: 1 < reachedStep, reachedStep });

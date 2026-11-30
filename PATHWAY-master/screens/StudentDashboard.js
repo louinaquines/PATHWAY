@@ -883,7 +883,7 @@ function Gate({
         : docsKind === 'fix' ? 'Needs changes'
         : requirements?.total ? `Upload ${Math.max(0, requirements.total - requirements.received)} more` : undefined },
     canOpenCompany ? { state: sideState(kindOf(placementStatus)), note: kindOf(placementStatus) === 'approved' ? (companyName || 'Approved') : kindOf(placementStatus) === 'review' ? 'In review' : undefined } : { state: 'locked' },
-    canOpenReview ? { state: sideState(kindOf(reviewStatus)), note: kindOf(reviewStatus) === 'review' ? 'In review' : undefined } : { state: 'locked' },
+    canOpenReview ? (reviewStatus && reviewStatus !== 'not_submitted' && kindOf(reviewStatus) !== 'fix' ? { state: 'done', note: kindOf(reviewStatus) === 'approved' ? 'Approved' : 'Submitted' } : { state: sideState(kindOf(reviewStatus)) }) : { state: 'locked' },
     // Approval opens as soon as the final review is submitted (to follow the decision there).
     reviewStatus && reviewStatus !== 'not_submitted' ? { state: 'current', note: reviewStatus === 'approved' ? 'See your decision' : 'Waiting for the decision' } : { state: 'locked' },
   ];

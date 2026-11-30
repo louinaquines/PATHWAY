@@ -13,7 +13,7 @@ import PathwayMark from './PathwayMark';
 import WavingGuide from './WavingGuide';
 import { phGreeting } from '../services/phGreeting';
 
-const BLUE = '#0B5FD3', LIGHT = '#F6F8FB';
+const BLUE = '#0B5FD3';
 const DECEL = Easing.bezier(0.05, 0.7, 0.1, 1);
 const C = Extrapolation.CLAMP;
 
@@ -34,19 +34,21 @@ export default function DashboardLoading({ firstName, destination = 'StudentDash
   const words = useSharedValue(reducedMotion ? 1 : 0), line = useSharedValue(reducedMotion ? 1 : 0), out = useSharedValue(0);
 
   useEffect(() => {
-    const exitAt = duration - 200;
-    if (reducedMotion) { out.value = withDelay(exitAt, withTiming(1, { duration: 180 })); return; }
+    const exitAt = duration - 300;
+    if (reducedMotion) { out.value = withDelay(exitAt, withTiming(1, { duration: 1 })); return; }
     grow.value = withTiming(1, { duration: 320, easing: Easing.bezier(0.2, 0, 0, 1) });
     card.value = withDelay(150, withTiming(1, { duration: 380, easing: DECEL }));
     words.value = withDelay(250, withTiming(1, { duration: 360, easing: DECEL }));
     line.value = withDelay(300, withTiming(1, { duration: exitAt - 300, easing: Easing.inOut(Easing.quad) }));
-    out.value = withDelay(exitAt, withTiming(1, { duration: 200, easing: Easing.bezier(0.3, 0, 0.8, 0.15) }));
+    out.value = withDelay(exitAt, withTiming(1, { duration: 300, easing: Easing.bezier(0.4, 0, 0.2, 1) }));
   }, []);
 
-  const blueSt = useAnimatedStyle(() => ({ height: interpolate(grow.value, [0, 1], [headerH, h], C), borderBottomLeftRadius: (1 - grow.value) * 28, borderBottomRightRadius: (1 - grow.value) * 28 }));
-  const lightSt = useAnimatedStyle(() => ({ opacity: out.value }));
-  const cardSt = useAnimatedStyle(() => ({ opacity: card.value * (1 - out.value), transform: [{ translateY: (1 - card.value) * 24 }, { scale: 1 - out.value * 0.04 }] }));
-  const wordsSt = useAnimatedStyle(() => ({ opacity: words.value * (1 - out.value), transform: [{ translateY: (1 - words.value) * 8 }] }));
+  const blueSt = useAnimatedStyle(() => {
+    const r = Math.max(1 - grow.value, out.value) * 28;
+    return { height: interpolate(grow.value, [0, 1], [headerH, h], C) * (1 - out.value), borderBottomLeftRadius: r, borderBottomRightRadius: r };
+  });
+  const cardSt = useAnimatedStyle(() => ({ opacity: card.value * interpolate(out.value, [0, 0.5], [1, 0], C), transform: [{ translateY: (1 - card.value) * 24 - out.value * 40 }] }));
+  const wordsSt = useAnimatedStyle(() => ({ opacity: words.value * interpolate(out.value, [0, 0.4], [1, 0], C), transform: [{ translateY: (1 - words.value) * 8 - out.value * 40 }] }));
   const lineSt = useAnimatedStyle(() => ({ width: `${line.value * 100}%` }));
 
   const hello = `${phGreeting().replace(',', '')}${firstName ? `, ${firstName}` : ''}`;
@@ -66,13 +68,12 @@ export default function DashboardLoading({ firstName, destination = 'StudentDash
           <View style={styles.track}><Reanimated.View style={[styles.fill, lineSt]} /></View>
         </Reanimated.View>
       </View>
-      <Reanimated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: LIGHT }, lightSt]} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#FFFFFF' },
+  screen: { flex: 1, backgroundColor: '#FFFFFF' },   // revealed as the blue rolls up: matches the white dashboard screens
   blue: { position: 'absolute', left: 0, right: 0, top: 0, backgroundColor: BLUE },
   center: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 },
   card: { width: 236, height: 168, borderRadius: 28, backgroundColor: '#FFFFFF', overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end' },

@@ -24,6 +24,7 @@ function revealStyle(progress, inputRange, opacityRange, offset = 0) {
 export default function AuthHero({
   title,
   subtitle,
+  kicker,
   onBack,
   startupProgress,
   startupTransition = false,
@@ -80,7 +81,7 @@ export default function AuthHero({
   const guideRight = wide ? Math.round(measuredWidth * 0.04) : -Math.round(guideW * 0.1);
   // Stop the copy before the character's left edge (its spark lines start there), with a gap.
   const copyW = Math.round(clamp(measuredWidth - sidePad - guideW - guideRight - 14, measuredWidth * 0.4, measuredWidth * 0.6));
-  const titleSize = Math.round(clamp(31 * scale, 24, 48));
+  const titleSize = Math.round(clamp(38 * scale, 30, 56));
   const subSize = Math.round(clamp(14 * scale, 12.5, 19));
   // Copy starts under the logo row and sits in the upper-middle of the free space.
   const copyBottom = clamp(Math.round(bodyH * 0.1), 20, 44);
@@ -137,8 +138,10 @@ export default function AuthHero({
         <Animated.Text style={[styles.brandName, brandStyle, { fontFamily: customFontsAvailable ? FONTS.bodySemiBold : fallbackBody }]}>PATHWAY</Animated.Text>
       </View>
         <Animated.View style={illustrated ? [styles.welcomeCopy, { width: copyW }, copyEnter] : undefined}>
-          <Animated.Text adjustsFontSizeToFit={illustrated} numberOfLines={illustrated ? 2 : undefined} minimumFontScale={0.75} style={[styles.title, illustrated && styles.illustratedTitle, titleStyle, illustrated && { fontSize: titleSize, lineHeight: Math.round(titleSize * 1.12), color: '#F8AA00' }, { fontFamily: customFontsAvailable ? FONTS.headingBold : fallbackHeading }]}>{title}</Animated.Text>
-          <Animated.Text style={[styles.subtitle, illustrated && styles.illustratedSubtitle, subtitleStyle, illustrated && { fontSize: subSize, lineHeight: Math.round(subSize * 1.45), marginTop: Math.round(6 * scale) }, { fontFamily: customFontsAvailable ? FONTS.body : fallbackBody }]}>{subtitle}</Animated.Text>
+          {illustrated && kicker ? <Animated.Text style={[styles.heroKicker, titleStyle, { fontFamily: customFontsAvailable ? FONTS.bodySemiBold : fallbackBody }]}>{kicker}</Animated.Text> : null}
+          <Animated.Text adjustsFontSizeToFit={illustrated} numberOfLines={illustrated ? 2 : undefined} minimumFontScale={0.75} style={[styles.title, illustrated && styles.illustratedTitle, titleStyle, illustrated && { fontSize: titleSize, lineHeight: Math.round(titleSize * 1.1), color: '#FFFFFF', letterSpacing: -0.6 }, { fontFamily: customFontsAvailable ? FONTS.headingBold : fallbackHeading }]}>{title}</Animated.Text>
+          {illustrated ? <Animated.View style={[styles.heroRule, { width: Math.round(34 * scale), marginTop: Math.round(10 * scale) }, titleStyle]} /> : null}
+          <Animated.Text style={[styles.subtitle, illustrated && styles.illustratedSubtitle, subtitleStyle, illustrated && { fontSize: subSize, lineHeight: Math.round(subSize * 1.45), marginTop: Math.round(10 * scale), color: 'rgba(255,255,255,0.9)' }, { fontFamily: customFontsAvailable ? (illustrated ? FONTS.bodyMedium : FONTS.body) : fallbackBody }]}>{subtitle}</Animated.Text>
         </Animated.View>
       </View>
     </ImageBackground>
@@ -165,6 +168,8 @@ const styles = StyleSheet.create({
   welcomeCopy: { width: '52%', alignItems: 'stretch' },
   illustratedTitle: { fontSize: 34, textShadowColor: 'rgba(0,25,80,0.6)', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 8, textAlign: 'left', includeFontPadding: false, padding: 0, marginLeft: 0 },
   illustratedSubtitle: { textShadowColor: 'rgba(0,25,80,0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6, width: '100%', maxWidth: '100%', fontSize: 14, lineHeight: 20, textAlign: 'left', includeFontPadding: false, padding: 0, marginLeft: 0 },
+  heroKicker: { color: '#FFC93C', fontSize: 11.5, letterSpacing: 2, textTransform: 'uppercase', marginBottom: 6, textShadowColor: 'rgba(0,25,80,0.5)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 },
+  heroRule: { width: 34, height: 3, borderRadius: 2, backgroundColor: '#FFC93C', marginTop: 10 },
   loginGuide: { position: 'absolute', right: -18, bottom: 0 },
   hero: {
     height: 270,

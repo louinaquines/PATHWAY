@@ -21,7 +21,7 @@ const withTimeout = (promise, ms, message) => Promise.race([
   promise,
   new Promise((_, reject) => setTimeout(() => reject(Object.assign(new Error(message), { code: 'app/timeout' })), ms)),
 ]);
-import { COLORS, SHADOWS, RADIUS } from '../theme';
+import { COLORS, SHADOWS, RADIUS, FONTS } from '../theme';
 import { MotionTouchableOpacity } from '../components/Motion';
 import AuthHero, { AuthPanel } from '../components/AuthHero';
 import DashboardLoading from '../components/DashboardLoading';
@@ -126,8 +126,8 @@ export default function LoginScreen({ navigation, initialError = '', onClearInit
         />
 
         <AuthPanel style={[styles.card, compact && styles.compactCard, { paddingBottom: (compact ? 12 : 18) + insets.bottom, paddingHorizontal: width < 360 ? 18 : 24 }]} startupProgress={startupProgress} startupTransition={startupTransition}>
-          <Text variant="heading" style={styles.formTitle}>Sign in</Text>
-          <Text style={styles.formIntro}>Sign in with your coordinator-issued account.</Text>
+          <Text variant="heading" style={[styles.formTitle, width < 360 && { fontSize: 24, lineHeight: 30 }, width >= 600 && { fontSize: 32, lineHeight: 38 }]}>Sign in</Text>
+          <Text style={[styles.formIntro, width < 360 && { fontSize: 13, lineHeight: 19 }, width >= 600 && { fontSize: 15, lineHeight: 22 }]}>Use the account your OJT coordinator gave you.</Text>
 
           {(error || initialError) ? (
             <View style={styles.errorBanner} accessibilityRole="alert" accessibilityLiveRegion="polite">
@@ -263,7 +263,7 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.md,
     padding: 4,
   },
-  formTitle: { fontSize: 23, fontWeight: '700', color: COLORS.textPrimary },
+  formTitle: { fontFamily: FONTS.headingBold, fontSize: 28, lineHeight: 34, fontWeight: '700', color: '#0A1631', letterSpacing: -0.4 },
   securityNote: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', marginTop: 20, paddingTop: 18, borderTopWidth: 1, borderTopColor: COLORS.border },
   securityText: { flexShrink: 1, textAlign: 'center', fontSize: 12, lineHeight: 18, color: COLORS.textSecondary },
   authTabActive: {
@@ -283,11 +283,12 @@ const styles = StyleSheet.create({
   authTabActiveText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
   authTabText: { color: COLORS.textSecondary, fontSize: 14, fontWeight: '700' },
   formIntro: {
-    fontSize: 13,
-    color: COLORS.textSecondary,
-    marginTop: 8,
-    marginBottom: 20,
-    lineHeight: 20,
+    fontFamily: FONTS.body,
+    fontSize: 14,
+    color: '#526174',
+    marginTop: 4,
+    marginBottom: 18,
+    lineHeight: 21,
   },
   errorBanner: {
     flexDirection: 'row',

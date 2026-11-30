@@ -318,7 +318,7 @@ export default function SectionsTab({ coordinatorId, selectedSection: sharedSect
         {filteredSections.length === 0 && (searchQuery ? <p className="sx-empty">No sections match “{searchQuery}”.</p>
           : sections.length && termFilter !== 'all' ? <p className="sx-empty">No sections in this term. <button type="button" className="rq-link" onClick={() => setTermFilter('all')}>Show all terms</button></p>
           : <PortalEmpty compact icon="section" title="No sections yet" description="Click New Section to create your first one." />)}
-        {sectionsPage.items.map(sec => { const on = selected?.id === sec.id; const n = on && counts[sec.id] === undefined ? students.length : counts[sec.id] !== undefined ? counts[sec.id] : Array.isArray(sec.studentIds) ? sec.studentIds.length : null;
+        {sectionsPage.items.map(sec => { const on = selected?.id === sec.id; const n = on ? (students.length || counts[sec.id] || 0) : counts[sec.id] !== undefined ? counts[sec.id] : Array.isArray(sec.studentIds) ? sec.studentIds.length : null;
           return <button key={sec.id} type="button" className="section-select sx-card" aria-pressed={on} onClick={() => { setStuPage(1); setAddOpen(false); fetchStudents(sec); }}>
             <strong>{sec.name}</strong><small>{[n != null ? `${n} student${n === 1 ? '' : 's'}` : null, sec.hoursRequired ? `${sec.hoursRequired} hrs` : null, termFilter === 'all' || termFilter === 'none' ? sec.termName || null : null].filter(Boolean).join(' · ')}</small>
           </button>; })}

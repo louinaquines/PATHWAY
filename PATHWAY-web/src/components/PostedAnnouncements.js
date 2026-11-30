@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { adminRequest } from '../adminApi';
 import Icon from './Icons';
 import Pager from './Pager';
+import AlertDialog from './AlertDialog';
 
 const when = v => { if (!v) return ''; const d = new Date(v); const now = new Date();
   if (d.toDateString() === now.toDateString()) return 'Today';
@@ -44,15 +45,15 @@ export default function PostedAnnouncements({ section, switcher, refreshKey = 0 
     catch (e) { setNote(e.message || 'Could not send reminders.'); } finally { setReminding(false); }
   };
   const [deleting, setDeleting] = useState(false);
+  const [askDelete, setAskDelete] = useState(false);
   const remove = async () => {
     if (!open || deleting) return;
-    if (!window.confirm(`Delete "${open.title}"? Students in ${section?.name || 'this section'} will no longer see it. This can't be undone.`)) return;
     setDeleting(true);
     try {
       await adminRequest(`/coordinator/announcements/${encodeURIComponent(open.id)}`, { method: 'DELETE' });
       setRows(current => (current || []).filter(row => row.id !== open.id));
       setOpenId(null);
-    } catch { /* the portal's failure pop-up explains it */ } finally { setDeleting(false); }
+    } catch { /* the portal's failure pop-up explains it */ } finally { setDeleting(false); setAskDelete(false); }
   };
   const total = seen?.total || open?.recipients || 0;
   return <div className="ann-card pa">
@@ -73,7 +74,7 @@ export default function PostedAnnouncements({ section, switcher, refreshKey = 0 
     </section>
     <section className="pa-detail">
       {open ? <>
-        <header className="pa-head"><button type="button" className="pa-del" onClick={remove} disabled={deleting} aria-label="Delete announcement" title="Delete announcement"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16" /><path d="M10 11v6M14 11v6" /><path d="M9 7V4h6v3" /><path d="M6 7l1 13h10l1-13" /></svg></button><h3>{open.title}</h3><p>To {section?.name} · posted {full(open.createdAt)}{open.emailed ? ' · also sent by email' : ''}</p></header>
+        <header className="pa-head"><button type="button" className="pa-del" onClick={() => setAskDelete(true)} disabled={deleting} aria-label="Delete announcement" title="Delete announcement"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3.5 6.5h17" /><path d="M9 6.5V4.8c0-.7.6-1.3 1.3-1.3h3.4c.7 0 1.3.6 1.3 1.3v1.7" /><path d="M5.5 6.5l.9 12.6c.1 1 .9 1.9 2 1.9h7.2c1 0 1.9-.8 2-1.9l.9-12.6" /><path d="M10 11v6M14 11v6" /></svg></button><h3>{open.title}</h3><p>To {section?.name} · posted {full(open.createdAt)}{open.emailed ? ' · also sent by email' : ''}</p></header>
         <div className="pa-body">
           <p className="pa-msg">{open.message}</p>
           <div className="pa-seen">
@@ -92,5 +93,8 @@ export default function PostedAnnouncements({ section, switcher, refreshKey = 0 
         </div>
       </> : <div className="ann-pick"><Icon name="megaphone" size={30} /><strong>Pick an announcement</strong><span>See its message and who has read it.</span></div>}
     </section>
+    <AlertDialog open={askDelete} busy={deleting} title="Delete announcement?"
+      description={open ? `"${open.title}" will be removed for ${section?.name || 'this section'}. Students will no longer see it. This can't be undone.` : ''}
+      confirmLabel="Delete" onCancel={() => setAskDelete(false)} onConfirm={remove} />
   </div>;
 }

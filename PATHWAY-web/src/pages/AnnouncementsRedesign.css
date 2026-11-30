@@ -256,3 +256,8 @@ html body .coordinator-page.coordinator-dashboard-mode main :is(.cdash-metrics >
 .pa-chips span.is-seen { background: #E8F6EF; border-color: #BFE6D2; color: #0B5E3F; }
 .pa-chips span.is-seen b { background: #CDEEDC; color: #0B5E3F; }
 .pa-chips span.is-seen svg { color: #0C8A5F; margin-left: 2px; }
+
+.pa-head { position: relative; padding-right: 64px; }
+.pa-del { position: absolute; top: 16px; right: 18px; width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid #e8e5de; border-radius: 10px; background: #fff; color: #8a93a3; cursor: pointer; }
+.pa-del:hover { color: #B42318; border-color: #F3C6C1; background: #FFF5F4; }
+.pa-del:disabled { opacity: .5; cursor: default; }

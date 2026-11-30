@@ -43,6 +43,17 @@ export default function PostedAnnouncements({ section, switcher, refreshKey = 0 
     try { const r = await adminRequest(`/coordinator/announcements/${encodeURIComponent(open.id)}/remind`, { method: 'POST' }); setNote(`Reminder sent to ${r.reminded} student${r.reminded === 1 ? '' : 's'}.`); }
     catch (e) { setNote(e.message || 'Could not send reminders.'); } finally { setReminding(false); }
   };
+  const [deleting, setDeleting] = useState(false);
+  const remove = async () => {
+    if (!open || deleting) return;
+    if (!window.confirm(`Delete "${open.title}"? Students in ${section?.name || 'this section'} will no longer see it. This can't be undone.`)) return;
+    setDeleting(true);
+    try {
+      await adminRequest(`/coordinator/announcements/${encodeURIComponent(open.id)}`, { method: 'DELETE' });
+      setRows(current => (current || []).filter(row => row.id !== open.id));
+      setOpenId(null);
+    } catch { /* the portal's failure pop-up explains it */ } finally { setDeleting(false); }
+  };
   const total = seen?.total || open?.recipients || 0;
   return <div className="ann-card pa">
     <section className="pa-list">
@@ -62,7 +73,7 @@ export default function PostedAnnouncements({ section, switcher, refreshKey = 0 
     </section>
     <section className="pa-detail">
       {open ? <>
-        <header className="pa-head"><h3>{open.title}</h3><p>To {section?.name} · posted {full(open.createdAt)}{open.emailed ? ' · also sent by email' : ''}</p></header>
+        <header className="pa-head"><button type="button" className="pa-del" onClick={remove} disabled={deleting} aria-label="Delete announcement" title="Delete announcement"><Icon name="trash" size={16} /></button><h3>{open.title}</h3><p>To {section?.name} · posted {full(open.createdAt)}{open.emailed ? ' · also sent by email' : ''}</p></header>
         <div className="pa-body">
           <p className="pa-msg">{open.message}</p>
           <div className="pa-seen">

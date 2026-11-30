@@ -274,7 +274,7 @@ export function NotificationWorkspace({
           message: draft.message.trim(),
         }),
       });
-      if (access.isCurrent()) { setAnnouncement(result); setPostedKey((v) => v + 1); }
+      if (access.isCurrent()) { setDraft(null); setFormError(""); setPostedKey((v) => v + 1); }
     } catch {
       setFormError(
         "Could not post the announcement. Your draft is still here.",

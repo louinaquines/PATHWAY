@@ -9,7 +9,8 @@ function installAnnouncementList({ app, db, requireStaff, coordinatorSection, al
   async function notices(uid, record, announcementId) {
     // New notices carry announcementId; older ones are matched by sender + createdAt + title.
     const snap = await db.collection('notifications').where('senderId', '==', uid).where('createdAt', '==', record.createdAt).limit(500).get();
-    return snap.docs.filter(n => n.data().type === 'announcement' && (n.data().announcementId === announcementId || n.data().title === record.title));
+    // A notice with an announcementId belongs only to that record (an all-sections post shares title and time).
+    return snap.docs.filter(n => n.data().type === 'announcement' && (n.data().announcementId ? n.data().announcementId === announcementId : n.data().title === record.title));
   }
   app.get('/coordinator/sections/:sectionId/announcements', requireStaff, async (req, res) => {
     try {
@@ -29,6 +30,23 @@ function installAnnouncementList({ app, db, requireStaff, coordinatorSection, al
     await coordinatorSection(req, record.sectionId);
     return { ref, record };
   }
+  // Delete a posted announcement and the in-app notices it created for this section.
+  app.delete('/coordinator/announcements/:announcementId', requireStaff, async (req, res) => {
+    try {
+      if (req.staff.role !== 'coordinator') return res.status(403).json({ error: 'Coordinator access required.' });
+      if (allowRate && !allowRate(req, res, { limit: 30, windowMs: 60 * 60_000, key: request => `announcement-delete:${request.staff.uid}` })) return undefined;
+      const { ref, record } = await owned(req);
+      const list = await notices(req.staff.uid, record, req.params.announcementId);
+      for (let i = 0; i < list.length; i += 400) {
+        const batch = db.batch();
+        list.slice(i, i + 400).forEach(n => batch.delete(n.ref));
+        if (i === 0) batch.delete(ref);
+        await batch.commit();
+      }
+      if (!list.length) await ref.delete();
+      return res.json({ success: true, removed: list.length });
+    } catch (error) { return res.status(error.status || 500).json({ error: error.status ? error.message : 'Could not delete the announcement.' }); }
+  });
   app.get('/coordinator/announcements/:announcementId/seen', requireStaff, async (req, res) => {
     try {
       res.set('Cache-Control', 'private, no-store');

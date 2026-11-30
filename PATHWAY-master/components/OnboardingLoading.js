@@ -5,7 +5,7 @@
 // Runs on the UI thread (Reanimated). Reduced motion: items already checked, simple fade.
 import React, { useEffect, useState } from 'react';
 import { Image, StyleSheet, View, useWindowDimensions } from 'react-native';
-import Reanimated, { Easing, Extrapolation, interpolate, runOnJS, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
+import Reanimated, { Easing, Extrapolation, cancelAnimation, interpolate, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { AppText as Text } from './AppText';
 import { useReducedMotion } from './Motion';
@@ -42,7 +42,7 @@ export default function OnboardingLoading({ navigation }) {
   const bh = Math.min(170, h * 0.22), bw = bh * (WALK.fw / WALK.fh), ws = bh / WALK.fh;
 
   const enter = useSharedValue(0), checks = useSharedValue(0), bar = useSharedValue(0);
-  const walk = useSharedValue(0), leave = useSharedValue(0);
+  const step = useSharedValue(0), walk = useSharedValue(0), leave = useSharedValue(0);
 
   useEffect(() => {
     let active = true;
@@ -58,21 +58,24 @@ export default function OnboardingLoading({ navigation }) {
     checks.value = withDelay(400, withTiming(3, { duration: 1700, easing: Easing.linear }));
     bar.value = withDelay(400, withTiming(1, { duration: 1800, easing: Easing.inOut(Easing.cubic) }));
     const t1 = setTimeout(() => active && setReady(true), 2200);
-    walk.value = withDelay(2250, withTiming(1, { duration: 900, easing: Easing.bezier(0.4, 0, 0.8, 0.8) }));
-    leave.value = withDelay(2500, withTiming(1, { duration: 600, easing: EMPHASIZED }, f => { if (f) runOnJS(finish)(); }));
-    return () => { active = false; clearTimeout(t1); };
+    // Walks in place while getting ready (one cycle ~0.96s), then walks off to the right.
+    step.value = withRepeat(withTiming(1, { duration: 960, easing: Easing.linear }), -1, false);
+    walk.value = withDelay(2250, withTiming(1, { duration: 850, easing: Easing.bezier(0.4, 0, 1, 1) }));
+    leave.value = withDelay(2850, withTiming(1, { duration: 420, easing: EMPHASIZED }));
+    const t2 = setTimeout(finish, 2950);   // Login starts mounting during the fade: no blank gap
+    return () => { active = false; clearTimeout(t1); clearTimeout(t2); cancelAnimation(step); };
   }, [navigation, reducedMotion]);
 
-  const stageSt = useAnimatedStyle(() => ({ opacity: enter.value * (1 - leave.value), transform: [{ translateY: (1 - enter.value) * 14 }, { translateX: -leave.value * w * 0.25 }] }));
-  const boySt = useAnimatedStyle(() => ({ transform: [{ translateX: walk.value * (w * 0.75) }] }));
+  const stageSt = useAnimatedStyle(() => ({ opacity: enter.value * (1 - leave.value), transform: [{ translateY: (1 - enter.value) * 14 }, { translateX: -leave.value * w * 0.12 }] }));
+  const boySt = useAnimatedStyle(() => ({ opacity: interpolate(walk.value, [0.75, 1], [1, 0], C), transform: [{ translateX: walk.value * (w * 0.7) }] }));
   const sheetSt = useAnimatedStyle(() => {
-    const f = walk.value > 0 ? Math.floor(walk.value * WALK.frames * 1.6) % WALK.frames : 0;
+    const f = Math.floor(step.value * WALK.frames) % WALK.frames;
     return { transform: [{ translateX: -(f % WALK.cols) * (WALK.fw + WALK.gap) * ws }, { translateY: -Math.floor(f / WALK.cols) * (WALK.fh + WALK.gap) * ws }] };
   });
   const barSt = useAnimatedStyle(() => ({ width: `${bar.value * 100}%` }));
 
   return <View style={styles.screen} accessibilityLiveRegion="polite" accessibilityLabel={ready ? "You're all set" : 'Setting up your OJT space'}>
-    <StudentSurface tone="page" waves />
+    <StudentSurface tone="page" />
     <Reanimated.View style={[styles.stage, stageSt]}>
       <Reanimated.View style={[{ width: bw, height: bh, overflow: 'hidden' }, boySt]}>
         <Reanimated.View style={[{ position: 'absolute', left: 0, top: 0, width: WALK.cols * (WALK.fw + WALK.gap) * ws, height: WALK.rows * (WALK.fh + WALK.gap) * ws }, sheetSt]}>

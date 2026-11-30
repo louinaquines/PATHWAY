@@ -10,7 +10,11 @@ import AnimatedGuide from './AnimatedGuide';
 import { COLORS } from '../theme';
 
 export default function StudentSuccessHost() {
+  // `feedback` is what the card shows; `open` only controls visibility. Closing hides the
+  // modal first and keeps the same content (character, text, button colour) until the
+  // fade-out has finished, so nothing swaps or remounts mid-exit.
   const [feedback, setFeedback] = useState(null);
+  const [open, setOpen] = useState(false);
   const reducedMotion = useReducedMotion();
   const progress = useRef(new Animated.Value(0)).current;
   const opening = useRef(null);
@@ -18,7 +22,7 @@ export default function StudentSuccessHost() {
     const unregister = registerStudentSuccess(value => {
       clearTimeout(opening.current);
       // Let a submission form finish closing before opening the feedback modal.
-      opening.current = setTimeout(() => setFeedback({ ...value, key: Date.now() }), 150);
+      opening.current = setTimeout(() => { setFeedback({ ...value, key: Date.now() }); setOpen(true); }, 150);
     });
     return () => { unregister(); clearTimeout(opening.current); };
   }, []);
@@ -30,17 +34,13 @@ export default function StudentSuccessHost() {
       useNativeDriver: Platform.OS !== 'web',
     });
     if (!reducedMotion) animation.start();
-    const timer = feedback.tone === 'error' ? null : setTimeout(() => setFeedback(null), 2400);
+    const timer = feedback.tone === 'error' ? null : setTimeout(() => setOpen(false), 2400);
     return () => { clearTimeout(timer); animation.stop(); };
   }, [feedback, reducedMotion, progress]);
-  const close = () => setFeedback(null);
-  // Keep the last message on screen while the modal fades out, so the card never
-  // flips to the default (celebrating) character or loses its text mid-exit.
-  const lastShown = useRef(null);
-  if (feedback) lastShown.current = feedback;
-  const shown = feedback || lastShown.current;
+  const close = () => setOpen(false);
+  const shown = feedback;
   return (
-    <Modal visible={!!feedback} transparent animationType="none" onRequestClose={close}>
+    <Modal visible={open} transparent animationType="none" onRequestClose={close}>
       <SafeAreaView style={styles.overlay}>
         <Animated.View style={[styles.card, { opacity: progress, transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] }]} accessibilityViewIsModal>
           <ScrollView contentContainerStyle={styles.body}>

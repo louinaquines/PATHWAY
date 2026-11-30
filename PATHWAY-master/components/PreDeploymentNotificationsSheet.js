@@ -50,11 +50,12 @@ export default function PreDeploymentNotificationsSheet({ visible, onClose }) {
     catch (_) { setError('Could not mark this update as read. Please try again.'); }
   };
   return (
+    <>
     <Modal
       visible={visible}
       animationType="slide"
       transparent
-      onRequestClose={opened ? () => setOpened(null) : onClose}
+      onRequestClose={onClose}
     >
       <View style={styles.overlay}>
         <TouchableOpacity
@@ -170,7 +171,9 @@ export default function PreDeploymentNotificationsSheet({ visible, onClose }) {
             })()}
           </ScrollView>
         </View>
-        {opened && (
+      </View>
+    </Modal>
+      <Modal visible={!!opened} transparent animationType="fade" onRequestClose={() => setOpened(null)}>
           <View style={styles.annOverlay}>
             <TouchableOpacity style={StyleSheet.absoluteFillObject} activeOpacity={1} onPress={() => setOpened(null)} accessibilityRole="button" accessibilityLabel="Close announcement" />
             <View style={styles.annPanel} accessibilityViewIsModal>
@@ -189,14 +192,13 @@ export default function PreDeploymentNotificationsSheet({ visible, onClose }) {
               <TouchableOpacity onPress={() => setOpened(null)} style={styles.annDone} accessibilityRole="button"><Text style={styles.annDoneText}>Got it</Text></TouchableOpacity>
             </View>
           </View>
-        )}
-      </View>
-    </Modal>
+      </Modal>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  annOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(15,23,42,0.45)', justifyContent: 'center', alignItems: 'center', padding: 20 },
+  annOverlay: { flex: 1, backgroundColor: 'rgba(15,23,42,0.45)', justifyContent: 'center', alignItems: 'center', padding: 20 },
   annPanel: { width: '100%', maxWidth: 520, maxHeight: '80%', backgroundColor: '#FFFFFF', borderRadius: 22, padding: 18 },
   annHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: '#EEF2F7' },
   annKicker: { fontSize: 12, fontWeight: '800', letterSpacing: 0.6, color: COLORS.primary, textTransform: 'uppercase' },

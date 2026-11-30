@@ -916,7 +916,7 @@ function Gate({
               <Text variant="heading" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={styles.gateGreeting}>{firstName}</Text>
               <Text numberOfLines={1} style={styles.gateDepartment}>{student?.department || student?.course || 'OJT Student'}</Text>
             </View>
-            <WavingGuide width={200} style={styles.gateWelcomeCharacter} />
+            <WavingGuide width={216} style={styles.gateWelcomeCharacter} />
           </View>
 
           <JourneyMap steps={journeySteps} mood={journeyMood} title={title} message={message} button={button} onPress={onPress} />
@@ -2583,7 +2583,7 @@ const styles = StyleSheet.create({
     gap: 12,
     marginBottom: 18,
   },
-  gateWelcomeCharacter: { position: 'absolute', right: 0, bottom: 0 },
+  gateWelcomeCharacter: { position: 'absolute', right: -16, bottom: 0 },
   gateWelcomeCopy: { flex: 1, minWidth: 0, gap: 2 },
   gateGreeting: { fontSize: 27, lineHeight: 34, fontWeight: '700', color: '#0A1631', letterSpacing: -0.4, flexShrink: 1 },
   gateDepartment: { fontSize: 14, lineHeight: 21, color: COLORS.textMuted },

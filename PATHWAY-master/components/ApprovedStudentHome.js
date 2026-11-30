@@ -52,7 +52,7 @@ export default function ApprovedStudentHome({ student, metrics, recent, width, g
             <Text numberOfLines={1} style={styles.department}>{student?.department || student?.course || 'OJT Student'}</Text>
           </View>
           {/* Home uses the PATHWAY guide; the student's own photo stays on the Profile screen. */}
-          <WavingGuide width={compact ? 176 : 200} style={styles.wavingGuide} />
+          <WavingGuide width={compact ? 190 : 216} style={styles.wavingGuide} />
         </ScreenEntrance>
 
         <ScreenEntrance style={[styles.card, styles.hero]}>
@@ -155,7 +155,7 @@ const styles = StyleSheet.create({
   greeting: { fontSize: 27, lineHeight: 34, fontWeight: '700', color: '#0A1631', letterSpacing: -0.4, flexShrink: 1 },
   greetingCompact: { fontSize: 24, lineHeight: 31 },
   department: { fontSize: 14, lineHeight: 21, color: COLORS.textMuted },
-  wavingGuide: { position: 'absolute', right: 0, bottom: 0 },
+  wavingGuide: { position: 'absolute', right: -16, bottom: 0 },
   avatar: { width: 66, height: 66, flexShrink: 0, borderRadius: 33, backgroundColor: COLORS.primaryLight, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   avatarImage: { width: '100%', height: '100%' },
   initials: { fontSize: 20, fontWeight: '700', color: COLORS.primary },

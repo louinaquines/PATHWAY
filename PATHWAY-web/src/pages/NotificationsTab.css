@@ -404,6 +404,7 @@
   }
 }
 
-.ana-scope { display: flex; gap: 6px; padding: 4px; border-radius: 12px; background: #F1F5FB; }
-.ana-scope button { flex: 1; border: 0; background: transparent; padding: 9px 12px; border-radius: 9px; font: inherit; font-weight: 600; color: #526174; cursor: pointer; }
-.ana-scope button.on { background: #FFFFFF; color: #0B5FD3; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12); }
+.ana-target { position: relative; display: inline-flex; align-items: center; margin-right: auto; }
+.ana-target select { appearance: none; -webkit-appearance: none; font: inherit; font-weight: 600; color: #334155; background: #F1F5FB; border: 1px solid #E1E9F5; border-radius: 10px; padding: 9px 32px 9px 12px; cursor: pointer; }
+.ana-target svg { position: absolute; right: 11px; pointer-events: none; color: #64748B; }
+.ana-foot .ana-target + .rq-btn { margin-left: 0; }

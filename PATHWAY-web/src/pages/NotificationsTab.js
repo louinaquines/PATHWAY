@@ -123,7 +123,7 @@ export function NotificationWorkspace({
     } catch {}
   };
   useEffect(() => {
-    try { if (sessionStorage.getItem("pathway-open-announcement") === "1") { sessionStorage.removeItem("pathway-open-announcement"); setDraft({ sectionId: section?.id || "", title: "", message: "" }); } } catch {}
+    try { if (sessionStorage.getItem("pathway-open-announcement") === "1") { sessionStorage.removeItem("pathway-open-announcement"); setDraft({ sectionId: "all", title: "", message: "" }); } } catch {}
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const close = () => {
     if (saving) return;
@@ -300,7 +300,7 @@ export function NotificationWorkspace({
           onClick={(event) => {
             opener.current = event.currentTarget;
             setFormError("");
-            setDraft({ sectionId: section?.id || "", title: "", message: "" });
+            setDraft({ sectionId: "all", title: "", message: "" });
           }}
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1zM16 8a5 5 0 0 1 0 8" /></svg>
@@ -491,17 +491,6 @@ export function NotificationWorkspace({
                 </div>
               ) : (
                 <fieldset disabled={saving}>
-                  <div className="ana-field"><span>Send to</span>
-                    <div className="ana-scope" role="radiogroup" aria-label="Send to">
-                      <button type="button" role="radio" aria-checked={!toAll} className={!toAll ? "on" : ""} onClick={() => setDraft({ ...draft, sectionId: section?.id || sections[0]?.id || "" })}>One section</button>
-                      <button type="button" role="radio" aria-checked={toAll} className={toAll ? "on" : ""} onClick={() => setDraft({ ...draft, sectionId: "all" })}>All sections · {allCount} students</button>
-                    </div>
-                  </div>
-                  {!toAll && <label className="ana-field"><span>Section</span>
-                    <span className="ana-sel"><select required aria-label="Section" value={draft.sectionId} onChange={(e) => setDraft({ ...draft, sectionId: e.target.value })}>
-                      <option value="">Choose section</option>
-                                            {sections.map((x) => <option key={x.id} value={x.id}>{x.name}{Array.isArray(x.studentIds) ? ` · ${x.studentIds.length} students` : ""}</option>)}
-                    </select><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></span></label>}
                   <label className="ana-field"><span>Title <em>{draft.title.length} / 120</em></span>
                     <input required aria-label="Title" maxLength={120} placeholder="e.g. Orientation moved to Friday" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} /></label>
                   <label className="ana-field"><span>Message <em>{draft.message.length.toLocaleString()} / 4,000</em></span>
@@ -515,6 +504,13 @@ export function NotificationWorkspace({
               {formError && <p role="alert" className="ana-err">{formError}</p>}
             </div>
             <footer className="ana-foot">
+              {!announcement && <label className="ana-target" title="Send to a specific section instead">
+                <select aria-label="Send to" value={draft.sectionId} disabled={saving} onChange={(e) => setDraft({ ...draft, sectionId: e.target.value })}>
+                  <option value="all">All sections</option>
+                  {sections.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                </select>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+              </label>}
               <button type="button" className="rq-btn" onClick={close} disabled={saving}>{announcement ? "Done" : "Cancel"}</button>
               {!announcement && <button className="rq-btn rq-primary inbox-primary" disabled={saving || !ready}><Icon name="megaphone" size={15} />{saving ? "Posting…" : `Post to ${target?.name || "section"}`}</button>}
             </footer>

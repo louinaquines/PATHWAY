@@ -3,6 +3,11 @@
 /PATHWAY-web/
 /output/
 /tmp/
+/project-notes/
+/docs/
+/release-candidates/
+/.superpowers/
+/.github/
 /.git/
 /.codex/
 /.codex-remote-attachments/
@@ -35,3 +40,16 @@ credentials.json
 *serviceAccount*.json
 *-firebase-adminsdk-*.json
 *.log
+# Large non-app folders added later (keep the EAS upload small)
+/%TEMP%/
+/Claude outputs/
+/Testing-Screenshots/
+/_to_delete/
+/demo-kit/
+/*.pdf
+/PATHWAY-master/New UI/
+/PATHWAY-master/dist-account-qa/
+/PATHWAY-master/dist-security-qa/
+/PATHWAY-master/*.md
+*.mp4
+*.mov

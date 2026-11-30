@@ -1,10 +1,11 @@
 {
+  "checkedAt": "2026-11-30T11:47:50.784Z",
   "confirmedState": "healthy",
-  "checkedAt": "2026-10-17T20:09:37.331Z",
+  "lastAttemptAt": "2026-11-30T11:47:50.784Z",
+  "lastAttemptReason": "ok",
   "status": 200,
   "retryUsed": false,
   "livenessOnly": true,
-  "lastAttemptAt": "2026-10-17T20:09:37.331Z",
   "lastAttemptResult": "healthy",
-  "lastAttemptReason": "Network-enabled probe returned HTTP 200 in 224 ms."
+  "previousConfirmedState": "healthy"
 }

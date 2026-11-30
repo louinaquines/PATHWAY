@@ -40,7 +40,7 @@ Do not describe planned functionality as implemented, validated, or deployed. Wo
 | Challenges, or explicit statement that there were none | 15 |
 | Valid reporting dates and hours | 10 |
 
-Each criterion earns full points if complete, half if partial, and zero if missing. Total bands: 80–100 Complete; 50–79 Needs more detail; 0–49 Incomplete. No submission is Not submitted, not a scored zero.
+Each criterion earns full points if complete, half if partial, and zero if missing. Total bands: at least 80 Sufficient detail; at least 50 but below 80 Needs more detail; below 50 Incomplete. No submission is Not submitted, not a scored zero. User approved independent scoring and the Sufficient detail wording on 2026-10-22; missing criteria do not automatically cap the band. This is a completeness policy, not verified AI accuracy or academic approval.
 
 Assess the original submission. Claude proposes narrative criterion judgments; application code applies weights. Validate structured dates/hours deterministically. Preserve original text and coordinator review. Do not reward length, English fluency, or AI-refined wording. AI failure is Analysis unavailable, never an automatic zero.
 
@@ -210,3 +210,7 @@ Distinguish the fixed-fake automatic simulation, separately recorded historical 
 Explain receipt-derived job binding, fresh consent/source/lease checks, both existing daily reservation layers and durable pre-send stop. A reservation can remain spent without a successful request; no uncertain refund or automatic retry is promised. Window expiry prevents new sharing, not recall of text already sent. Timing and engineering cost bounds are implementation safeguards, not scoring rules supplied by the manuscript, emergency monitoring or an account-wide billing guarantee.
 
 Use WORKPLACE-CONTROLLED-CLAUDE-ACCEPTANCE.md for current verification and the later paid-test authorization sheet. This implementation approval authorizes synthetic HTTP responses only; no new paid result or production behavior may be claimed. General-input token bounds, linguistic/safety evaluation, original-journal/backup retention and release verification remain separate work.
+# October 25 content-review follow-up
+
+The source Word manuscript was subsequently checked read-only for selected workflow, architecture, AI and analytics claims. See `MANUSCRIPT-ALIGNMENT-REVIEW-2026-10-25.md` for exact phrase anchors and proposed corrections, including mixed Gemini/Claude wording and private coordinator alert routing. This follow-up does not claim a complete paragraph-by-paragraph or visual audit. The original Word file remains unchanged; the paper edits and corresponding diagram/layout review remain to be done.
+

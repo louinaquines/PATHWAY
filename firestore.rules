@@ -8,10 +8,10 @@ service cloud.firestore {
 
     function studentAccessReady() {
       let profile = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
-      return profile.role != 'student' || (
+      return profile.get('disabled', false) == false && (profile.role != 'student' || (
         profile.get('passwordChangeRequired', false) == false
         && (profile.get('passwordEpoch', '') == ''
-          || request.auth.token.get('passwordEpoch', '') == profile.passwordEpoch));
+          || request.auth.token.get('passwordEpoch', '') == profile.passwordEpoch)));
     }
 
     function userRecord() {
@@ -52,6 +52,12 @@ service cloud.firestore {
 
     function recordsOpen(userId) {
       return get(/databases/$(database)/documents/users/$(userId)).data.get('clearanceStatus', '') != 'cleared';
+    }
+
+    function legacyJournalWritesAllowed(userId) {
+      let department = get(/databases/$(database)/documents/users/$(userId)).data.get('department', '');
+      return department is string && department.size() <= 200 && department.matches('.*\\S.*')
+        && !department.matches('.*[/].*') && !exists(/databases/$(database)/documents/departmentJournalSettings/$(department));
     }
 
     function submissionEligible(userId) {
@@ -120,7 +126,7 @@ service cloud.firestore {
         allow read: if isOwner(userId) || isAdmin()
           || (get(/databases/$(database)/documents/users/$(userId)).data.sectionId is string
             && isCoordinatorForSection(get(/databases/$(database)/documents/users/$(userId)).data.sectionId));
-        allow create: if recordsOpen(userId) && isOwner(userId) && submissionEligible(userId)
+        allow create: if recordsOpen(userId) && isOwner(userId) && submissionEligible(userId) && legacyJournalWritesAllowed(userId)
           && request.resource.data.status in ['draft', 'pending']
           && request.resource.data.rawNotes is string
           && request.resource.data.rawNotes.size() <= 8000
@@ -130,7 +136,7 @@ service cloud.firestore {
           && request.resource.data.hours > 0
           && request.resource.data.hours <= 168
           && request.resource.data.keys().hasOnly(['rawNotes', 'refined', 'aiRefined', 'weekNum', 'weekRange', 'hours', 'status', 'createdAt', 'updatedAt']);
-        allow update: if recordsOpen(userId) && (isAdmin()
+        allow update: if recordsOpen(userId) && legacyJournalWritesAllowed(userId) && (isAdmin()
           || (isOwner(userId)
             && submissionEligible(userId)
             && resource.data.status == 'rejected' && request.resource.data.status == 'pending'
@@ -148,6 +154,18 @@ service cloud.firestore {
             && resource.data.status == 'draft'
             && request.resource.data.status in ['draft', 'pending']));
         allow delete: if recordsOpen(userId) && (isAdmin() || (isOwner(userId) && resource.data.status == 'draft'));
+      }
+    }
+
+    // Support reads are projected by the backend; raw reports and private events
+    // must never bypass fresh assignment authorization or expose internal fields.
+    match /workplaceSupportAttachmentIntents/{intentId} {
+      allow read, write: if false;
+    }
+    match /workplaceSupportReports/{reportId} {
+      allow read, write: if false;
+      match /{privateDocument=**} {
+        allow read, write: if false;
       }
     }
 
@@ -261,6 +279,16 @@ service cloud.firestore {
 
     // Cloudinary upload authorizations are created and consumed only by the
     // authenticated backend; client access would permit intent theft/replay.
+    match /workplaceSupportNotices/{noticeId} {
+      // Historical recipients never gain direct access; backend checks live assignment.
+      allow read, write: if false;
+    }
+    match /workplaceSupportMaintenance/{stateId} {
+      allow read, write: if false;
+    }
+    match /workplaceSupportAssignmentQueue/{studentId} {
+      allow read, write: if false;
+    }
     match /cloudinaryUploadIntents/{intentId} {
       allow read, write: if false;
     }

@@ -2,6 +2,8 @@
 
 ## Status
 
+Update October 24: the remaining two predictions are now complete. See [final results](WORKPLACE-REVIEWED-EVALUATION-RESULTS-2026-10-24.md). The partial-run details below are retained as historical evidence.
+
 **Partial: 10 actual Claude predictions obtained; 2 examples not attempted because the existing daily allowance is exhausted.** All ten predictions agree with the user-approved reference labels. This is NOT a completed twelve-example evaluation or proof of real-world detection reliability.
 
 Human reference labels were explicitly approved by Loui Jay Naquines on October 23, 2026 after seeing AI-assisted suggestions. This was not blind independent labeling, adjudicated expert review or a representative language benchmark.

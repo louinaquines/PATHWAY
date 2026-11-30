@@ -1,5 +1,7 @@
 # Reviewed synthetic evaluation implementation and execution ledger
 
+Completion October 24: the remaining two genuine predictions were obtained within unchanged limits; all twelve match the approved reference labels. Stop/history retained, continuity verified and lock released. No production changes. See [final preliminary results](WORKPLACE-REVIEWED-EVALUATION-RESULTS-2026-10-24.md). Earlier partial-run statements below are historical.
+
 Approved specification: WORKPLACE-12-EXAMPLE-PAID-PREFLIGHT.md and user's explicit confirmation of reviewed local rearm, twelve examples only, reservations/stop history retained, unchanged daily/spending limits, no production changes and no automatic retries.
 
 Goal: obtain actual predictions for the hash-pinned reviewed dataset without using student accounts/records or deploying anything.

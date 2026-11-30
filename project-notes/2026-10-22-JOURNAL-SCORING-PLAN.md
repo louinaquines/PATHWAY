@@ -14,7 +14,7 @@
 
 - Weights: tasks 30; learning/skills 25; outcomes 20; challenges or explicit none 15; valid reporting dates and hours 10.
 - Full means clearly described; half means mentioned with insufficient detail; missing means absent. No length or English-fluency bonus.
-- Bands: at least 80 Complete; at least 50 Needs more detail; otherwise Incomplete. Preserve half points; do not round across boundaries.
+- Bands: at least 80 Sufficient detail; at least 50 Needs more detail; otherwise Incomplete. Preserve half points; do not round across boundaries. User approved this wording on 2026-10-22; criteria remain independently scored, so a missing criterion does not automatically cap the band.
 - No submission is Not submitted, not zero. Unavailable or invalid analysis has no numerical total.
 - Exact source quotes required for full/partial narrative judgments and competency findings. Missing judgments require empty evidence and a reason, not an invented quote proving absence.
 - Assess rawNotes only. Legacy refined-only entries cannot receive an original-submission score.

@@ -1,5 +1,7 @@
 # Twelve-example paid evaluation preflight — October 23, 2026
 
+Completion update October 24: two remaining attempts succeeded after the daily reset, with no resending of the first ten. All twelve predictions match the approved labels. See [final evidence and limitations](WORKPLACE-REVIEWED-EVALUATION-RESULTS-2026-10-24.md). The preflight and partial-run history below is preserved.
+
 User authorization: paid Claude evaluation of the twelve reviewed synthetic examples, subject to existing spending/daily limits; no production changes. This does not authorize unrelated journals, deployments, billing changes, or extra retries.
 
 Initial preflight status: no paid calls, credentials loaded/printed, or reservation/stop changes at that point. After subsequent explicit local-rearm approval and 315 passing backend tests, ten genuine predictions were obtained within the daily cap. Two remain unattempted. See WORKPLACE-REVIEWED-EVALUATION-RESULTS-2026-10-23.md for current status; historical reservations and archived stop records were preserved, and no credentials were printed.

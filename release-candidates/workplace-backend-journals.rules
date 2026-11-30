@@ -8,10 +8,10 @@ service cloud.firestore {
 
     function studentAccessReady() {
       let profile = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
-      return profile.role != 'student' || (
+      return profile.get('disabled', false) == false && (profile.role != 'student' || (
         profile.get('passwordChangeRequired', false) == false
         && (profile.get('passwordEpoch', '') == ''
-          || request.auth.token.get('passwordEpoch', '') == profile.passwordEpoch));
+          || request.auth.token.get('passwordEpoch', '') == profile.passwordEpoch)));
     }
 
     function userRecord() {

@@ -12,6 +12,7 @@ import {
   Platform,
   AppState,
   Animated,
+  ScrollView as RNScrollView,
 } from 'react-native';
 import Modal from '../components/BackdropModal';
 import { collection, doc, query, orderBy, getCountFromServer, getAggregateFromServer, sum, where } from 'firebase/firestore';
@@ -230,6 +231,14 @@ export default function LogbookScreen({ navigation }) {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [modal, setModal] = useState(false);
+  // Android modals don't resize for the keyboard, so lift the sheet by its height.
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  useEffect(() => {
+    if (Platform.OS !== 'android') return undefined;
+    const show = Keyboard.addListener('keyboardDidShow', e => setKeyboardHeight(e.endCoordinates?.height || 0));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardHeight(0));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
   const [editingEntry, setEditingEntry] = useState(null);
   const [rawNotes, setRawNotes] = useState('');
   const [hours, setHours] = useState('');
@@ -581,7 +590,7 @@ export default function LogbookScreen({ navigation }) {
       <Modal visible={modal} transparent animationType="slide" onRequestClose={closeModal}>
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.modalOverlay}
+          style={[styles.modalOverlay, Platform.OS === 'android' && keyboardHeight > 0 && { paddingBottom: keyboardHeight }]}
         >
           <View style={[styles.modalSheet, { marginTop: insets.top + 8, paddingBottom: Math.max(16, insets.bottom) }]}>
             <StudentSurface tone="page" />
@@ -605,7 +614,7 @@ export default function LogbookScreen({ navigation }) {
               </View>;
             })()}
 
-            <ScrollView style={styles.modalFormScroll} contentContainerStyle={styles.modalFormContent} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="none" automaticallyAdjustKeyboardInsets={false}>
+            <RNScrollView style={styles.modalFormScroll} contentContainerStyle={styles.modalFormContent} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="none" automaticallyAdjustKeyboardInsets={false}>
               {revisingRejected && (
                 <View style={styles.revisionBox} accessibilityRole="alert">
                   <View style={styles.revisionTape} />
@@ -733,7 +742,7 @@ export default function LogbookScreen({ navigation }) {
               </View>
 
               <View style={{ height: Platform.OS === 'ios' ? 24 : 12 }} />
-            </ScrollView>
+            </RNScrollView>
           </View>
         </KeyboardAvoidingView>
       </Modal>

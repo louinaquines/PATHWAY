@@ -527,7 +527,7 @@ export default function RequirementsScreen({ navigation, route }) {
   }
 
   if (loading) {
-    return <StudentScreenSkeleton variant="requirements" />;
+    return <StudentScreenSkeleton variant={isDocumentHub ? 'documents' : 'requirements'} />;
   }
 
   return (
@@ -552,7 +552,7 @@ export default function RequirementsScreen({ navigation, route }) {
 
       <ScrollView
         onRefresh={uploadingId ? undefined : fetchRequirements}
-        skeletonVariant="requirements"
+        skeletonVariant={isDocumentHub ? 'documents' : 'requirements'}
         contentContainerStyle={[
           styles.scrollContent,
           {

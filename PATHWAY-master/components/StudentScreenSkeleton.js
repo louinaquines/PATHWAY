@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { Animated, Platform, StatusBar, StyleSheet, View } from 'react-native';
 import { COLORS, RADIUS } from '../theme';
 import { useReducedMotion } from './Motion';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const VARIANTS = {
   profile: { profile: true, stats: false, cards: 2, darkHeader: false },
@@ -11,6 +12,7 @@ const VARIANTS = {
   requirements: { profile: false, stats: false, cards: 5, darkHeader: false },
   placement: { profile: false, stats: false, cards: 4, darkHeader: false },
   attendance: { profile: false, stats: false, cards: 2, darkHeader: false },
+  documents: { profile: false, stats: false, cards: 5, darkHeader: false },
   logbook: { profile: false, stats: false, cards: 3, darkHeader: false },
   review: { profile: false, stats: false, cards: 4, darkHeader: false },
   gate: { profile: false, stats: false, cards: 0, darkHeader: false },
@@ -152,7 +154,91 @@ function RequirementsSkel({ pulse }) {
   );
 }
 
-export default function StudentScreenSkeleton({ variant = 'dashboard' }) {
+// Attendance timesheet: intro card, summary + 3 stats, month grid, chips, weekly rows.
+function AttendanceSkel({ pulse }) {
+  return (
+    <View style={{ gap: 12 }}>
+      <View style={[styles.card, { flexDirection: 'row', alignItems: 'center', minHeight: 112 }]}>
+        <View style={{ flex: 1, gap: 8 }}><Block pulse={pulse} style={{ width: '55%', height: 24 }} /><Block pulse={pulse} style={{ width: '85%', height: 12 }} /></View>
+        <Block pulse={pulse} style={{ width: 96, height: 88, borderRadius: 18 }} />
+      </View>
+      <View style={[styles.card, { gap: 10 }]}>
+        <Block pulse={pulse} style={{ width: 90, height: 11 }} />
+        <Block pulse={pulse} style={{ width: '55%', height: 30 }} />
+        <Block pulse={pulse} style={{ width: '100%', height: 18, borderRadius: 7 }} />
+        <View style={{ flexDirection: 'row', marginTop: 6 }}>{[0, 1, 2].map(k => <View key={k} style={{ flex: 1, alignItems: 'center', gap: 6 }}><Block pulse={pulse} style={{ width: 48, height: 16 }} /><Block pulse={pulse} style={{ width: 64, height: 9 }} /></View>)}</View>
+      </View>
+      <View style={[styles.card, { gap: 10 }]}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Block pulse={pulse} style={{ width: 130, height: 16 }} /><Block pulse={pulse} style={{ width: 74, height: 30, borderRadius: 15 }} /></View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{Array.from({ length: 35 }).map((_, k) => <View key={k} style={{ width: `${100 / 7}%`, alignItems: 'center', paddingVertical: 3 }}><Block pulse={pulse} style={{ width: 30, height: 30, borderRadius: 15 }} /></View>)}</View>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 8 }}>{[56, 120, 80, 72].map((w, k) => <Block key={k} pulse={pulse} style={{ width: w, height: 30, borderRadius: 15 }} />)}</View>
+      <Block pulse={pulse} style={{ width: 180, height: 13, marginTop: 4 }} />
+      <View style={[styles.card, { paddingVertical: 4 }]}>{[0, 1, 2, 3].map(k => <ShiftRowSkel key={k} pulse={pulse} divider={k > 0} />)}</View>
+    </View>
+  );
+}
+
+function ShiftRowSkel({ pulse, divider }) {
+  return (
+    <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 }, divider && { borderTopWidth: 1, borderTopColor: COLORS.borderLight }]}>
+      <Block pulse={pulse} style={{ width: 44, height: 44, borderRadius: 12 }} />
+      <View style={{ flex: 1, gap: 7 }}><Block pulse={pulse} style={{ width: '62%', height: 13 }} /><Block pulse={pulse} style={{ width: '38%', height: 10 }} /></View>
+      <Block pulse={pulse} style={{ width: 44, height: 14 }} />
+    </View>
+  );
+}
+
+// Unapproved dashboard: greeting card with the waving guide, journey map card, application pass.
+function GateSkel({ pulse }) {
+  return (
+    <View style={{ gap: 18 }}>
+      <View style={[styles.card, { flexDirection: 'row', alignItems: 'center', minHeight: 148 }]}>
+        <View style={{ flex: 1, gap: 8 }}><Block pulse={pulse} style={{ width: '62%', height: 24 }} /><Block pulse={pulse} style={{ width: '48%', height: 24 }} /><Block pulse={pulse} style={{ width: '70%', height: 11 }} /></View>
+        <Block pulse={pulse} style={{ width: 120, height: 96, borderRadius: 18, alignSelf: 'flex-end' }} />
+      </View>
+      <View style={[styles.card, { gap: 14 }]}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><View style={{ gap: 7 }}><Block pulse={pulse} style={{ width: 150, height: 17 }} /><Block pulse={pulse} style={{ width: 120, height: 11 }} /></View><Block pulse={pulse} style={{ width: 80, height: 26, borderRadius: 13 }} /></View>
+        <Block pulse={pulse} style={{ width: '100%', height: 120, borderRadius: 18 }} />
+        <Block pulse={pulse} style={{ width: '72%', height: 16 }} />
+        <Block pulse={pulse} style={{ width: '88%', height: 11 }} />
+        <Block pulse={pulse} style={{ width: '100%', height: 50, borderRadius: 16 }} />
+      </View>
+      <View style={[styles.card, { gap: 12 }]}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><View style={{ gap: 7 }}><Block pulse={pulse} style={{ width: 140, height: 10 }} /><Block pulse={pulse} style={{ width: 170, height: 18 }} /></View><Block pulse={pulse} style={{ width: 90, height: 40 }} /></View>
+        {[0, 1, 2].map(k => <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8 }}><Block pulse={pulse} style={{ width: 100, height: 14 }} /><Block pulse={pulse} style={{ width: 96, height: 24, borderRadius: 8 }} /></View>)}
+      </View>
+    </View>
+  );
+}
+
+// Approved requirements: intro card, phase tabs, phase summary, document rows.
+function DocumentsSkel({ pulse }) {
+  return (
+    <View style={{ gap: 12 }}>
+      <View style={[styles.card, { flexDirection: 'row', alignItems: 'center', minHeight: 135 }]}>
+        <View style={{ flex: 1, gap: 8 }}><Block pulse={pulse} style={{ width: 100, height: 10 }} /><Block pulse={pulse} style={{ width: '75%', height: 24 }} /><Block pulse={pulse} style={{ width: '80%', height: 12 }} /></View>
+        <Block pulse={pulse} style={{ width: 110, height: 110, borderRadius: 18 }} />
+      </View>
+      <Block pulse={pulse} style={{ width: '100%', height: 48, borderRadius: 16 }} />
+      <View style={[styles.card, { gap: 12 }]}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Block pulse={pulse} style={{ width: 44, height: 44, borderRadius: 12 }} /><View style={{ flex: 1, gap: 7 }}><Block pulse={pulse} style={{ width: '60%', height: 15 }} /><Block pulse={pulse} style={{ width: '40%', height: 11 }} /></View><Block pulse={pulse} style={{ width: 46, height: 22, borderRadius: 11 }} /></View>
+        <Block pulse={pulse} style={{ width: '100%', height: 8, borderRadius: 4 }} />
+      </View>
+      {[0, 1, 2, 3].map(k => (
+        <View key={k} style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+          <Block pulse={pulse} style={{ width: 44, height: 44, borderRadius: 12 }} />
+          <View style={{ flex: 1, gap: 7 }}><Block pulse={pulse} style={{ width: '75%', height: 14 }} /><Block pulse={pulse} style={{ width: '35%', height: 10 }} /></View>
+          <Block pulse={pulse} style={{ width: k % 2 ? 16 : 70, height: k % 2 ? 16 : 32, borderRadius: 16 }} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+// bodyOnly: used inside pull-to-refresh, where the real header and nav bar are already on screen.
+export default function StudentScreenSkeleton({ variant = 'dashboard', bodyOnly = false }) {
+  const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
   const pulse = useRef(new Animated.Value(0.72)).current;
   const layout = VARIANTS[variant] || VARIANTS.dashboard;
@@ -173,25 +259,25 @@ export default function StudentScreenSkeleton({ variant = 'dashboard' }) {
 
   return (
     <View accessible accessibilityLabel="Loading screen content" style={styles.screen}>
-      {['dashboard', 'logbook'].includes(variant) && <BottomNavSkel pulse={pulse} />}
+      {!bodyOnly && ['dashboard', 'logbook'].includes(variant) && <BottomNavSkel pulse={pulse} />}
       <StatusBar
         barStyle={layout.darkHeader ? 'light-content' : 'dark-content'}
         backgroundColor={layout.darkHeader ? COLORS.primaryDark : COLORS.surface}
       />
-      {BRAND_HEADER.has(variant) ? (
-        <View style={[styles.header, styles.lightHeader, styles.brandHeader]}>
+      {bodyOnly ? null : BRAND_HEADER.has(variant) ? (
+        <View style={[styles.header, styles.lightHeader, styles.brandHeader, { paddingTop: insets.top, minHeight: 62 + insets.top }]}>
           <Block pulse={pulse} style={styles.brandSideButton} />
           <Block pulse={pulse} style={styles.brandMark} />
           <Block pulse={pulse} style={styles.brandSideButton} />
         </View>
       ) : (
-        <View style={[styles.header, layout.darkHeader ? styles.darkHeader : styles.lightHeader]}>
+        <View style={[styles.header, layout.darkHeader ? styles.darkHeader : styles.lightHeader, { paddingTop: insets.top, minHeight: 62 + insets.top }]}>
           <Block pulse={pulse} style={[styles.headerIcon, layout.darkHeader ? styles.darkHeaderBlock : styles.lightHeaderBlock]} />
           <Block pulse={pulse} style={[styles.headerTitle, layout.darkHeader ? styles.darkHeaderBlock : styles.lightHeaderBlock]} />
           <Block pulse={pulse} style={[styles.headerAction, layout.darkHeader ? styles.darkHeaderBlock : styles.lightHeaderBlock]} />
         </View>
       )}
-      {variant === 'inbox' && (
+      {!bodyOnly && variant === 'inbox' && (
         <View style={styles.inboxControls}>
           <View style={styles.inboxTabs}>
             <Block pulse={pulse} style={{ flex: 1, height: 36 }} />
@@ -201,74 +287,9 @@ export default function StudentScreenSkeleton({ variant = 'dashboard' }) {
         </View>
       )}
       <View style={[styles.body, variant === 'dashboard' && styles.dashboardBody]}>
-        {variant === 'attendance' && (
-          <View style={{ gap: 16 }}>
-            <View style={{ gap: 8 }}>
-              <Block pulse={pulse} style={{ width: 100, height: 10 }} />
-              <Block pulse={pulse} style={{ width: '55%', height: 24 }} />
-              <Block pulse={pulse} style={{ width: '90%', height: 12 }} />
-            </View>
-            <View style={[styles.card, { gap: 14 }]}>
-              <Block pulse={pulse} style={{ width: 120, height: 10 }} />
-              {variant === 'attendance' ? (
-                <View style={{ gap: 12 }}>
-                  <Block pulse={pulse} style={{ width: '55%', height: 34 }} />
-                  <Block pulse={pulse} style={{ width: '100%', height: 8 }} />
-                  <Block pulse={pulse} style={{ width: '65%', height: 12 }} />
-                </View>
-              ) : <View style={{ flexDirection: 'row', gap: 16 }}>
-                {[0, 1, 2].map(key => (
-                  <View key={key} style={{ flex: 1, gap: 8 }}>
-                    <Block pulse={pulse} style={{ width: '60%', height: 24 }} />
-                    <Block pulse={pulse} style={{ width: '85%', height: 10 }} />
-                  </View>
-                ))}
-              </View>}
-            </View>
-          </View>
-        )}
+        {variant === 'attendance' && <AttendanceSkel pulse={pulse} />}
         {variant === 'gate' ? (
-          <View style={{ gap: 18 }}>
-            <View style={styles.gateWelcome}>
-              <View style={{ flex: 1, gap: 8 }}>
-                <Block pulse={pulse} style={{ width: 120, height: 10 }} />
-                <Block pulse={pulse} style={{ width: '70%', height: 26 }} />
-                <Block pulse={pulse} style={{ width: '58%', height: 12 }} />
-              </View>
-              <Block pulse={pulse} style={styles.gateCharacter} />
-            </View>
-            <View style={[styles.card, { padding: 18, gap: 14 }]}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <Block pulse={pulse} style={{ width: 52, height: 52, borderRadius: 26 }} />
-                <View style={{ gap: 8 }}>
-                  <Block pulse={pulse} style={{ width: 96, height: 9 }} />
-                  <Block pulse={pulse} style={{ width: 110, height: 22, borderRadius: 11 }} />
-                </View>
-              </View>
-              <Block pulse={pulse} style={{ width: '72%', height: 18 }} />
-              <Block pulse={pulse} style={{ width: '92%', height: 11 }} />
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Block pulse={pulse} style={{ width: 110, height: 11 }} />
-                <Block pulse={pulse} style={{ width: 34, height: 11 }} />
-              </View>
-              <Block pulse={pulse} style={{ width: '100%', height: 8, borderRadius: 4 }} />
-              <Block pulse={pulse} style={{ width: '100%', height: 46, borderRadius: RADIUS.lg }} />
-            </View>
-            <View style={{ gap: 6 }}>
-              <Block pulse={pulse} style={{ width: 170, height: 16 }} />
-              <Block pulse={pulse} style={{ width: 200, height: 10 }} />
-            </View>
-            <View style={styles.gateGrid}>
-              {[0, 1, 2, 3].map(key => (
-                <View key={key} style={[styles.card, styles.gateTile]}>
-                  <Block pulse={pulse} style={{ width: 34, height: 34, borderRadius: 17 }} />
-                  <Block pulse={pulse} style={{ width: '70%', height: 12 }} />
-                  <Block pulse={pulse} style={{ width: '90%', height: 10 }} />
-                  <Block pulse={pulse} style={{ width: 70, height: 20, borderRadius: 10 }} />
-                </View>
-              ))}
-            </View>
-          </View>
+          <GateSkel pulse={pulse} />
         ) : variant === 'progress' ? (
           <View style={{ gap: 16 }}>
             <View style={[styles.card, { gap: 20, padding: 20 }]}>
@@ -309,6 +330,8 @@ export default function StudentScreenSkeleton({ variant = 'dashboard' }) {
           <ApprovedHomeSkel pulse={pulse} />
         ) : variant === 'requirements' ? (
           <RequirementsSkel pulse={pulse} />
+        ) : variant === 'documents' ? (
+          <DocumentsSkel pulse={pulse} />
         ) : variant === 'logbook' ? (
           <View style={{ gap: 16 }}>
             <HoursCardSkel pulse={pulse} />
@@ -326,7 +349,7 @@ export default function StudentScreenSkeleton({ variant = 'dashboard' }) {
               <Block pulse={pulse} style={{ width: '100%', height: 46, borderRadius: 12 }} />
             </View>
           </View>
-        ) : (
+        ) : variant === 'attendance' ? null : (
           <>
             <Block pulse={pulse} style={styles.pageTitle} />
             <Block pulse={pulse} style={styles.pageSubtitle} />

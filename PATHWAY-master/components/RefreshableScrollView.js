@@ -21,7 +21,7 @@ const RefreshableScrollView = forwardRef(function RefreshableScrollView({ onRefr
   }
   return <ScrollView {...props} contentContainerStyle={{ flexGrow: 1 }} ref={ref} alwaysBounceVertical
     refreshControl={reload ? <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={COLORS.primary} colors={[COLORS.primary]} /> : undefined}>
-    {refreshing && <View style={{ minHeight: 600 }}><StudentScreenSkeleton variant={variant} /></View>}
+    {refreshing && <View style={{ minHeight: 600 }}><StudentScreenSkeleton variant={variant} bodyOnly /></View>}
     <View style={[contentContainerStyle, refreshing && { display: 'none' }]}>{children}</View>
   </ScrollView>;
 });

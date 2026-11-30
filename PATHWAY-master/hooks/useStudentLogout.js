@@ -31,7 +31,7 @@ export default function useStudentLogout(navigation) {
       if (remainingScreenTime > 0) {
         await new Promise(resolve => setTimeout(resolve, remainingScreenTime));
       }
-      await Promise.race([playLogoutExit?.() || Promise.resolve(), new Promise(r => setTimeout(r, 800))]);
+      await Promise.race([playLogoutExit?.() || Promise.resolve(), new Promise(r => setTimeout(r, 1200))]);
       lastFirstName = '';
       navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
     } catch (error) {

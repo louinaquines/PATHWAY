@@ -5,7 +5,7 @@
 // then the Login screen's blue header drops in from the top as the card drifts away.
 import React, { useEffect } from 'react';
 import { StatusBar, StyleSheet, View, useWindowDimensions } from 'react-native';
-import Reanimated, { Easing, Extrapolation, interpolate, runOnJS, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Reanimated, { Easing, Extrapolation, interpolate, runOnJS, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText as Text } from './AppText';
 import { useReducedMotion } from './Motion';
@@ -39,14 +39,22 @@ export default function StudentLogoutScreen() {
     }
     line.value = withDelay(300, withTiming(0, { duration: 900, easing: Easing.inOut(Easing.quad) }));
     return registerLogoutExit(() => new Promise(resolve => {
-      out.value = withTiming(1, { duration: reducedMotion ? 1 : 360, easing: Easing.bezier(0.2, 0, 0, 1) }, f => { if (f) runOnJS(resolve)(); });
+      // Blue fills the whole screen from the top, then settles back to the Login header's height.
+      out.value = withSequence(
+        withTiming(1, { duration: reducedMotion ? 1 : 340, easing: Easing.bezier(0.4, 0, 0.2, 1) }),
+        withTiming(2, { duration: reducedMotion ? 1 : 300, easing: Easing.bezier(0.2, 0, 0, 1) }, f => { if (f) runOnJS(resolve)(); }),
+      );
     }));
   }, []);
 
   const cardSt = useAnimatedStyle(() => ({ opacity: enter.value * interpolate(out.value, [0, 0.6], [1, 0], C), transform: [{ translateY: (1 - enter.value) * 24 + out.value * 50 }] }));
   const wordsSt = useAnimatedStyle(() => ({ opacity: words.value * interpolate(out.value, [0, 0.5], [1, 0], C), transform: [{ translateY: (1 - words.value) * 8 + out.value * 50 }] }));
   const lineSt = useAnimatedStyle(() => ({ width: `${line.value * 100}%` }));
-  const blueSt = useAnimatedStyle(() => ({ height: out.value * headerH }));
+  const blueSt = useAnimatedStyle(() => {
+    const height = out.value <= 1 ? out.value * h : h + (headerH - h) * (out.value - 1);
+    const radius = out.value <= 1 ? 28 * (1 - out.value) : 28 * (out.value - 1);
+    return { height, borderBottomLeftRadius: radius, borderBottomRightRadius: radius };
+  });
 
   return (
     <View style={styles.screen} accessible accessibilityLiveRegion="polite" accessibilityLabel={`${goodbye(name)}. Signing you out safely.`}>

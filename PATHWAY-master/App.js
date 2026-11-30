@@ -191,7 +191,15 @@ export default function App() {
             />
           )}
         </Stack.Screen>
-        <Stack.Screen name="Onboarding" component={OnboardingScreen} />
+        <Stack.Screen name="Onboarding">
+          {props => (
+            <OnboardingScreen
+              {...props}
+              startupTransition={!startupComplete && initialRoute === 'Onboarding'}
+              onStartupLogoLayout={handleStartupLogoLayout}
+            />
+          )}
+        </Stack.Screen>
         <Stack.Screen name="CoordinatorDashboard" component={Placeholder} />
         <Stack.Screen name="SupervisorDashboard" component={Placeholder} />
         <Stack.Screen name="AdminDashboard" component={AdminDashboard} />

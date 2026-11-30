@@ -113,8 +113,10 @@ export default function AnimatedSplash({ appReady, destination, progress: legacy
   const startLeft = cx - logoSize / 2, startTop = cy - logoSize / 2;
 
   const toLogin = destination === 'Login';
-  const target = toLogin
-    ? (targetFrame && rootOffset ? { left: targetFrame.x - rootOffset.x, top: targetFrame.y - rootOffset.y, size: targetFrame.width || 40 } : null)
+  const measured = targetFrame && rootOffset ? { left: targetFrame.x - rootOffset.x, top: targetFrame.y - rootOffset.y, size: targetFrame.width || 40 } : null;
+  // Login and Onboarding report their real logo spot; other destinations keep the default header spot.
+  const target = toLogin ? measured
+    : destination === 'Onboarding' && measured ? measured
     : { left: (w - 38) / 2, top: insets.top + 13, size: 38 };
 
   const horizon = useSharedValue(0), school = useSharedValue(0), office = useSharedValue(0), boyIn = useSharedValue(0);

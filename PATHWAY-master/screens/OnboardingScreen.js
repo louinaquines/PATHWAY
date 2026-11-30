@@ -44,7 +44,13 @@ const PAGES = [
 
 const nativeDriver = Platform.OS !== 'web';
 
-export default function OnboardingScreen({ navigation }) {
+export default function OnboardingScreen({ navigation, startupTransition = false, onStartupLogoLayout }) {
+  // First launch: report where the mark sits so the splash logo lands exactly on it.
+  const markRef = useRef(null);
+  const reportMarkFrame = () => {
+    if (!startupTransition || !onStartupLogoLayout) return;
+    requestAnimationFrame(() => markRef.current?.measureInWindow?.((x, y, width, height) => onStartupLogoLayout({ x, y, width, height })));
+  };
   const { height, width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
@@ -104,7 +110,7 @@ export default function OnboardingScreen({ navigation }) {
       >
         <View style={styles.header}>
           <View style={styles.wordmark}>
-            <PathwayMark size={38} decorative />
+            <View ref={markRef} collapsable={false} onLayout={reportMarkFrame}><PathwayMark size={38} decorative /></View>
             <Text style={styles.brandName}>PATHWAY</Text>
           </View>
           <MotionTouchableOpacity

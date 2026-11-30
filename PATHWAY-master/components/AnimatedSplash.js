@@ -1,261 +1,140 @@
+// components/AnimatedSplash.js
+// Startup animation, run on the UI thread with Reanimated so it stays smooth while the app loads.
+// 1) A gold path draws itself and curls into the PATHWAY mark; the name and tagline rise in.
+// 2) When the app is ready, the mark springs into the logo spot of the first screen
+//    (login header, Home or dashboard top bar, onboarding) while a ring opens and the cover fades.
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, StatusBar, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Animated as LegacyAnimated, Easing as LegacyEasing, StatusBar, StyleSheet, View, useWindowDimensions } from 'react-native';
+import Reanimated, { Easing, interpolate, runOnJS, useAnimatedProps, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
+import Svg, { Path } from 'react-native-svg';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS } from '../theme';
 import { useMotionPreferenceReady, useReducedMotion } from './Motion';
 import { AppText as Text } from './AppText';
 import PathwayMark from './PathwayMark';
 
-export default function AnimatedSplash({
-  appReady,
-  destination,
-  progress: sharedProgress,
-  targetFrame,
-  onComplete,
-}) {
-  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+const AnimatedPath = Reanimated.createAnimatedComponent(Path);
+// Material 3 "emphasized" curves, the defaults Flutter uses for expressive motion.
+const EMPHASIZED = Easing.bezier(0.2, 0, 0, 1);
+const EMPHASIZED_DECEL = Easing.bezier(0.05, 0.7, 0.1, 1);
+const SPRING = { damping: 18, stiffness: 140, mass: 0.9 };
+const PATH_LEN = 900;
+
+export default function AnimatedSplash({ appReady, destination, progress: legacyProgress, targetFrame, onComplete }) {
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
   const preferenceReady = useMotionPreferenceReady();
   const rootRef = useRef(null);
-  const [rootFrame, setRootFrame] = useState(null);
-  const [rootMeasured, setRootMeasured] = useState(false);
-  const [revealReady, setRevealReady] = useState(false);
-  const localProgress = useRef(new Animated.Value(0)).current;
-  const progress = sharedProgress || localProgress;
-  const completed = useRef(false);
-  const transitionStarted = useRef(false);
-  const onCompleteRef = useRef(onComplete);
-  onCompleteRef.current = onComplete;
+  const [rootOffset, setRootOffset] = useState(null);
+  const [introDone, setIntroDone] = useState(false);
+  const started = useRef(false);
+  const onCompleteRef = useRef(onComplete); onCompleteRef.current = onComplete;
 
-  const needsLogoTarget = destination === 'Login';
-  const hasLogoTarget = !needsLogoTarget || Boolean(targetFrame && rootFrame && rootMeasured);
-
-  const measureRoot = () => {
-    rootRef.current?.measureInWindow?.((x, y, measuredWidth, measuredHeight) => {
-      setRootFrame(current => {
-        const measured = { x, y, width: measuredWidth, height: measuredHeight };
-        if (
-          current
-          && Math.abs(current.x - measured.x) < 0.5
-          && Math.abs(current.y - measured.y) < 0.5
-          && Math.abs(current.width - measured.width) < 0.5
-          && Math.abs(current.height - measured.height) < 0.5
-        ) return current;
-        return measured;
-      });
-      setRootMeasured(true);
-    });
-  };
-
-  const handleRootLayout = event => {
-    const { width, height } = event.nativeEvent.layout;
-    setRootFrame(current => current || { x: 0, y: 0, width, height });
-    if (rootRef.current?.measureInWindow) requestAnimationFrame(measureRoot);
-    else setRootMeasured(true);
-  };
-
-  useEffect(() => {
-    if (!preferenceReady) return undefined;
-    if (reducedMotion) {
-      progress.setValue(0.24);
-      setRevealReady(true);
-      return undefined;
-    }
-
-    progress.setValue(0);
-    const reveal = Animated.timing(progress, {
-      toValue: 0.24,
-      duration: 380,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: false,
-    });
-    reveal.start(({ finished }) => {
-      if (finished) setRevealReady(true);
-    });
-    return () => reveal.stop();
-  }, [preferenceReady, progress, reducedMotion]);
-
-  useEffect(() => {
-    if (!preferenceReady || !revealReady || !appReady || !hasLogoTarget || transitionStarted.current) return undefined;
-    transitionStarted.current = true;
-
-    if (reducedMotion) {
-      progress.setValue(1);
-      completed.current = true;
-      onCompleteRef.current?.();
-      return undefined;
-    }
-
-    const transition = Animated.timing(progress, {
-      toValue: 1,
-      duration: needsLogoTarget ? 1420 : 390,
-      easing: needsLogoTarget ? Easing.linear : Easing.out(Easing.cubic),
-      useNativeDriver: false,
-    });
-    transition.start(({ finished }) => {
-      if (!finished || completed.current) return;
-      completed.current = true;
-      onCompleteRef.current?.();
-    });
-    return () => transition.stop();
-  }, [appReady, hasLogoTarget, needsLogoTarget, preferenceReady, progress, reducedMotion, revealReady]);
-
-  const width = rootFrame?.width || windowWidth;
-  const height = rootFrame?.height || windowHeight;
-  const logoSize = Math.min(224, Math.max(176, width * 0.56));
-  const targetSize = targetFrame?.width || 34;
+  const logoSize = Math.min(200, Math.max(160, width * 0.5));
   const startLeft = (width - logoSize) / 2;
-  const startTop = (height - logoSize - 48) / 2;
-  const targetLeft = targetFrame && rootFrame ? targetFrame.x - rootFrame.x : startLeft;
-  const targetTop = targetFrame && rootFrame ? targetFrame.y - rootFrame.y : startTop;
+  const startTop = (height - logoSize) / 2 - 40;
+  const toLogin = destination === 'Login';
+  // Non-login screens put a 38px mark in the middle of a 64px top bar.
+  const target = toLogin
+    ? (targetFrame && rootOffset ? { left: targetFrame.x - rootOffset.x, top: targetFrame.y - rootOffset.y, size: targetFrame.width || 40 } : null)
+    : { left: (width - 38) / 2, top: insets.top + 13, size: 38 };
 
-  const logoLeft = needsLogoTarget
-    ? progress.interpolate({ inputRange: [0, 0.24, 0.48, 0.88, 1], outputRange: [startLeft, startLeft, startLeft, targetLeft, targetLeft] })
-    : progress.interpolate({ inputRange: [0, 0.24, 0.7, 1], outputRange: [startLeft, startLeft, startLeft, startLeft] });
-  const logoTop = needsLogoTarget
-    ? progress.interpolate({ inputRange: [0, 0.24, 0.48, 0.88, 1], outputRange: [startTop, startTop, startTop, targetTop, targetTop] })
-    : progress.interpolate({ inputRange: [0, 0.24, 0.7, 1], outputRange: [startTop, startTop, startTop, startTop] });
-  const logoWidth = needsLogoTarget
-    ? progress.interpolate({ inputRange: [0, 0.12, 0.24, 0.34, 0.52, 0.88, 1], outputRange: [logoSize * 0.88, logoSize * 1.02, logoSize, logoSize, targetSize, targetSize, targetSize] })
-    : progress.interpolate({ inputRange: [0, 0.12, 0.24, 0.72, 1], outputRange: [logoSize * 0.88, logoSize * 1.02, logoSize, logoSize, logoSize * 0.82] });
-  const logoHeight = needsLogoTarget
-    ? progress.interpolate({ inputRange: [0, 0.12, 0.24, 0.34, 0.52, 0.88, 1], outputRange: [logoSize * 0.88, logoSize * 1.02, logoSize, logoSize, targetSize, targetSize, targetSize] })
-    : progress.interpolate({ inputRange: [0, 0.12, 0.24, 0.72, 1], outputRange: [logoSize * 0.88, logoSize * 1.02, logoSize, logoSize, logoSize * 0.82] });
-  const logoOpacity = needsLogoTarget
-    ? progress.interpolate({ inputRange: [0, 0.04, 0.12, 1], outputRange: [0, 1, 1, 1] })
-    : progress.interpolate({ inputRange: [0, 0.04, 0.12, 0.64, 0.92, 1], outputRange: [0, 1, 1, 1, 0, 0] });
-  const logoRadius = needsLogoTarget
-    ? progress.interpolate({ inputRange: [0, 0.24, 0.52, 0.88, 1], outputRange: [42, 42, 9, 9, 9] })
-    : 42;
-  const backdropOpacity = needsLogoTarget
-    ? progress.interpolate({ inputRange: [0, 0.24, 0.38, 0.84, 1], outputRange: [1, 1, 0.94, 0, 0] })
-    : progress.interpolate({ inputRange: [0, 0.24, 0.32, 0.9, 1], outputRange: [1, 1, 0.9, 0, 0] });
-  const wordmarkOpacity = needsLogoTarget
-    ? progress.interpolate({ inputRange: [0, 0.12, 0.24, 0.36, 0.52], outputRange: [0, 1, 1, 0.85, 0] })
-    : progress.interpolate({ inputRange: [0, 0.12, 0.24, 0.74, 0.96], outputRange: [0, 1, 1, 0.8, 0] });
-  const wordmarkOffset = progress.interpolate({ inputRange: [0, 0.24], outputRange: [8, 0] });
-  const sweepX = progress.interpolate({ inputRange: [0, 0.04, 0.12, 0.21, 0.27], outputRange: [-width, -width, 0, width, width] });
-  const sweepOpacity = progress.interpolate({ inputRange: [0, 0.04, 0.1, 0.18, 0.25, 0.28], outputRange: [0, 0, 0.88, 0.55, 0, 0] });
-  const logoCenterY = startTop + logoSize / 2;
+  const draw = useSharedValue(0);      // gold path drawing
+  const mark = useSharedValue(0);      // mark appearing on the path
+  const words = useSharedValue(0);     // name + tagline
+  const fly = useSharedValue(0);       // mark travelling to its target
+  const cover = useSharedValue(1);     // light cover over the app
+  const ring = useSharedValue(0);      // opening ring
+
+  // Keep the old progress value moving too: the login screen fades its own text in from it.
+  const legacyTo = (value, duration) => legacyProgress && LegacyAnimated.timing(legacyProgress, { toValue: value, duration, easing: LegacyEasing.out(LegacyEasing.cubic), useNativeDriver: false }).start();
+
+  const finish = () => { if (!started.current) return; onCompleteRef.current?.(); };
+
+  useEffect(() => {
+    if (!preferenceReady) return;
+    if (reducedMotion) { draw.value = 1; mark.value = 1; words.value = 1; legacyProgress?.setValue(0.24); setIntroDone(true); return; }
+    draw.value = withTiming(1, { duration: 650, easing: EMPHASIZED });
+    mark.value = withDelay(420, withSpring(1, SPRING));
+    words.value = withDelay(560, withTiming(1, { duration: 420, easing: EMPHASIZED_DECEL }, done => { if (done) runOnJS(setIntroDone)(true); }));
+    legacyTo(0.24, 900);
+  }, [preferenceReady, reducedMotion]);
+
+  useEffect(() => {
+    if (!introDone || !appReady || !target || started.current) return;
+    started.current = true;
+    if (reducedMotion) { legacyProgress?.setValue(1); onCompleteRef.current?.(); return; }
+    words.value = withTiming(0, { duration: 220 });
+    draw.value = withTiming(0, { duration: 260 });
+    fly.value = withSpring(1, SPRING);
+    ring.value = withDelay(120, withTiming(1, { duration: 700, easing: EMPHASIZED_DECEL }));
+    cover.value = withDelay(260, withTiming(0, { duration: 560, easing: EMPHASIZED }, done => { if (done) runOnJS(finish)(); }));
+    legacyTo(1, 820);
+  }, [introDone, appReady, target?.left, target?.top]);
+
+  const markStyle = useAnimatedStyle(() => {
+    const s = target ? target.size / logoSize : 0.2;
+    const dx = target ? target.left - startLeft - (logoSize - target.size) / 2 : 0;
+    const dy = target ? target.top - startTop - (logoSize - target.size) / 2 : 0;
+    return {
+      opacity: interpolate(mark.value, [0, 1], [0, 1]) * interpolate(fly.value, [0, 0.9, 1], [1, 1, toLogin ? 1 : 0]),
+      transform: [
+        { translateX: fly.value * dx }, { translateY: fly.value * dy },
+        { scale: interpolate(mark.value, [0, 1], [0.7, 1]) * interpolate(fly.value, [0, 1], [1, s]) },
+      ],
+    };
+  });
+  const wordsStyle = useAnimatedStyle(() => ({ opacity: words.value, transform: [{ translateY: interpolate(words.value, [0, 1], [14, 0]) }] }));
+  const coverStyle = useAnimatedStyle(() => ({ opacity: cover.value }));
+  const ringStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(ring.value, [0, 0.15, 1], [0, 0.55, 0]),
+    transform: [{ scale: interpolate(ring.value, [0, 1], [0.6, Math.max(width, height) / 90]) }],
+  }));
+  const pathProps = useAnimatedProps(() => ({ strokeDashoffset: PATH_LEN * (1 - draw.value) }));
+
+  // A winding road from the bottom-left that ends under the mark.
+  const cx = width / 2, cy = startTop + logoSize * 0.62;
+  const road = `M ${-20} ${height + 20} C ${width * 0.15} ${height * 0.75}, ${width * 0.75} ${height * 0.78}, ${width * 0.55} ${height * 0.6} S ${cx - 60} ${cy + 40}, ${cx} ${cy}`;
 
   return (
-    <View
-      ref={rootRef}
-      onLayout={handleRootLayout}
-      pointerEvents="auto"
-      accessibilityViewIsModal
-      accessibilityLabel="PATHWAY starting"
-      style={styles.root}
-    >
+    <View ref={rootRef} onLayout={() => rootRef.current?.measureInWindow?.((x, y) => setRootOffset({ x, y }))} pointerEvents="auto" accessibilityViewIsModal accessibilityLabel="PATHWAY starting" style={styles.root}>
       <StatusBar barStyle="dark-content" backgroundColor={COLORS.primaryDeep} />
-      <Animated.View pointerEvents="none" style={[styles.backdrop, { opacity: backdropOpacity }]} />
-      <Animated.View
-        pointerEvents="none"
-        style={[styles.sweepGlow, { top: logoCenterY - 6, opacity: sweepOpacity, transform: [{ translateX: sweepX }] }]}
-      />
-      <Animated.View
-        pointerEvents="none"
-        style={[styles.sweepCore, { top: logoCenterY - 1, opacity: sweepOpacity, transform: [{ translateX: sweepX }] }]}
-      />
-
-      <Animated.View
-        accessible={false}
-        pointerEvents="none"
-        style={[
-          styles.logoTile,
-          {
-            left: logoLeft,
-            top: logoTop,
-            width: logoWidth,
-            height: logoHeight,
-            borderRadius: logoRadius,
-            opacity: logoOpacity,
-          },
-        ]}
-      >
+      <Reanimated.View pointerEvents="none" style={[styles.cover, coverStyle]}>
+        <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
+          <AnimatedPath d={road} stroke={COLORS.brandGold || '#F8AA04'} strokeWidth={4} strokeLinecap="round" fill="none" strokeDasharray={`${PATH_LEN} ${PATH_LEN}`} animatedProps={pathProps} opacity={0.9} />
+        </Svg>
+        <Reanimated.View style={[styles.words, { top: startTop + logoSize + 18 }, wordsStyle]}>
+          <Text style={styles.wordmark}>PATHWAY</Text>
+          <Text style={styles.tagline}>Your path from learning to experience</Text>
+        </Reanimated.View>
+      </Reanimated.View>
+      {target && <Reanimated.View pointerEvents="none" style={[styles.ring, { left: target.left + target.size / 2 - 45, top: target.top + target.size / 2 - 45 }, ringStyle]} />}
+      <Reanimated.View pointerEvents="none" style={[styles.mark, { left: startLeft, top: startTop, width: logoSize, height: logoSize }, markStyle]}>
         <PathwayMark size="100%" decorative />
-      </Animated.View>
-
-      <Animated.View pointerEvents="none" style={[styles.wordmarkFrame, { top: startTop + logoSize + 18, opacity: wordmarkOpacity, transform: [{ translateY: wordmarkOffset }] }]}>
-        <Text style={styles.wordmark}>PATHWAY</Text>
-        <Text style={styles.tagline}>Your path from learning to experience</Text>
-      </Animated.View>
+      </Reanimated.View>
     </View>
   );
 }
 
 export function StartupMarkHold() {
   const { width } = useWindowDimensions();
-  const size = Math.min(224, Math.max(176, width * 0.56));
-  return (
-      <View style={styles.holdRoot}>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.primaryDeep} />
-      <PathwayMark size={size} decorative style={styles.holdLogoTile} />
-      <Text style={styles.wordmark}>PATHWAY</Text>
-      <Text style={styles.tagline}>Your path from learning to experience</Text>
-    </View>
-  );
+  const size = Math.min(200, Math.max(160, width * 0.5));
+  return <View style={styles.holdRoot}>
+    <StatusBar barStyle="dark-content" backgroundColor={COLORS.primaryDeep} />
+    <PathwayMark size={size} decorative style={{ marginBottom: 18 }} />
+    <Text style={styles.wordmark}>PATHWAY</Text>
+    <Text style={styles.tagline}>Your path from learning to experience</Text>
+  </View>;
 }
 
 const styles = StyleSheet.create({
-  root: {
-    ...StyleSheet.absoluteFillObject,
-    overflow: 'hidden',
-    backgroundColor: 'transparent',
-    zIndex: 100,
-  },
-  backdrop: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: COLORS.primaryDeep,
-  },
-  logoTile: {
-    position: 'absolute',
-  },
-
-  sweepGlow: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    height: 12,
-    backgroundColor: 'rgba(16,184,254,0.3)',
-  },
-  sweepCore: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    height: 2,
-    backgroundColor: COLORS.brandYellow,
-  },
-  wordmarkFrame: {
-    position: 'absolute',
-    alignSelf: 'center',
-    left: 0,
-    right: 0,
-    alignItems: 'center',
-  },
-  wordmark: {
-    color: COLORS.primaryDark,
-    fontSize: 17,
-    fontWeight: '700',
-    letterSpacing: 6,
-    textAlign: 'center',
-  },
-  tagline: {
-    color: COLORS.textSecondary,
-    fontSize: 12,
-    lineHeight: 18,
-    fontWeight: '500',
-    letterSpacing: 0.2,
-    textAlign: 'center',
-    paddingHorizontal: 24,
-    marginTop: 8,
-  },
-  holdRoot: {
-    flex: 1,
-    backgroundColor: COLORS.primaryDeep,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  holdLogoTile: {
-    marginBottom: 18,
-  },
+  root: { ...StyleSheet.absoluteFillObject, overflow: 'hidden', backgroundColor: 'transparent', zIndex: 100 },
+  cover: { ...StyleSheet.absoluteFillObject, backgroundColor: COLORS.primaryDeep },
+  mark: { position: 'absolute' },
+  ring: { position: 'absolute', width: 90, height: 90, borderRadius: 45, borderWidth: 3, borderColor: '#93C5FD' },
+  words: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  wordmark: { color: COLORS.primaryDark, fontSize: 17, fontWeight: '700', letterSpacing: 6, textAlign: 'center' },
+  tagline: { color: COLORS.textSecondary, fontSize: 12, lineHeight: 18, fontWeight: '500', letterSpacing: 0.2, textAlign: 'center', paddingHorizontal: 24, marginTop: 8 },
+  holdRoot: { flex: 1, backgroundColor: COLORS.primaryDeep, alignItems: 'center', justifyContent: 'center' },
 });

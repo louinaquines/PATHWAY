@@ -42,6 +42,7 @@ import {
   TrashIcon,
   RefreshIcon,
   CheckCircleIcon,
+  BuildingIcon,
   AlertCircleIcon,
   ChevronIcon,
   ChevronLeftIcon,
@@ -625,9 +626,9 @@ export default function RequirementsScreen({ navigation, route }) {
                 <Text style={styles.checklistTitle}>{isDocumentHub ? PHASES.find(x => x.key === activePhase).title : 'Required documents'}</Text>
                 <Text style={styles.checklistSubtitle}>{receivedCount} of {requiredCount} received</Text>
               </View>
-              <View style={styles.progressValuePill}>
-                <Text style={styles.checklistPercent}>{progressPercent}%</Text>
-              </View>
+              {requiredCount > 0 && approvedCount === requiredCount
+                ? <View style={styles.completePill}><CheckCircleIcon size={14} color={COLORS.successDark} /><Text style={styles.completePillText}>Complete</Text></View>
+                : <View style={styles.progressValuePill}><Text style={styles.checklistPercent}>{progressPercent}%</Text></View>}
             </View>
             <View
               style={styles.progressTrack}
@@ -635,7 +636,7 @@ export default function RequirementsScreen({ navigation, route }) {
               accessibilityLabel="Required documents received"
               accessibilityValue={{ min: 0, max: 100, now: progressPercent }}
             >
-              <View style={[styles.progressFill, { width: `${progressPercent}%` }]} />
+              <View style={[styles.progressFill, { width: `${progressPercent}%` }, requiredCount > 0 && approvedCount === requiredCount && { backgroundColor: '#10B981' }]} />
             </View>
           <Text style={styles.checklistFootnote}>
               {requiredCount === 0
@@ -688,7 +689,7 @@ export default function RequirementsScreen({ navigation, route }) {
                 accessibilityLabel={`${docItem.label}. ${isApproved ? 'Approved' : isRejected ? 'Action needed' : isSubmitted ? 'In review' : 'Required'}. ${isExpanded ? 'Tap to collapse.' : 'Tap to expand.'}`}
               >
                 {/* Card Title & Status Badge Header */}
-                {!isDocumentHub && <StudentSurface tone={isApproved ? 'mint' : 'blue'} />}
+                
                 <View style={[styles.docHeaderRow, isExpanded && styles.docHeaderExpanded]}>
                   <View style={[
                     styles.docStatusIcon,
@@ -704,8 +705,8 @@ export default function RequirementsScreen({ navigation, route }) {
                   </View>
 
                   <View style={styles.docHeaderCopy}>
-                    <Text style={styles.docTitle} numberOfLines={isDocumentHub ? 2 : 1}>{docItem.label}</Text>
-                    {isDocumentHub && (() => {
+                    <Text style={styles.docTitle} numberOfLines={2}>{docItem.label}</Text>
+                    {(() => {
                       const st = isApproved ? ['#10B981', COLORS.successDark, 'Approved']
                         : isRejected ? ['#DC2626', COLORS.dangerDark, 'Needs changes']
                         : docItem.status === 'submitted' ? ['#F59E0B', '#B45309', ['queued', 'checking'].includes(docItem.autoReview?.status) ? 'AI checking' : 'In review']
@@ -715,39 +716,39 @@ export default function RequirementsScreen({ navigation, route }) {
                     <Text style={styles.docSubtitle} numberOfLines={1}>{headerDescription}</Text>
                   </View>
 
-                  {isDocumentHub && isNotSubmitted && !isExpanded && (
+                  {isNotSubmitted && !isExpanded && (
                     <View style={styles.uploadPill}><Text style={styles.uploadPillText}>Upload</Text></View>
                   )}
 
-                  {!isDocumentHub && isApproved && (
+                  {false && isApproved && (
                     <View style={styles.verifiedBadge}>
                       <CheckCircleIcon size={13} color={COLORS.successDark} />
                       <Text style={styles.verifiedBadgeText}>Approved</Text>
                     </View>
                   )}
 
-                  {!isDocumentHub && docItem.status === 'submitted' && (
+                  {false && docItem.status === 'submitted' && (
                     <View style={styles.pendingBadge}>
                       <Text style={styles.pendingBadgeIcon}>•</Text>
                       <Text style={styles.pendingBadgeText}>{['queued', 'checking'].includes(docItem.autoReview?.status) ? 'AI checking' : 'In review'}</Text>
                     </View>
                   )}
 
-                  {!isDocumentHub && isRejected && (
+                  {false && isRejected && (
                     <View style={styles.issueBadge}>
                       <AlertCircleIcon size={12} color={COLORS.danger} />
                       <Text style={styles.issueBadgeText}>{docItem.status === 'needs_revision' ? 'Needs update' : 'Resubmit'}</Text>
                     </View>
                   )}
 
-                  {!isDocumentHub && isNotSubmitted && (
+                  {false && isNotSubmitted && (
                     <View style={styles.requiredBadge}>
                       <Text style={styles.requiredBadgeDot}>!</Text>
                       <Text style={styles.requiredBadgeText}>{docItem.required === false ? 'Optional' : 'Required'}</Text>
                     </View>
                   )}
 
-                  {!(isDocumentHub && isNotSubmitted && !isExpanded) && <ChevronIcon size={16} color={COLORS.textMuted} expanded={isExpanded} />}
+                  {!(isNotSubmitted && !isExpanded) && <ChevronIcon size={16} color={COLORS.textMuted} expanded={isExpanded} />}
                 </View>
 
                 {isExpanded && docItem.status === 'submitted' && (
@@ -883,7 +884,14 @@ export default function RequirementsScreen({ navigation, route }) {
 
         {/* ── Footer Navigation / Submit Button ── */}
         {!isDocumentHub && <View style={styles.footerSection}>
-          <Text style={{ color: '#526174', fontSize: 14, lineHeight: 21, marginBottom: 12 }}>{canContinueToAssignment ? 'Your documents are submitted. Next, wait for a company assignment or send an optional placement request.' : 'Submit all required pre-deployment documents to continue.'}</Text>
+          <View style={styles.nextCard}>
+            <View style={styles.nextIcon}><BuildingIcon size={20} color={canContinueToAssignment ? COLORS.primary : COLORS.textMuted} /></View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={styles.nextEyebrow}>NEXT STEP</Text>
+              <Text style={styles.nextTitle}>Company placement</Text>
+              <Text style={styles.nextBody}>{canContinueToAssignment ? 'Wait for your coordinator to assign a company, or send an optional placement request.' : 'Submit all required documents to unlock this step.'}</Text>
+            </View>
+          </View>
           <MotionTouchableOpacity
             style={[styles.continueButton, isNarrowScreen && styles.continueButtonNarrow]}
             onPress={() => {
@@ -1316,6 +1324,13 @@ const styles = StyleSheet.create({
   segmentCount: { minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5, backgroundColor: '#D6E2F2', alignItems: 'center', justifyContent: 'center' },
   segmentCountOn: { backgroundColor: '#E3EEFF' },
   segmentCountText: { fontSize: 11, fontWeight: '800', color: '#5B6B82' },
+  completePill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: '#D1FAE5' },
+  completePillText: { fontSize: 12.5, fontWeight: '800', color: COLORS.successDark },
+  nextCard: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, padding: 14, borderRadius: 18, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E3EAF4', marginBottom: 12 },
+  nextIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#EAF2FF', alignItems: 'center', justifyContent: 'center' },
+  nextEyebrow: { fontSize: 10.5, fontWeight: '800', letterSpacing: 1, color: COLORS.primary },
+  nextTitle: { fontSize: 15.5, fontWeight: '700', color: '#0A1631', marginTop: 2 },
+  nextBody: { fontSize: 13, lineHeight: 19, color: '#526174', marginTop: 3 },
   docStatusLine: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 },
   docStatusDot: { width: 7, height: 7, borderRadius: 4 },
   docStatusWord: { fontSize: 12.5, fontWeight: '700' },

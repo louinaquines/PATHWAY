@@ -24,6 +24,7 @@ export default function PreDeploymentStepper({ activeStep = 1, completedSteps, o
     if (s === 'done') return 'done';
     if (step === active) return 'here';
     if (s && s !== 'locked') return s === 'review' ? 'review' : 'open';
+    if (step <= reachedStep) return 'open';   // the screen already knows this step is reachable
     if (!live) return step < active ? 'done' : step <= reachedStep ? 'open' : 'locked';
     return 'locked';
   };

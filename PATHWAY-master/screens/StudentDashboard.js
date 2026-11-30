@@ -884,7 +884,8 @@ function Gate({
         : requirements?.total ? `Upload ${Math.max(0, requirements.total - requirements.received)} more` : undefined },
     canOpenCompany ? { state: sideState(kindOf(placementStatus)), note: kindOf(placementStatus) === 'approved' ? (companyName || 'Approved') : kindOf(placementStatus) === 'review' ? 'In review' : undefined } : { state: 'locked' },
     canOpenReview ? { state: sideState(kindOf(reviewStatus)), note: kindOf(reviewStatus) === 'review' ? 'In review' : undefined } : { state: 'locked' },
-    reviewStatus === 'approved' ? { state: accountApproved && placementStatus === 'approved' ? 'current' : 'locked', note: 'See your decision' } : { state: 'locked' },
+    // Approval opens as soon as the final review is submitted (to follow the decision there).
+    reviewStatus && reviewStatus !== 'not_submitted' ? { state: 'current', note: reviewStatus === 'approved' ? 'See your decision' : 'Waiting for the decision' } : { state: 'locked' },
   ];
   setDrawerStatus(drawerStatus);
   const drawerReached = Math.max(1, drawerStatus.findIndex(x => x.state !== 'done') + 1 || 4);

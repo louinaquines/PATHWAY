@@ -1998,6 +1998,54 @@ app.post('/messages', requireUser, async (req, res) => {
   }
 });
 
+// "All sections": one request posts the announcement to every section the coordinator handles.
+// Each section gets its own announcement record (so per-section lists and email tracking keep working),
+// linked by a shared batchId; every student gets exactly one notification.
+async function announceToAllSections(req, res, cleanTitle, cleanMessage, sectionIds) {
+  // The portal sends the sections it shows (the selected term); each one is checked below.
+  const ids = Array.isArray(sectionIds) ? [...new Set(sectionIds.filter(id => typeof id === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(id)))] : [];
+  if (!ids.length || ids.length > 30) return res.status(400).json({ error: 'Choose between 1 and 30 sections.' });
+  const coordinatorRef = adminDb.collection('users').doc(req.staff.uid);
+  const now = new Date().toISOString();
+  const batchId = adminDb.collection('announcements').doc().id;
+  try {
+    let recipientCount = 0, sectionCount = 0;
+    await adminDb.runTransaction(async transaction => {
+      const [coordinatorSnap, ...sections] = await Promise.all([transaction.get(coordinatorRef), ...ids.map(id => transaction.get(adminDb.collection('sections').doc(id)))]);
+      if (!coordinatorSnap.exists || coordinatorSnap.data().role !== 'coordinator') throw Object.assign(new Error('Coordinator access required.'), { status: 403 });
+      const department = coordinatorSnap.data().department;
+      if (sections.some(section => !section.exists || section.data().coordinatorId !== req.staff.uid || section.data().department !== department)) {
+        throw Object.assign(new Error('You can only announce to your assigned sections.'), { status: 403 });
+      }
+      const studentSnaps = await Promise.all(sections.map(section => transaction.get(adminDb.collection('users').where('sectionId', '==', section.id))));
+      const bySection = sections.map((section, i) => ({ section, students: studentSnaps[i].docs.filter(item => item.data().role === 'student' && item.data().department === department) }));
+      const total = bySection.reduce((sum, row) => sum + row.students.length, 0);
+      if (total + sections.length + 1 > 480) throw Object.assign(new Error('Too many students for one announcement. Post to each section instead.'), { status: 413 });
+      for (const { section, students } of bySection) {
+        const announcementRef = adminDb.collection('announcements').doc();
+        transaction.create(announcementRef, { coordinatorId: req.staff.uid, sectionId: section.id, batchId, allSections: true, title: cleanTitle, message: cleanMessage,
+          createdAt: now, emailRecipients: Object.fromEntries(students.map(student => [student.id, require('./announcementEmail').initialRecipient(student.data())])) });
+        for (const student of students) {
+          transaction.create(adminDb.collection('notifications').doc(), indexedNotice({
+            recipientId: student.id, senderId: req.staff.uid, senderRole: 'coordinator',
+            title: cleanTitle, message: cleanMessage, type: 'announcement', announcementId: announcementRef.id, read: false, createdAt: now,
+          }));
+        }
+      }
+      recipientCount = total; sectionCount = sections.length;
+      writeAuditInTransaction(transaction, {
+        actorId: req.staff.uid, actorRole: 'coordinator', action: 'announcement.sent',
+        targetType: 'sections', targetId: 'all', details: { recipients: total, sections: sections.length, batchId },
+      });
+    });
+    return res.json({ success: true, count: recipientCount, sections: sectionCount, batchId });
+  } catch (error) {
+    if (error.status) return res.status(error.status).json({ error: error.message });
+    console.error(error);
+    return res.status(500).json({ error: 'Could not send the announcement.' });
+  }
+}
+
 app.post('/coordinator/announcements', requireStaff, async (req, res) => {
   if (req.staff.role !== 'coordinator') return res.status(403).json({ error: 'Coordinator access required.' });
   if (!allowRate(req, res, { limit: 20, windowMs: 60 * 60_000, key: request => `announcement:${request.staff.uid}` })) return;
@@ -2008,6 +2056,7 @@ app.post('/coordinator/announcements', requireStaff, async (req, res) => {
     || cleanMessage.length < 1 || cleanMessage.length > 4000) {
     return res.status(400).json({ error: 'Choose a section and enter a title (up to 120 characters) and message (up to 4,000 characters).' });
   }
+  if (sectionId === 'all') return announceToAllSections(req, res, cleanTitle, cleanMessage, req.body?.sectionIds);
   const sectionRef = adminDb.collection('sections').doc(sectionId);
   const coordinatorRef = adminDb.collection('users').doc(req.staff.uid);
   const studentsQuery = adminDb.collection('users').where('sectionId', '==', sectionId);

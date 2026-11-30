@@ -267,6 +267,7 @@ export function NotificationWorkspace({
         method: "POST",
         body: JSON.stringify({
           ...draft,
+          ...(draft.sectionId === "all" ? { sectionIds: sections.map((x) => x.id) } : {}),
           title: draft.title.trim(),
           message: draft.message.trim(),
         }),
@@ -467,8 +468,10 @@ export function NotificationWorkspace({
       </section>
       </div>}
       {draft && (() => {
-        const target = sections.find((x) => x.id === draft.sectionId);
-        const count = Array.isArray(target?.studentIds) ? target.studentIds.length : null;
+        const toAll = draft.sectionId === "all";
+        const allCount = sections.reduce((sum, x) => sum + (Array.isArray(x.studentIds) ? x.studentIds.length : 0), 0);
+        const target = toAll ? { name: "all sections" } : sections.find((x) => x.id === draft.sectionId);
+        const count = toAll ? allCount : Array.isArray(target?.studentIds) ? target.studentIds.length : null;
         const ready = draft.sectionId && draft.title.trim() && draft.message.trim();
         return (
         <PortalFormDialog label="Post announcement" className="inbox-drawer ana-dialog" closeOnBackdrop onCancel={close}>
@@ -481,7 +484,7 @@ export function NotificationWorkspace({
               {announcement ? (
                 <div className="ana-done">
                   <span aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 5 5L20 7" /></svg></span>
-                  <strong role="status">Announcement posted to {announcement.count} students.</strong>
+                  <strong role="status">Announcement posted to {announcement.count} students{announcement.sections ? ` in ${announcement.sections} sections` : ""}.</strong>
                   {announcement.announcementId && <div className="ana-email"><AnnouncementEmailDelivery announcementId={announcement.announcementId} /></div>}
                 </div>
               ) : (
@@ -489,6 +492,7 @@ export function NotificationWorkspace({
                   <label className="ana-field"><span>Send to</span>
                     <span className="ana-sel"><select required aria-label="Section" value={draft.sectionId} onChange={(e) => setDraft({ ...draft, sectionId: e.target.value })}>
                       <option value="">Choose section</option>
+                      {sections.length > 1 && <option value="all">All sections · {allCount} students</option>}
                       {sections.map((x) => <option key={x.id} value={x.id}>{x.name}{Array.isArray(x.studentIds) ? ` · ${x.studentIds.length} students` : ""}</option>)}
                     </select><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></span></label>
                   <label className="ana-field"><span>Title <em>{draft.title.length} / 120</em></span>

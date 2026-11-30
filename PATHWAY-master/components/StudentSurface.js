@@ -23,7 +23,7 @@ export default function StudentSurface({ tone = 'blue', waves = false, ambient =
         <Rect width="600" height="260" fill={`url(#${id}-glow)`} />
       </>}
     </Svg>
-    {pattern === 'logbook' ? <LogbookPattern /> : pattern === 'progress' ? <ProgressPattern /> : waves && <PaperLayers tone={tone} />}
+    {pattern === 'logbook' ? <LogbookPattern /> : pattern === 'progress' ? <ProgressPattern /> : pattern === 'settings' ? <SettingsPattern /> : waves && <PaperLayers tone={tone} />}
   </View>;
 }
 
@@ -66,6 +66,21 @@ function ProgressPattern() {
       <Rect x="252" y="94" width="22" height="76" rx="5" fill="#DCE8FB" />
       <Rect x="280" y="70" width="22" height="100" rx="5" fill="#C7DBFA" />
       <Path d="M283 58l8-10 8 10" stroke="#E0B54A" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  </View>;
+}
+
+// Settings: a large gear with a gold centre and two small toggles beside it.
+function SettingsPattern() {
+  return <View style={styles.surfaceArtwork}>
+    <Svg width="100%" height="100%" viewBox="0 0 360 170" preserveAspectRatio="xMaxYMid slice">
+      <Path d="M290 8v18M290 144v18M206 85h18M356 85h18M231 26l13 13M336 131l13 13M349 26l-13 13M244 131l-13 13" stroke="#C7DBFA" strokeWidth="22" strokeLinecap="round" />
+      <Circle cx="290" cy="85" r="56" fill="none" stroke="#C7DBFA" strokeWidth="22" />
+      <Circle cx="290" cy="85" r="20" fill="#F6D58A" />
+      <Rect x="120" y="50" width="56" height="22" rx="11" fill="#DCE8FB" />
+      <Rect x="120" y="98" width="56" height="22" rx="11" fill="#DCE8FB" />
+      <Circle cx="165" cy="61" r="7" fill="#A9C8F5" />
+      <Circle cx="131" cy="109" r="7" fill="#FFFFFF" />
     </Svg>
   </View>;
 }

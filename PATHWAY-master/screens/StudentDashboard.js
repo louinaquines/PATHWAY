@@ -1604,8 +1604,8 @@ function SettingsPanel({ student, notificationsEnabled, notificationPreferenceLo
         <Text style={styles.settingsBackText}>Profile</Text>
       </MotionTouchableOpacity>
       <View style={styles.settingsPageHeader}>
+        <StudentSurface pattern="settings" />
         <Text style={styles.settingsScreenTitle}>Settings</Text>
-        <Text style={styles.pageSub}>Manage your account and notifications.</Text>
       </View>
 
       <Card style={styles.settingsAccountCard}>
@@ -2420,7 +2420,7 @@ const styles = StyleSheet.create({
   settingsSectionTitle: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: '#0A1631' },
   settingsSectionBanner: { marginHorizontal: -15, marginTop: -15, paddingHorizontal: 15, paddingVertical: 10, overflow: 'hidden' },
   settingsSectionWatermark: { position: 'absolute', right: 8, top: 0, opacity: 0.55 },
-  settingsPageHeader: { gap: 3, marginBottom: 1 },
+  settingsPageHeader: { gap: 3, marginBottom: 1, minHeight: 126, justifyContent: 'center', overflow: 'hidden', borderRadius: 20 },
   settingsBack: {
     alignSelf: 'flex-start',
     minHeight: 34,

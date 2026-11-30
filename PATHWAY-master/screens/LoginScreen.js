@@ -127,7 +127,7 @@ export default function LoginScreen({ navigation, initialError = '', onClearInit
 
         <AuthPanel style={[styles.card, compact && styles.compactCard, { paddingBottom: (compact ? 12 : 18) + insets.bottom, paddingHorizontal: width < 360 ? 18 : 24 }]} startupProgress={startupProgress} startupTransition={startupTransition}>
           <Text variant="heading" style={[styles.formTitle, width < 360 && { fontSize: 24, lineHeight: 30 }, width >= 600 && { fontSize: 32, lineHeight: 38 }]}>Sign in</Text>
-          <Text style={[styles.formIntro, width < 360 && { fontSize: 13, lineHeight: 19 }, width >= 600 && { fontSize: 15, lineHeight: 22 }]}>Use the account your OJT coordinator gave you.</Text>
+          <Text style={[styles.formIntro, width < 360 && { fontSize: 13, lineHeight: 19 }, width >= 600 && { fontSize: 15, lineHeight: 22 }]}>Enter your username and password to continue.</Text>
 
           {(error || initialError) ? (
             <View style={styles.errorBanner} accessibilityRole="alert" accessibilityLiveRegion="polite">

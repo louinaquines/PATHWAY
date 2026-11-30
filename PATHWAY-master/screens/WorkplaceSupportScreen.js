@@ -185,7 +185,8 @@ export default function WorkplaceSupportScreen({ navigation, route }) {
           const records = summary?.records || [];
           const latest = [...records].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))[0];
           const replied = latest && (latest.status === 'Following up' || latest.status === 'Resolved');
-          const latestStatus = !latest ? '' : replied ? 'Replied' : status(latest.status);
+          // Same wording as the report list, so the card and the list never disagree.
+          const latestStatus = !latest ? '' : status(latest.status);
           const latestDate = latest ? new Date(latest.createdAt).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' }) : '';
           const count = records.length ? `${records.length}${summary?.hasMore ? '+' : ''}` : '';
           const newReply = replied && seenReply !== latest.id;
@@ -245,9 +246,9 @@ export default function WorkplaceSupportScreen({ navigation, route }) {
         {page.records.slice(0, visibleReports).map(item => <MotionTouchableOpacity key={item.id} accessibilityRole="button" accessibilityLabel={`View report, ${status(item.status)}`} onPress={() => { setDetail(null); setReportId(item.id); setView('detail'); }} style={styles.historyRow}>
           <View style={styles.historyIcon}><FileIcon size={22} color="#0765D4" /></View>
           <View style={styles.historyCopy}>
-            <Text style={styles.historyTitle}>Workplace report</Text>
+            <Text style={styles.historyTitle} numberOfLines={1}>{String(item.description || item.summary || '').trim().split('\n')[0] || 'Workplace report'}</Text>
             <Text style={styles.historyDate}>{formatReportDate(item.createdAt)}</Text>
-            <View style={styles.statusBadge}><Text style={styles.statusText}>{status(item.status)}</Text></View>
+            {(() => { const tone = STATUS_TONE[item.status] || STATUS_TONE.Submitted; return <View style={[styles.statusBadge, { backgroundColor: tone[0] }]}><Text style={[styles.statusText, { color: tone[1] }]}>{status(item.status)}</Text></View>; })()}
           </View>
           <ChevronRightIcon size={19} color="#0765D4" />
         </MotionTouchableOpacity>)}
@@ -270,6 +271,13 @@ function formatReportDate(value) {
   return Number.isNaN(date.getTime()) ? 'Date unavailable' : date.toLocaleString('en-PH', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 }
 
+// Status colours: waiting (grey), being reviewed (amber), coordinator acting (blue), done (green).
+const STATUS_TONE = {
+  Submitted: ['#EEF2F7', '#475569'],
+  'Under review': ['#FFF4DB', '#92400E'],
+  'Following up': ['#EAF3FF', '#0765D4'],
+  Resolved: ['#E6F7EF', '#0B6B47'],
+};
 const styles = StyleSheet.create({
   optionalSection: { gap: 10, paddingTop: 16, paddingBottom: 6, borderTopWidth: 1, borderTopColor: '#EDF2F8' },
   sectionHeading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },

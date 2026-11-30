@@ -38,6 +38,7 @@ import {
   BuildingIcon,
   ArrowRightIcon,
   ChevronIcon,
+  RefreshIcon,
   ChevronLeftIcon,
 } from '../components/Icons';
 
@@ -366,7 +367,7 @@ export default function CompanyScreen({ navigation, route }) {
                 placementApproved && styles.statusPillTextSuccess,
                 placementNeedsAttention && styles.statusPillTextIssue,
                 placementUnderReview && styles.statusPillTextReview,
-              ]}>{statusLabel[proposalStatus] || 'Not started'}</Text>
+              ]}>{statusLabel[proposalStatus] || 'Awaiting'}</Text>
             </View>
           </View>
           {!!reviewReason && (
@@ -389,13 +390,16 @@ export default function CompanyScreen({ navigation, route }) {
 
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>{placementApproved ? 'Assigned company' : 'Waiting for your coordinator'}</Text>
-          <Text style={styles.sectionDescription}>You can continue to Final Review once your coordinator confirms your placement.</Text>
-          {!placementApproved && <TouchableOpacity accessibilityRole="button" accessibilityState={{ busy: checking }} disabled={checking}
-            style={[styles.secondaryButton, styles.checkButton]} onPress={checkPlacementStatus}>
-            {checking && <ActivityIndicator size="small" color={COLORS.primary} />}
-            <Text style={styles.secondaryButtonText}>{checking ? 'Checking…' : 'Check placement status'}</Text>
-          </TouchableOpacity>}
-          {checkNote && <Text accessibilityLiveRegion="polite" style={[styles.checkNote, checkNote.tone === 'ok' ? styles.checkNoteOk : checkNote.tone === 'error' ? styles.checkNoteError : null]}>{checkNote.text}</Text>}
+          <Text style={styles.sectionDescription}>{placementApproved ? 'Your placement is confirmed.' : 'Final Review opens once your coordinator confirms your placement.'}</Text>
+          {!placementApproved && <View style={styles.checkRow}>
+            <Text accessibilityLiveRegion="polite" numberOfLines={1} style={[styles.checkRowNote, checkNote?.tone === 'ok' && styles.checkNoteOk, checkNote?.tone === 'error' && styles.checkNoteError]}>
+              {checkNote ? checkNote.text.replace('Still waiting for your coordinator · ', 'Checked ').replace('checked just now', 'just now') : 'Not checked yet'}
+            </Text>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Check placement status" accessibilityState={{ busy: checking }} disabled={checking} onPress={checkPlacementStatus} style={styles.checkPill}>
+              {checking ? <ActivityIndicator size="small" color={COLORS.primary} /> : <RefreshIcon size={15} color={COLORS.primary} />}
+              <Text style={styles.checkPillText}>{checking ? 'Checking…' : 'Check again'}</Text>
+            </TouchableOpacity>
+          </View>}
           {placementApproved && <>
             <Text style={styles.cardTitle}>{form.companyName || 'Company details pending'}</Text>
             <Text style={styles.cardSubtitle}>{form.companyAddress || 'Address not provided'}</Text>
@@ -404,9 +408,14 @@ export default function CompanyScreen({ navigation, route }) {
           </>}
         </View>
 
-        {canRequest && <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: requestOpen }}
-          style={styles.secondaryButton} onPress={() => setRequestOpen(open => !open)}>
-          <Text style={styles.secondaryButtonText}>{requestOpen ? 'Hide placement request' : 'Suggest a placement (optional)'}</Text>
+        {canRequest && <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: requestOpen }} accessibilityLabel={requestOpen ? 'Hide placement request' : 'Suggest a placement, optional'}
+          activeOpacity={0.8} style={styles.requestToggle} onPress={() => setRequestOpen(open => !open)}>
+          <View style={styles.flex}>
+            <Text style={styles.requestToggleTitle}>Suggest a placement</Text>
+            <Text style={styles.requestToggleSub}>{requestOpen ? 'Send your coordinator a company you found.' : 'Already found a company? Send it for review.'}</Text>
+          </View>
+          <View style={styles.optionalChip}><Text style={styles.optionalChipText}>Optional</Text></View>
+          <ChevronIcon size={18} color={COLORS.textSecondary} expanded={requestOpen} />
         </TouchableOpacity>}
 
         {showEditor && (
@@ -454,19 +463,19 @@ export default function CompanyScreen({ navigation, route }) {
                 </View>
               </View>
               <Text style={styles.formGroupTitle}>COMPANY</Text>
-              <Field label="Company name" value={form.companyName} onChangeText={value => updateField('companyName', value)} editable={showEditor} />
-              <Field label="Company address" value={form.companyAddress} onChangeText={value => updateField('companyAddress', value)} editable={showEditor} />
-              <Field label="Industry or type" value={form.companyIndustry} onChangeText={value => updateField('companyIndustry', value)} editable={showEditor} />
-              <View style={[styles.row, isNarrow && styles.formColumn]}><Field label="Company email" value={form.companyEmail} onChangeText={value => updateField('companyEmail', value)} editable={showEditor} half={!isNarrow} /><Field label="Company phone" value={form.companyPhone} onChangeText={value => updateField('companyPhone', value)} editable={showEditor} half={!isNarrow} /></View>
+              <Field label="Company name" placeholder="e.g. Lapu-Lapu Tech Solutions" value={form.companyName} onChangeText={value => updateField('companyName', value)} editable={showEditor} />
+              <Field label="Company address" placeholder="Street, barangay, city" value={form.companyAddress} onChangeText={value => updateField('companyAddress', value)} editable={showEditor} />
+              <Field label="Industry or type" placeholder="e.g. IT services, BPO, Government" value={form.companyIndustry} onChangeText={value => updateField('companyIndustry', value)} editable={showEditor} />
+              <View style={[styles.row, isNarrow && styles.formColumn]}><Field label="Company email" placeholder="hr@company.com" value={form.companyEmail} onChangeText={value => updateField('companyEmail', value)} editable={showEditor} half={!isNarrow} /><Field label="Company phone" placeholder="09XX XXX XXXX" value={form.companyPhone} onChangeText={value => updateField('companyPhone', value)} editable={showEditor} half={!isNarrow} /></View>
               <Text style={styles.formGroupTitle}>Supervisor</Text>
-              <Field label="Supervisor name" value={form.supervisorName} onChangeText={value => updateField('supervisorName', value)} editable={showEditor} />
-              <Field label="Position" value={form.supervisorPosition} onChangeText={value => updateField('supervisorPosition', value)} editable={showEditor} />
-              <View style={[styles.row, isNarrow && styles.formColumn]}><Field label="Supervisor email" value={form.supervisorEmail} onChangeText={value => updateField('supervisorEmail', value)} editable={showEditor} half={!isNarrow} /><Field label="Supervisor phone" value={form.supervisorPhone} onChangeText={value => updateField('supervisorPhone', value)} editable={showEditor} half={!isNarrow} /></View>
+              <Field label="Supervisor name" placeholder="Full name" value={form.supervisorName} onChangeText={value => updateField('supervisorName', value)} editable={showEditor} />
+              <Field label="Position" placeholder="e.g. IT Manager" value={form.supervisorPosition} onChangeText={value => updateField('supervisorPosition', value)} editable={showEditor} />
+              <View style={[styles.row, isNarrow && styles.formColumn]}><Field label="Supervisor email" placeholder="name@company.com" value={form.supervisorEmail} onChangeText={value => updateField('supervisorEmail', value)} editable={showEditor} half={!isNarrow} /><Field label="Supervisor phone" placeholder="09XX XXX XXXX" value={form.supervisorPhone} onChangeText={value => updateField('supervisorPhone', value)} editable={showEditor} half={!isNarrow} /></View>
               <Text style={styles.formGroupTitle}>INTERNSHIP DETAILS</Text>
-              <Field label="Internship role or department" value={form.internshipRole} onChangeText={value => updateField('internshipRole', value)} editable={showEditor} />
+              <Field label="Internship role or department" placeholder="e.g. Web development, IT support" value={form.internshipRole} onChangeText={value => updateField('internshipRole', value)} editable={showEditor} />
               <View style={[styles.row, isNarrow && styles.formColumn]}><PlacementDateField label="Start date" value={form.startDate} onChangeText={value => { updateField('startDate', value); if (form.endDate && form.endDate < value) updateField('endDate', ''); }} editable={showEditor} half={!isNarrow} /><PlacementDateField label="End date" value={form.endDate} onChangeText={value => updateField('endDate', value)} editable={showEditor} half={!isNarrow} minimumDate={form.startDate} /></View>
               <WorkArrangementField value={form.workArrangement} onChange={value => updateField('workArrangement', value)} editable={showEditor && !saving} />
-              <Field label="Additional notes" value={form.notes} onChangeText={value => updateField('notes', value)} editable={showEditor} multiline />
+              <Field label="Additional notes" placeholder="Anything your coordinator should know (optional)" value={form.notes} onChangeText={value => updateField('notes', value)} editable={showEditor} multiline />
               <View style={[styles.actionRow, isNarrow && styles.actionColumn]}>
                 <TouchableOpacity accessibilityRole="button" style={[styles.secondaryButton, isNarrow && styles.stackedButton]} onPress={() => saveProposal('draft')} disabled={saving}><Text style={styles.secondaryButtonText}>{saving ? 'Saving...' : 'Save draft'}</Text></TouchableOpacity>
                 <MotionTouchableOpacity accessibilityRole="button" style={[styles.primaryButton, isNarrow && styles.stackedButton]} onPress={() => saveProposal('pending_review')} disabled={saving}><Text style={styles.primaryButtonText}>{saving ? 'Submitting...' : 'Send request'}</Text></MotionTouchableOpacity>
@@ -605,11 +614,11 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   cardTitle: { color: COLORS.textPrimary, fontSize: 14, fontWeight: '800' },
   cardSubtitle: { color: COLORS.textSecondary, fontSize: 12, lineHeight: 17, marginTop: 3 },
-  statusPill: { maxWidth: 112, backgroundColor: COLORS.surfaceMuted, borderRadius: 20, paddingHorizontal: 8, paddingVertical: 5, flexShrink: 0 },
+  statusPill: { maxWidth: 112, backgroundColor: '#FEF3C7', borderRadius: 20, paddingHorizontal: 10, paddingVertical: 5, flexShrink: 0 },
   statusPillSuccess: { backgroundColor: COLORS.successSubtle },
   statusPillIssue: { backgroundColor: COLORS.dangerSubtle },
   statusPillReview: { backgroundColor: COLORS.warningSubtle },
-  statusPillText: { color: COLORS.textSecondary, fontSize: 10, fontWeight: '800', textAlign: 'center' },
+  statusPillText: { color: '#B45309', fontSize: 11.5, fontWeight: '800', textAlign: 'center' },
   statusPillTextSuccess: { color: COLORS.successDark },
   statusPillTextIssue: { color: COLORS.dangerDark },
   statusPillTextReview: { color: COLORS.warningDark },
@@ -648,6 +657,15 @@ const styles = StyleSheet.create({
   primaryButton: { flex: 1, backgroundColor: COLORS.primary, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingVertical: 14, ...SHADOWS.soft },
   primaryButtonText: { color: '#FFF', fontWeight: '800', fontSize: 13 },
   secondaryButton: { flex: 1, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.surface, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingVertical: 14 },
+  checkRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#EEF2F7' },
+  checkRowNote: { flex: 1, fontSize: 12.5, color: '#6B7A90' },
+  checkPill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: '#EAF2FF' },
+  checkPillText: { fontSize: 13, fontWeight: '700', color: COLORS.primary },
+  requestToggle: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 14, borderRadius: 18, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E3EAF4', marginBottom: 12 },
+  requestToggleTitle: { fontSize: 15, fontWeight: '700', color: '#0A1631' },
+  requestToggleSub: { fontSize: 12.5, color: '#6B7A90', marginTop: 2 },
+  optionalChip: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, backgroundColor: '#F1F5F9' },
+  optionalChipText: { fontSize: 11, fontWeight: '700', color: '#64748B' },
   checkButton: { flex: 0, flexDirection: 'row', gap: 8, marginTop: 12 },
   checkNote: { marginTop: 10, fontSize: 12, lineHeight: 17, color: COLORS.textMuted, textAlign: 'center' },
   checkNoteOk: { color: COLORS.success || '#15803d', fontWeight: '700' },

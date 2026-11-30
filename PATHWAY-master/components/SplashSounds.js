@@ -7,7 +7,8 @@ import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
 
 const SRC = {
   rise: require('../assets/sounds/splash-rise.wav'),
-  step: require('../assets/sounds/splash-step.wav'),
+  step1: require('../assets/sounds/splash-step1.wav'),   // sneaker: heel tap + thump + scuff
+  step2: require('../assets/sounds/splash-step2.wav'),
   tick1: require('../assets/sounds/splash-tick1.wav'),
   tick2: require('../assets/sounds/splash-tick2.wav'),
   tick3: require('../assets/sounds/splash-tick3.wav'),
@@ -16,13 +17,13 @@ const SRC = {
   whoosh: require('../assets/sounds/splash-whoosh.wav'),
   logo: require('../assets/sounds/splash-logo.wav'),
 };
-const VOLUME = { rise: 0.4, step: 0.32, tick1: 0.4, tick2: 0.4, tick3: 0.4, shimmer: 0.38, cheer: 0.45, whoosh: 0.35, logo: 0.5 };
+const VOLUME = { rise: 0.4, step: 0.5, tick1: 0.4, tick2: 0.4, tick3: 0.4, shimmer: 0.38, cheer: 0.45, whoosh: 0.35, logo: 0.5 };
 
 export function useSplashSounds() {
   const players = {
     rise: useAudioPlayer(SRC.rise),
-    stepA: useAudioPlayer(SRC.step),
-    stepB: useAudioPlayer(SRC.step),
+    stepA: useAudioPlayer(SRC.step1),
+    stepB: useAudioPlayer(SRC.step2),
     tick1: useAudioPlayer(SRC.tick1),
     tick2: useAudioPlayer(SRC.tick2),
     tick3: useAudioPlayer(SRC.tick3),

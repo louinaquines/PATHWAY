@@ -128,7 +128,8 @@ export default function AnimatedSplash({ appReady, destination, progress: legacy
   const soundOn = useSharedValue(0), logoOn = useSharedValue(1);
   useEffect(() => {
     AsyncStorage.getItem('pathway:splashSoundsPlayed')
-      .then(seen => { if (!seen) { soundOn.value = 1; AsyncStorage.setItem('pathway:splashSoundsPlayed', '1').catch(() => {}); } })
+      .then(seen => { if (!seen || __DEV__) { soundOn.value = 1;   // dev builds always play the full set for testing
+ AsyncStorage.setItem('pathway:splashSoundsPlayed', '1').catch(() => {}); } })
       .catch(() => {});
   }, []);
   const signXs = signs.map(sg => sg.x);

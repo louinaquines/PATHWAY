@@ -1128,7 +1128,7 @@ function LogsPanel({ logbook, openAttendance, openProgress, logbookRecords = [],
 
       {/* ── Page header ── */}
       <View style={styles.logsPageHeader}>
-        <StudentSurface waves />
+        <StudentSurface pattern="logbook" />
         <ScreenEntrance delay={100} style={[styles.logsGuide, width < 370 && styles.logsGuideCompact]}><Image source={require('../assets/pathway-guide-writing.png')} resizeMode="contain" accessible={false} style={{ width: '100%', height: '100%' }} /></ScreenEntrance>
         {(() => { const parts = attLoading ? ['Checking your logs…'] : logsSummary({ todayLog, attLogs, metrics }); return <GuideBubble style={styles.guideBubble} tone={logsTone(parts)} parts={parts} />; })()}
       </View>
@@ -1415,7 +1415,7 @@ function ProgressPanel({ student, metrics, attendance, logbook, openAttendance, 
     <ScrollView style={styles.logsPage} contentContainerStyle={[styles.scroll, styles.progressScroll]} showsVerticalScrollIndicator={false}>
       <StudentSurface tone="page" />
       <View style={styles.progressScreenHeader}>
-        <StudentSurface waves />
+        <StudentSurface pattern="progress" />
         <ScreenEntrance delay={100} style={styles.progressGuide}><Image source={progressBubble.tone === 'danger' ? require('../assets/pathway-guide-worried.png') : require('../assets/pathway-guide-progress.png')} resizeMode="contain" accessible={false} style={{ width: '100%', height: '100%' }} /></ScreenEntrance>
         <GuideBubble style={styles.guideBubble} tone={progressBubble.tone} parts={progressBubble.parts} />
       </View>

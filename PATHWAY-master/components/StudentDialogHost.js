@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import Modal from './BackdropModal';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -11,22 +11,28 @@ import AnimatedGuide from './AnimatedGuide';
 // Queue feedback instead of letting simultaneous errors replace a confirmation.
 export default function StudentDialogHost() {
   const [queue, setQueue] = useState([]);
-  useEffect(() => registerStudentDialog(dialog => setQueue(current => [...current, dialog])), []);
-  const dialog = queue[0];
+  const nextId = useRef(0);
+  useEffect(() => registerStudentDialog(dialog => setQueue(current => [...current, { ...dialog, id: ++nextId.current }])), []);
+  const current = queue[0];
+  // Keep the last dialog rendered while the modal fades out, so it doesn't empty or swap mid-exit.
+  const lastShown = useRef(null);
+  if (current) lastShown.current = current;
+  const dialog = current || lastShown.current;
   const finish = action => {
+    if (!current) return;   // ignore taps on the fading copy
     setQueue(current => current.slice(1));
     action?.onPress?.();
   };
-  const dismiss = () => finish(dialog?.buttons.find(action => action.style === 'cancel'));
+  const dismiss = () => { if (current) finish(current.buttons.find(action => action.style === 'cancel')); };
   return (
-    <Modal visible={Boolean(dialog)} transparent animationType="fade" onRequestClose={dismiss}>
+    <Modal visible={Boolean(current)} transparent animationType="fade" onRequestClose={dismiss}>
       <SafeAreaView style={styles.overlay}>
         <View style={styles.card} accessibilityViewIsModal>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close dialog" onPress={dismiss} style={styles.close}>
             <CloseIcon size={20} color={COLORS.textSecondary} />
           </TouchableOpacity>
           <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
-            {dialog?.isError && <AnimatedGuide key={queue.length + (dialog?.title || '')} tone="error" style={styles.character} />}
+            {dialog?.isError && <AnimatedGuide key={dialog?.id} tone="error" style={styles.character} />}
             <Text accessibilityRole="header" style={[styles.title, dialog?.isError && styles.centered]}>{dialog?.title}</Text>
             {dialog?.message ? <Text accessibilityLiveRegion="polite" style={[styles.message, dialog?.isError && styles.centered]}>{dialog.message}</Text> : null}
           </ScrollView>

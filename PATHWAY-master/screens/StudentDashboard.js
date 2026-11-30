@@ -620,8 +620,8 @@ function DockTab({ label, Icon, active, reducedMotion, hasUnread, onPress }) {
     backgroundColor: on.value > 0.5 ? COLORS.primarySubtle : '#EEF2F8',
     transform: [{ scaleX: (0.55 + Math.max(on.value, hover.value * 0.85) * 0.45) * (1 - press.value * 0.08) }, { scaleY: 1 - press.value * 0.08 }],
   }));
-  const iconSt = useAnimatedStyle(() => ({ transform: [{ translateY: 8 * (1 - on.value) - hover.value * 2 }, { scale: 1 + hover.value * 0.06 - press.value * 0.06 }] }));
-  const labelSt = useAnimatedStyle(() => ({ opacity: interpolate(on.value, [0.4, 1], [0, 1], Extrapolation.CLAMP), transform: [{ translateY: (1 - on.value) * 6 }, { scale: 0.9 + on.value * 0.1 }] }));
+  const iconSt = useAnimatedStyle(() => { const v = Math.max(on.value, hover.value); return { transform: [{ translateY: 8 * (1 - v) }, { scale: 1 - press.value * 0.06 }] }; });
+  const labelSt = useAnimatedStyle(() => { const v = Math.max(on.value, hover.value); return { opacity: interpolate(v, [0.4, 1], [0, 1], Extrapolation.CLAMP), transform: [{ translateY: (1 - v) * 6 }, { scale: 0.9 + v * 0.1 }] }; });
   const tint = active ? COLORS.primaryDark : hovered ? COLORS.primary : COLORS.textMuted;
   return (
     <Pressable
@@ -637,11 +637,11 @@ function DockTab({ label, Icon, active, reducedMotion, hasUnread, onPress }) {
       onBlur={() => setFocused(false)}
       style={[styles.dockTab, focused && styles.dockTabFocus]}
     >
+      <Reanimated.View style={[styles.dockPill, pillSt]} />
       <Reanimated.View style={iconSt}>
-        <Reanimated.View style={[styles.dockPill, pillSt]} />
         <View style={styles.tabIconContainer}><Icon size={21} color={tint} hasUnread={hasUnread} /></View>
       </Reanimated.View>
-      <Reanimated.Text style={[styles.tabLabel, styles.tabLabelActive, labelSt]} numberOfLines={1}>{label}</Reanimated.Text>
+      <Reanimated.Text style={[styles.tabLabel, active ? styles.tabLabelActive : styles.tabLabelHover, labelSt]} numberOfLines={1}>{label}</Reanimated.Text>
     </Pressable>
   );
 }
@@ -2539,7 +2539,8 @@ const styles = StyleSheet.create({
   punchStamp: { right: 22, bottom: 78 },
   dockTab: { flex: 1, minHeight: 54, alignItems: 'center', justifyContent: 'center', borderRadius: 16, borderWidth: 2, borderColor: 'transparent', ...Platform.select({ web: { cursor: 'pointer' }, default: {} }) },
   dockTabFocus: { borderColor: COLORS.focusRing },
-  dockPill: { position: 'absolute', left: -7, right: -7, top: -4, bottom: -4, borderRadius: 999 },
+  dockPill: { position: 'absolute', left: 4, right: 4, top: 3, bottom: 3, borderRadius: 14 },
+  tabLabelHover: { color: COLORS.primary, fontWeight: '700' },
   tabLabel: { color: COLORS.textMuted, fontSize: 11, fontWeight: '600', marginTop: 2 },
   tabLabelActive: { color: COLORS.primaryDark, fontWeight: '700' },
   centerNavLabelColumn: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', gap: 1, borderWidth: 1, borderColor: 'transparent' },

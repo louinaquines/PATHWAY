@@ -70,7 +70,11 @@ export default function PostedAnnouncements({ section, switcher, refreshKey = 0 
               <div className="pa-seen-top"><span><Icon name="eye" size={15} /> Seen by {seen.seen} of {total}</span>
                 {seen.unseen.length > 0 && <button type="button" className="rq-link" onClick={remind} disabled={reminding}>{reminding ? 'Sending…' : `Remind the ${seen.unseen.length} who haven’t seen it`}</button>}</div>
               <i className="pa-bar"><em style={{ width: `${total ? (seen.seen / total) * 100 : 0}%` }} /></i>
-              {seen.unseen.length > 0 && <div className="pa-chips">{seen.unseen.slice(0, 30).map(s => <span key={s.id}><b>{initials(s.name)}</b>{s.name}</span>)}{seen.unseen.length > 30 && <span>+{seen.unseen.length - 30} more</span>}</div>}
+              {(() => {
+                // Everyone who got it: students who have seen it are shaded, the rest stay plain.
+                const people = [...seen.unseen.map(s => ({ ...s, read: false })), ...(seen.seenList || []).map(s => ({ ...s, read: true }))];
+                return people.length > 0 && <div className="pa-chips">{people.slice(0, 40).map(s => <span key={s.id} className={s.read ? 'is-seen' : ''} title={s.read ? 'Seen' : 'Not seen yet'}><b>{initials(s.name)}</b>{s.name}{s.read && <Icon name="check" size={12} />}</span>)}{people.length > 40 && <span>+{people.length - 40} more</span>}</div>;
+              })()}
               {note && <p className="pa-note" role="status">{note}</p>}
             </>}
           </div>

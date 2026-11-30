@@ -37,7 +37,7 @@ function installAnnouncementList({ app, db, requireStaff, coordinatorSection, al
       const names = record.emailRecipients || {};
       const seen = [], unseen = [];
       for (const n of list) { const d = n.data(); (d.read ? seen : unseen).push({ id: d.recipientId, name: names[d.recipientId]?.name || 'Student' }); }
-      return res.json({ total: list.length, seen: seen.length, unseen });
+      return res.json({ total: list.length, seen: seen.length, unseen, seenList: seen });
     } catch (error) { return res.status(error.status || 500).json({ error: error.status ? error.message : 'Could not load who has seen it.' }); }
   });
   app.post('/coordinator/announcements/:announcementId/remind', requireStaff, async (req, res) => {

@@ -34,17 +34,22 @@ export default function StudentSuccessHost() {
     return () => { clearTimeout(timer); animation.stop(); };
   }, [feedback, reducedMotion, progress]);
   const close = () => setFeedback(null);
+  // Keep the last message on screen while the modal fades out, so the card never
+  // flips to the default (celebrating) character or loses its text mid-exit.
+  const lastShown = useRef(null);
+  if (feedback) lastShown.current = feedback;
+  const shown = feedback || lastShown.current;
   return (
     <Modal visible={!!feedback} transparent animationType="none" onRequestClose={close}>
       <SafeAreaView style={styles.overlay}>
         <Animated.View style={[styles.card, { opacity: progress, transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] }]} accessibilityViewIsModal>
           <ScrollView contentContainerStyle={styles.body}>
-            <AnimatedGuide key={feedback?.key} tone={feedback?.tone === 'error' ? 'error' : 'success'} style={styles.character} />
-            <Text accessibilityRole="header" style={styles.title}>{feedback?.title}</Text>
-            <Text accessibilityLiveRegion="polite" style={styles.message}>{feedback?.message}</Text>
+            <AnimatedGuide key={shown?.key} tone={shown?.tone === 'error' ? 'error' : 'success'} style={styles.character} />
+            <Text accessibilityRole="header" style={styles.title}>{shown?.title}</Text>
+            <Text accessibilityLiveRegion="polite" style={styles.message}>{shown?.message}</Text>
           </ScrollView>
-          <MotionTouchableOpacity style={[styles.button, feedback?.tone === 'error' && styles.buttonError]} onPress={close} accessibilityRole="button" accessibilityLabel={feedback?.tone === 'error' ? 'OK' : 'Continue'}>
-            <Text style={styles.buttonText}>{feedback?.tone === 'error' ? 'OK' : 'Continue'}</Text>
+          <MotionTouchableOpacity style={[styles.button, shown?.tone === 'error' && styles.buttonError]} onPress={close} accessibilityRole="button" accessibilityLabel={shown?.tone === 'error' ? 'OK' : 'Continue'}>
+            <Text style={styles.buttonText}>{shown?.tone === 'error' ? 'OK' : 'Continue'}</Text>
           </MotionTouchableOpacity>
         </Animated.View>
       </SafeAreaView>

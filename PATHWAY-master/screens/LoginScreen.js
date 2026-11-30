@@ -126,8 +126,11 @@ export default function LoginScreen({ navigation, initialError = '', onClearInit
         />
 
         <AuthPanel style={[styles.card, compact && styles.compactCard, { paddingBottom: (compact ? 12 : 18) + insets.bottom, paddingHorizontal: width < 360 ? 18 : 24 }]} startupProgress={startupProgress} startupTransition={startupTransition}>
-          <Text variant="heading" style={styles.formTitle}>Sign in</Text>
-          <Text style={styles.formIntro}>Sign in with your coordinator-issued account.</Text>
+          <View style={styles.formHead}>
+            <View style={styles.formKicker}><View style={styles.formKickerDot} /><Text style={styles.formKickerText}>Student account</Text></View>
+            <Text variant="heading" style={styles.formTitle}>Sign in</Text>
+            <Text style={styles.formIntro}>Use the username your coordinator gave you.</Text>
+          </View>
 
           {(error || initialError) ? (
             <View style={styles.errorBanner} accessibilityRole="alert" accessibilityLiveRegion="polite">
@@ -162,7 +165,12 @@ export default function LoginScreen({ navigation, initialError = '', onClearInit
           </View>
 
           {/* Password Input */}
-          <Text style={styles.label}>Password</Text>
+          <View style={styles.labelRow}>
+            <Text style={[styles.label, styles.labelInRow]}>Password</Text>
+            <TouchableOpacity onPress={() => navigation.navigate('ForgotPassword')} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel="Forgot password" disabled={loading}>
+              <Text style={styles.forgotBtnText}>Forgot password?</Text>
+            </TouchableOpacity>
+          </View>
           <View style={[styles.inputContainer, isFocusedPass && styles.inputContainerFocused]}>
             <View style={styles.inputIcon}>
               <LockIcon size={19} color={isFocusedPass ? COLORS.secondary : COLORS.textMuted} />
@@ -200,16 +208,6 @@ export default function LoginScreen({ navigation, initialError = '', onClearInit
             </TouchableOpacity>
           </View>
 
-          <TouchableOpacity
-            onPress={() => navigation.navigate('ForgotPassword')}
-            style={styles.forgotBtn}
-            activeOpacity={0.7}
-            accessibilityRole="button"
-            accessibilityLabel="Forgot password"
-            disabled={loading}
-          >
-            <Text style={styles.forgotBtnText}>Forgot password?</Text>
-          </TouchableOpacity>
 
           <MotionTouchableOpacity
             style={[styles.signInBtn, loading && { opacity: 0.7 }]}
@@ -226,8 +224,17 @@ export default function LoginScreen({ navigation, initialError = '', onClearInit
             )}
           </MotionTouchableOpacity>
 
-          <View style={styles.securityNote}><LockIcon size={15} color={COLORS.textMuted} /><Text style={styles.securityText}>Change your password on your first sign-in.</Text></View>
-          <Text style={[styles.formIntro, { textAlign: 'center' }]}>Need an account? Contact your OJT coordinator.</Text>
+          <View style={styles.helpCard}>
+            <View style={styles.helpRow}>
+              <View style={styles.helpIcon}><LockIcon size={14} color={COLORS.primary} /></View>
+              <Text style={styles.helpText}>First time here? You'll set a new password after signing in.</Text>
+            </View>
+            <View style={styles.helpDivider} />
+            <View style={styles.helpRow}>
+              <View style={styles.helpIcon}><UserIcon size={14} color={COLORS.primary} /></View>
+              <Text style={styles.helpText}>No account yet? Ask your OJT coordinator.</Text>
+            </View>
+          </View>
         </AuthPanel>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -263,7 +270,18 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.md,
     padding: 4,
   },
-  formTitle: { fontSize: 23, fontWeight: '700', color: COLORS.textPrimary },
+  formHead: { marginBottom: 6 },
+  formKicker: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: '#EAF2FF', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginBottom: 10 },
+  formKickerDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#F2B705' },
+  formKickerText: { fontSize: 11.5, fontWeight: '800', color: COLORS.primary, letterSpacing: 0.3 },
+  formTitle: { fontSize: 26, fontWeight: '800', color: '#0A1631', letterSpacing: -0.3 },
+  labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 14, marginBottom: 7 },
+  labelInRow: { marginTop: 0, marginBottom: 0 },
+  helpCard: { marginTop: 22, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E6EEF9', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 4 },
+  helpRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 },
+  helpIcon: { width: 28, height: 28, borderRadius: 8, backgroundColor: '#EAF2FF', alignItems: 'center', justifyContent: 'center' },
+  helpText: { flex: 1, fontSize: 12.5, lineHeight: 18, color: '#526174' },
+  helpDivider: { height: 1, backgroundColor: '#EEF2F7', marginLeft: 38 },
   securityNote: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', marginTop: 20, paddingTop: 18, borderTopWidth: 1, borderTopColor: COLORS.border },
   securityText: { flexShrink: 1, textAlign: 'center', fontSize: 12, lineHeight: 18, color: COLORS.textSecondary },
   authTabActive: {
@@ -283,10 +301,10 @@ const styles = StyleSheet.create({
   authTabActiveText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
   authTabText: { color: COLORS.textSecondary, fontSize: 14, fontWeight: '700' },
   formIntro: {
-    fontSize: 13,
-    color: COLORS.textSecondary,
-    marginTop: 8,
-    marginBottom: 20,
+    fontSize: 13.5,
+    color: '#526174',
+    marginTop: 4,
+    marginBottom: 14,
     lineHeight: 20,
   },
   errorBanner: {
@@ -313,17 +331,17 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.textSecondary,
     marginBottom: 7,
-    marginTop: 10,
+    marginTop: 14,
     letterSpacing: 0.2,
   },
   inputContainer: {
     minHeight: 54,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.background,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1.5,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.md,
+    borderColor: '#E1E9F5',
+    borderRadius: 14,
     paddingHorizontal: 12,
   },
   inputContainerFocused: {
@@ -365,11 +383,11 @@ const styles = StyleSheet.create({
     gap: 10,
     minHeight: 54,
     backgroundColor: COLORS.primary,
-    borderRadius: RADIUS.md,
+    borderRadius: 14,
     paddingVertical: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 10,
+    marginTop: 22,
     ...SHADOWS.hover,
   },
   signInBtnText: {

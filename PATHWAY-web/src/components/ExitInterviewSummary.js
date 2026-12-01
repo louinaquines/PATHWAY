@@ -22,7 +22,7 @@ export default function ExitInterviewSummary({ refreshKey = 0, open = false, onC
   }, [open, onClose]);
   if (!open) return null;
   const rows = [...(data?.companies || [])].sort((a, b) => Number(a.hidden) - Number(b.hidden) || b.responses - a.responses);
-  // Left drawer: one card per company.
+  // Right drawer: one card per company.
   return createPortal(<div className="wu-drawer-wrap" role="presentation" onClick={e => { if (e.target === e.currentTarget) onClose?.(); }}>
     <aside className="wu-drawer" role="dialog" aria-modal="true" aria-label="Company feedback from exit interviews">
       <header className="wu-drawer-head">

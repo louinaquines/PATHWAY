@@ -35,6 +35,7 @@ import ProgressScreen from './screens/ProgressScreen';
 import PlacementDetailsScreen from './screens/PlacementDetailsScreen';
 import NotificationsScreen from './screens/NotificationsScreen';
 import WorkplaceSupportScreen from './screens/WorkplaceSupportScreen';
+import OjtCompletionScreen from './screens/OjtCompletionScreen';
 import ActivityHistoryScreen from './screens/ActivityHistoryScreen';
 import SettingsInfoScreen from './screens/SettingsInfoScreen';
 
@@ -70,6 +71,7 @@ const ProgressWithMotion = withStudentMotion(ProgressScreen);
 const PlacementDetailsWithMotion = withStudentMotion(PlacementDetailsScreen);
 const NotificationsWithMotion = withStudentMotion(NotificationsScreen);
 const WorkplaceSupportWithMotion = withStudentMotion(WorkplaceSupportScreen);
+const OjtCompletionWithMotion = withStudentMotion(OjtCompletionScreen);
 const ActivityHistoryWithMotion = withStudentMotion(ActivityHistoryScreen);
 
 export default function App() {
@@ -223,6 +225,7 @@ export default function App() {
         <Stack.Screen name="PlacementDetails" component={PlacementDetailsWithMotion} />
         <Stack.Screen name="Notifications" component={NotificationsWithMotion} />
         <Stack.Screen name="WorkplaceSupport" component={WorkplaceSupportWithMotion} />
+        <Stack.Screen name="OjtCompletion" component={OjtCompletionWithMotion} />
         <Stack.Screen name="ActivityHistory" component={ActivityHistoryWithMotion} />
         <Stack.Screen name="Appearance" component={SettingsInfoScreen} />
         <Stack.Screen name="HelpCenter" component={SettingsInfoScreen} />

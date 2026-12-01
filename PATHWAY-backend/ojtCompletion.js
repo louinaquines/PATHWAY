@@ -84,7 +84,7 @@ function installOjtCompletion({ app, db, requireUser, requireStaff, coordinatorS
       tx.set(ref, { studentId: req.user.uid, studentName: nameOf(state.data), sectionId: state.data.sectionId || null,
         department: state.data.department || null, termId: state.section?.termId || null,
         companyId: state.data.companyId || state.data.assignedCompanyId || null,
-        companyName: state.data.companyName || state.data.assignedCompanyName || null,
+        companyName: state.data.companyName || state.data.company || state.data.assignedCompanyName || null,
         ratings, recommend: body.recommend, tasks, problems: clean(body.problems, 2000), suggestions: clean(body.suggestions, 2000),
         submittedAt: now });
     });
@@ -171,9 +171,16 @@ function installOjtCompletion({ app, db, requireUser, requireStaff, coordinatorS
     if (req.staff.role !== 'coordinator') throw fail(403, 'Coordinator access required.');
     res.set('Cache-Control', 'private, no-store');
     const snap = await db.collection('exitInterviews').where('department', '==', req.staff.data.department).limit(2000).get();
+    // Older answers may lack the company; fill it in from the student's record.
+    const missing = snap.docs.filter(doc => !doc.data().companyId && !doc.data().companyName).map(doc => doc.data().studentId).filter(id => ID.test(id || ''));
+    const live = {};
+    if (missing.length) {
+      const users = await db.getAll(...missing.map(id => db.collection('users').doc(id)));
+      for (const u of users) if (u.exists) live[u.id] = { companyId: u.data().companyId || null, companyName: u.data().companyName || u.data().company || null };
+    }
     const byCompany = new Map();
     for (const doc of snap.docs) {
-      const d = doc.data();
+      const d = { ...doc.data(), ...(live[doc.data().studentId] || {}) };
       const key = d.companyId || d.companyName || 'unknown';
       if (!byCompany.has(key)) byCompany.set(key, { companyId: d.companyId || null, companyName: d.companyName || 'Unassigned company', n: 0, sums: {}, recommend: 0 });
       const row = byCompany.get(key);

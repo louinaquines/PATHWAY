@@ -43,9 +43,15 @@ export function wrapUpMissing(exit, reflection) {
   ].filter(Boolean);
 }
 
-const Stars = ({ value }) => <span className="wu-stars" aria-label={`${value} of 5`}>
-  {[1, 2, 3, 4, 5].map(n => <i key={n} data-on={n <= value || undefined} />)}<b>{value}/5</b>
-</span>;
+// A 1–5 score as a short bar, coloured by how good it is.
+const Score = ({ value }) => {
+  const tone = value >= 4 ? 'good' : value === 3 ? 'mid' : 'low';
+  return <span className="wu-score" data-tone={tone} aria-label={`${value} of 5`}>
+    <span className="wu-score-track"><i style={{ width: `${(value / 5) * 100}%` }} /></span><b>{value}<small>/5</small></b>
+  </span>;
+};
+const initials = name => String(name || '?').split(/[ ,]+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+const shortDate = v => (v ? new Date(v).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' }) : '');
 
 export default function OjtWrapUpReview({ row, onClose, onReviewed }) {
   const [comment, setComment] = useState('');
@@ -71,29 +77,35 @@ export default function OjtWrapUpReview({ row, onClose, onReviewed }) {
   };
 
   return <PortalFormDialog label={`OJT wrap-up for ${row.student}`} className="inbox-drawer ana-dialog wu-dialog" closeOnBackdrop onCancel={onClose}>
-    <header className="ana-head">
-      <div><h2>{row.student}</h2><p>Exit interview and reflection</p></div>
+    <header className="ana-head wu-head">
+      <div className="wu-who">
+        <i className="wu-av">{initials(row.student)}</i>
+        <div><h2>{row.student}</h2><p>{row.company || 'No company'} · OJT wrap-up</p></div>
+      </div>
       <button type="button" className="plt-x" onClick={onClose} aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button>
     </header>
     <div className="ana-body wu-body">
       <section className="wu-block">
-        <h3>Exit interview <small>{exit?.submittedAt ? `Submitted ${new Date(exit.submittedAt).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' })}` : 'Not submitted yet'}</small></h3>
+        <div className="wu-block-head"><h3>Exit interview</h3><span className="wu-pill" data-tone={exit?.submittedAt ? 'done' : 'todo'}>{exit?.submittedAt ? `Submitted ${shortDate(exit.submittedAt)}` : 'Not submitted'}</span></div>
         {exit?.submittedAt ? <>
-          <ul className="wu-ratings">{RATING_LABELS.map(([k, label]) => <li key={k}><span>{label}</span><Stars value={Number(exit.ratings?.[k] || 0)} /></li>)}</ul>
-          <p className="wu-line"><span>Would recommend {exit.companyName || 'this company'}</span><b data-tone={exit.recommend}>{RECOMMEND[exit.recommend] || '—'}</b></p>
-          <dl className="wu-answers">
-            <dt>Main tasks</dt><dd>{exit.tasks}</dd>
-            {exit.problems && <><dt>Problems at the company</dt><dd>{exit.problems}</dd></>}
-            {exit.suggestions && <><dt>Suggestions for the program</dt><dd>{exit.suggestions}</dd></>}
-          </dl>
+          <div className="wu-card">
+            <ul className="wu-ratings">{RATING_LABELS.map(([k, label]) => <li key={k}><span>{label}</span><Score value={Number(exit.ratings?.[k] || 0)} /></li>)}</ul>
+            <div className="wu-recommend"><span>Would recommend {exit.companyName || 'this company'}</span><b data-tone={exit.recommend}>{RECOMMEND[exit.recommend] || '—'}</b></div>
+          </div>
+          <div className="wu-answers">
+            <div className="wu-answer"><span className="wu-q">Main tasks</span><p>{exit.tasks}</p></div>
+            {exit.problems && <div className="wu-answer"><span className="wu-q">Problems at the company</span><p>{exit.problems}</p></div>}
+            {exit.suggestions && <div className="wu-answer"><span className="wu-q">Suggestions for the program</span><p>{exit.suggestions}</p></div>}
+          </div>
         </> : <p className="wu-empty">The student hasn’t answered yet.</p>}
       </section>
 
       <section className="wu-block">
-        <h3>Reflection <small>{reflection?.status === 'accepted' ? 'Accepted' : reflection?.status === 'submitted' ? `Submitted · ${reflection.wordCount} words` : reflection?.status === 'revision' ? 'Sent back for revision' : reflection?.status === 'draft' ? 'Draft in progress' : 'Not started'}</small></h3>
-        {reflection && reflection.status !== 'draft' ? <dl className="wu-answers">
-          {REFLECTION_LABELS.map(([k, label]) => <div key={k}><dt>{label}</dt><dd>{reflection.answers?.[k] || '—'}</dd></div>)}
-        </dl> : <p className="wu-empty">Nothing to review yet.</p>}
+        <div className="wu-block-head"><h3>Reflection{reflection?.wordCount ? <small> · {reflection.wordCount} words</small> : null}</h3>
+          {(() => { const st = reflection?.status; const [tone, label] = st === 'accepted' ? ['done', 'Accepted'] : st === 'submitted' ? ['review', 'Waiting for your review'] : st === 'revision' ? ['fix', 'Sent back'] : st === 'draft' ? ['todo', 'Draft'] : ['todo', 'Not started']; return <span className="wu-pill" data-tone={tone}>{label}</span>; })()}</div>
+        {reflection && reflection.status !== 'draft' ? <div className="wu-answers">
+          {REFLECTION_LABELS.map(([k, label], i) => <div key={k} className="wu-answer"><span className="wu-q"><em>{i + 1}</em>{label}</span><p>{reflection.answers?.[k] || '—'}</p></div>)}
+        </div> : <p className="wu-empty">Nothing to review yet.</p>}
         {reflection?.status === 'revision' && reflection.coordinatorComment && <p className="wu-note">Your note: {reflection.coordinatorComment}</p>}
         {canReview && sendBack && <label className="ana-field"><span>What should the student change?</span>
           <textarea rows={3} maxLength={1000} value={comment} onChange={e => { setComment(e.target.value); setError(''); }} placeholder="e.g. Add a concrete example of a task you handled on your own." /></label>}
@@ -101,11 +113,11 @@ export default function OjtWrapUpReview({ row, onClose, onReviewed }) {
       {error && <p role="alert" className="ana-err">{error}</p>}
     </div>
     <footer className="ana-foot">
-      <button type="button" className="rq-btn" onClick={onClose} disabled={busy}>Close</button>
+      <button type="button" className="rq-btn wu-ghost" onClick={onClose} disabled={busy}>Close</button>
       {canReview && (sendBack
-        ? <button type="button" className="rq-btn wu-danger" disabled={busy} onClick={() => review('revise')}>{busy ? 'Sending…' : 'Send back'}</button>
+        ? <button type="button" className="rq-btn wu-danger wu-danger-solid" disabled={busy} onClick={() => review('revise')}>{busy ? 'Sending…' : 'Send back'}</button>
         : <button type="button" className="rq-btn" disabled={busy} onClick={() => setSendBack(true)}>Send back…</button>)}
-      {canReview && <button type="button" className="rq-btn rq-primary" disabled={busy} onClick={() => review('accept')}>{busy && !sendBack ? 'Saving…' : 'Accept reflection'}</button>}
+      {canReview && <button type="button" className="rq-btn rq-primary wu-accept" disabled={busy} onClick={() => review('accept')}>{busy && !sendBack ? 'Saving…' : 'Accept reflection'}</button>}
     </footer>
   </PortalFormDialog>;
 }

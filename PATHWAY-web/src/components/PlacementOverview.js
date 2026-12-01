@@ -3,6 +3,7 @@ import { adminRequest } from '../adminApi';
 import { showNotice, showSuccess } from '../successFx';
 import Icon from './Icons';
 import Pager from './Pager';
+import CompanyStudentsPie from './CompanyStudentsPie';
 
 const nameOf = s => [s.lastName, s.firstName].filter(Boolean).join(', ') || s.queue?.name || 'Student';
 const initials = n => String(n || '?').split(/[\s,]+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
@@ -116,21 +117,8 @@ export default function PlacementOverview({ section, summary, refreshKey, onAppr
         const totalOpen = companies.reduce((a, c) => a + (open(c) || 0), 0);
         const fullCount = companies.filter(c => open(c) === 0).length;
         return <>
-          <div className="plo-side-head"><h3>Companies and open slots</h3>
-            {fullCount > 0 && <label className="plo-toggle"><input type="checkbox" checked={hf} onChange={e => { setHideFull(e.target.checked); setCPage(1); }} /><i aria-hidden="true" />Hide full</label>}</div>
-          <div className="plo-card plo-companies">
-            {!companies.length && <p className="plo-empty">No active companies yet. Add them in Companies.</p>}
-            {companies.length > 0 && !list.length && <p className="plo-empty">Every company is full.</p>}
-            {rows.map(c => { const cap = c.capacity; const used = Number(c.occupiedSlots || 0); const o = open(c);
-              return <div key={c.id} className="plo-co" data-full={o === 0 || undefined}>
-                <div><strong title={c.name}>{c.name}</strong><em data-full={o === 0 || undefined}>{o == null ? 'No limit' : o === 0 ? 'Full' : `${o} open`}</em></div>
-                {cap != null && cap > 0 && (cap <= 12
-                  ? <span className="plo-slots" aria-hidden="true">{Array.from({ length: cap }, (_, i) => <i key={i} data-on={i < used || undefined} />)}</span>
-                  : <span className="plo-bar" aria-hidden="true"><b style={{ width: `${Math.min(100, (used / cap) * 100)}%` }} /></span>)}
-                <small>{cap != null ? `${used} of ${cap} slots filled` : `${used} placed`}</small>
-              </div>; })}
-            {list.length > 5 && <div className="plo-pager plo-cpager"><Pager page={cur} pages={pages} onGo={setCPage} label="Companies" /></div>}
-          </div>
+          <div className="plo-side-head"><h3>Students by company</h3></div>
+          <CompanyStudentsPie section={section} companies={companies} refreshKey={refreshKey} onOpenStudent={onOpenStudent} />
           <p className="plo-foot">{companies.length} compan{companies.length === 1 ? 'y' : 'ies'} · {totalOpen} open slot{totalOpen === 1 ? '' : 's'}{total > 0 ? ` · ${placed} of ${total} students placed` : ''}</p>
         </>;
       })()}

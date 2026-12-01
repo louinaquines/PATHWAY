@@ -1,0 +1,99 @@
+// Placements, right side: a donut of this section's placed students by company.
+// Pick a company (slice or legend row) to see the students placed there and its open slots.
+import { useEffect, useMemo, useState } from 'react';
+import { collection, getDocs, query, where } from 'firebase/firestore';
+import { db } from '../firebase';
+import './CompanyStudentsPie.css';
+
+const PALETTE = ['#0B5FD3', '#F2B705', '#3E8EF7', '#0C8A5F', '#8FB8F5', '#E07B39', '#6D4AD1', '#2BB3A3', '#C2362B', '#5B6B82'];
+const UNPLACED = '#E3E8F0';
+const nameOf = s => [s.lastName, s.firstName].filter(Boolean).join(', ') || s.name || 'Student';
+const initials = n => String(n || '?').split(/[\s,]+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
+
+function arc(cx, cy, r, start, end) {
+  const large = end - start > Math.PI ? 1 : 0;
+  const x1 = cx + r * Math.cos(start), y1 = cy + r * Math.sin(start);
+  const x2 = cx + r * Math.cos(end), y2 = cy + r * Math.sin(end);
+  return `M ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2}`;
+}
+
+export default function CompanyStudentsPie({ section, companies = [], refreshKey = 0, onOpenStudent }) {
+  const [students, setStudents] = useState(null);
+  const [active, setActive] = useState(null);
+  useEffect(() => {
+    let live = true;
+    setStudents(null);
+    getDocs(query(collection(db, 'users'), where('role', '==', 'student'), where('sectionId', '==', section.id)))
+      .then(snap => { if (live) setStudents(snap.docs.map(d => ({ id: d.id, ...d.data() }))); })
+      .catch(() => { if (live) setStudents([]); });
+    return () => { live = false; };
+  }, [section.id, refreshKey]);
+
+  const { slices, unplaced, total } = useMemo(() => {
+    const list = students || [];
+    const byCompany = new Map();
+    const notPlaced = [];
+    for (const s of list) {
+      if (s.placementStatus !== 'approved') { notPlaced.push(s); continue; }
+      const company = companies.find(c => c.id === s.companyId);
+      const key = s.companyId || s.companyName || s.company || 'other';
+      if (!byCompany.has(key)) byCompany.set(key, { key, name: company?.name || s.companyName || s.company || 'Other company', company, students: [] });
+      byCompany.get(key).students.push(s);
+    }
+    const ordered = [...byCompany.values()].sort((a, b) => b.students.length - a.students.length || a.name.localeCompare(b.name))
+      .map((row, i) => ({ ...row, color: PALETTE[i % PALETTE.length] }));
+    return { slices: ordered, unplaced: notPlaced, total: list.length };
+  }, [students, companies]);
+
+  useEffect(() => { if (slices.length && !slices.some(s => s.key === active) && active !== 'unplaced') setActive(slices[0].key); }, [slices, active]);
+
+  if (students === null) return <div className="csp-card"><p className="csp-empty">Loading placements…</p></div>;
+  if (!total) return <div className="csp-card"><p className="csp-empty">No students in this section yet.</p></div>;
+
+  const placedCount = total - unplaced.length;
+  const parts = [...slices.map(s => ({ key: s.key, value: s.students.length, color: s.color })), { key: 'unplaced', value: unplaced.length, color: UNPLACED }].filter(p => p.value > 0);
+  const size = 200, cx = size / 2, cy = size / 2, r = 78, stroke = 30;
+  let angle = -Math.PI / 2;
+  const segs = parts.map(p => {
+    const sweep = (p.value / total) * Math.PI * 2;
+    const seg = { ...p, start: angle, end: angle + sweep };
+    angle += sweep;
+    return seg;
+  });
+  const chosen = active === 'unplaced' ? { key: 'unplaced', name: 'Not placed yet', color: UNPLACED, students: unplaced } : slices.find(s => s.key === active);
+  const openOf = c => (c?.availableSlots == null ? null : Number(c.availableSlots));
+
+  return <div className="csp-card">
+    <div className="csp-chart">
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${placedCount} of ${total} students placed, across ${slices.length} companies`}>
+        <circle cx={cx} cy={cy} r={r} fill="none" stroke="#F1F4F9" strokeWidth={stroke} />
+        {segs.length === 1
+          ? <circle cx={cx} cy={cy} r={r} fill="none" stroke={segs[0].color} strokeWidth={active === segs[0].key ? stroke + 6 : stroke} onClick={() => setActive(segs[0].key)} style={{ cursor: 'pointer' }} />
+          : segs.map(s => <path key={s.key} d={arc(cx, cy, r, s.start + 0.012, s.end - 0.012)} fill="none" stroke={s.color}
+              strokeWidth={active === s.key ? stroke + 6 : stroke} opacity={active && active !== s.key ? 0.55 : 1}
+              onClick={() => setActive(s.key)} style={{ cursor: 'pointer', transition: 'stroke-width .15s, opacity .15s' }}><title>{s.key === 'unplaced' ? 'Not placed yet' : slices.find(x => x.key === s.key)?.name}: {s.value}</title></path>)}
+        <text x={cx} y={cy - 4} textAnchor="middle" className="csp-big">{placedCount}<tspan className="csp-of"> / {total}</tspan></text>
+        <text x={cx} y={cy + 18} textAnchor="middle" className="csp-small">students placed</text>
+      </svg>
+    </div>
+
+    <ul className="csp-legend">
+      {slices.map(s => { const o = openOf(s.company); return <li key={s.key}>
+        <button type="button" aria-pressed={active === s.key} onClick={() => setActive(s.key)}>
+          <i style={{ background: s.color }} /><span className="csp-name" title={s.name}>{s.name}</span>
+          <b>{s.students.length}</b>{o != null && <em data-full={o === 0 || undefined}>{o === 0 ? 'Full' : `${o} open`}</em>}
+        </button></li>; })}
+      {unplaced.length > 0 && <li><button type="button" aria-pressed={active === 'unplaced'} onClick={() => setActive('unplaced')}>
+        <i style={{ background: UNPLACED }} /><span className="csp-name">Not placed yet</span><b>{unplaced.length}</b></button></li>}
+    </ul>
+
+    {chosen && <div className="csp-detail">
+      <div className="csp-detail-head"><span><i style={{ background: chosen.color }} />{chosen.name}</span>
+        <small>{chosen.students.length} student{chosen.students.length === 1 ? '' : 's'}{chosen.company && openOf(chosen.company) != null ? ` · ${Number(chosen.company.occupiedSlots || 0)} of ${chosen.company.capacity} slots used` : ''}</small></div>
+      <div className="csp-people">
+        {chosen.students.map(s => <button key={s.id} type="button" className="csp-person" onClick={() => onOpenStudent?.(s.id)} title="Open placement">
+          <i>{initials(nameOf(s))}</i><span>{nameOf(s)}</span></button>)}
+      </div>
+    </div>}
+  </div>;
+}

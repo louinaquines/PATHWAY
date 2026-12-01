@@ -68,7 +68,8 @@ export default function PlacementOverview({ section, summary, refreshKey, onAppr
   const totalOpenSlots = companies.reduce((a, c) => a + (open(c) || 0), 0);
   const jump = id => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   const tiles = [
-    ['Placed', <>{placed}<small> / {total}</small></>, total ? Math.round((placed / total) * 100) : 0, 'plo-pie'],
+    // Same total as the chart: placed + waiting + requests (the summary can count a requester twice).
+    ['Placed', <>{placed}<small> / {placed + waiting.length + requests.length}</small></>, (placed + waiting.length + requests.length) ? Math.round((placed / (placed + waiting.length + requests.length)) * 100) : 0, 'plo-pie'],
     ['No company yet', waiting.length, null, 'plo-waiting', waiting.length > 0],
     ['Requests', requests.length, null, 'plo-requests', requests.length > 0],
     ['Open slots', totalOpenSlots, null, 'plo-pie', false, `across ${companies.length} compan${companies.length === 1 ? 'y' : 'ies'}`],

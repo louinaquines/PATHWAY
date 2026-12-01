@@ -23,6 +23,7 @@ import './ClearanceRedesign.css';
 import { ListSkeleton } from '../components/CoordSkeletons';
 import OjtWrapUpReview, { wrapUpLabel, wrapUpMissing, wrapUpState } from '../components/OjtWrapUpReview';
 import ExitInterviewSummary from '../components/ExitInterviewSummary';
+import OjtReport from '../components/OjtReport';
 
 export function csvCell(value) {
   const text = String(value ?? '');
@@ -55,6 +56,7 @@ export default function ClearanceTab({ coordinatorId, selectedSection, initialFi
   const [openId, setOpenId] = useState(null);
   const [busyId, setBusyId] = useState(null);
   const [topHost, setTopHost] = useState(null);
+  const [reportId, setReportId] = useState(null);
   const [reviewRow, setReviewRow] = useState(null);
   const [wrapKey, setWrapKey] = useState(0);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
@@ -313,7 +315,7 @@ export default function ClearanceTab({ coordinatorId, selectedSection, initialFi
                     {has ? <button type="button" className="cl-wrap-btn" onClick={() => setReviewRow(row)}>{wrapUpLabel(row.exit, row.reflection)}</button> : row.rendered >= row.required ? 'Not started' : 'After hours'}</span>; })()}
                 <span role="cell">{state === 'cleared' ? <b className="lb-chip" data-tone="green">Cleared{row.clearedAt ? ` ${short(row.clearedAt)}` : ''}</b>
                   : state === 'ready' ? <b className="lb-chip" data-tone="blue">Ready to clear</b> : <b className="lb-chip" data-tone="mute">Still working</b>}</span>
-                <span className="cl-act" role="cell">{state === 'cleared' ? <em>Certificate ready</em>
+                <span className="cl-act" role="cell">{state === 'cleared' ? <button type="button" className="rq-btn" onClick={() => setReportId(row.id)}><Icon name="download" size={14} /> View report</button>
                   : state === 'ready' ? <button type="button" className="rq-btn rq-primary" disabled={busyId === row.id} onClick={async () => { setBusyId(row.id); await markCleared(row); setBusyId(null); }}><Icon name="check" size={14} /> {busyId === row.id ? 'Clearing…' : 'Clear student'}</button>
                   : <button type="button" className="rq-link" aria-expanded={open} onClick={() => setOpenId(open ? null : row.id)}>{open ? 'Hide' : 'See what’s missing'}</button>}</span>
               </div>
@@ -325,6 +327,7 @@ export default function ClearanceTab({ coordinatorId, selectedSection, initialFi
         {filteredRows.length > 0 && <footer className="cl-foot"><span>{(current - 1) * 10 + 1}–{Math.min(current * 10, filteredRows.length)} of {filteredRows.length}</span><Pager page={current} pages={pages} onGo={setPage} label="Clearance pages" /></footer>}
       </div>
       <ExitInterviewSummary refreshKey={wrapKey} open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
+      {reportId && <OjtReport studentId={reportId} onClose={() => setReportId(null)} />}
       {reviewRow && <OjtWrapUpReview row={reviewRow} onClose={() => setReviewRow(null)} onReviewed={() => { setWrapKey(v => v + 1); load({ silent: true }); }} />}
     </div>
   );

@@ -5,13 +5,13 @@ import { adminRequest } from '../adminApi';
 import { PortalFormDialog } from './PortalStates';
 import './OjtWrapUp.css';
 
-const RATING_LABELS = [
+export const RATING_LABELS = [
   ['fit', 'The work matched my course'],
   ['supervisor', 'My supervisor guided me well'],
   ['safety', 'The workplace was safe and respectful'],
   ['workload', 'The workload was reasonable'],
 ];
-const REFLECTION_LABELS = [
+export const REFLECTION_LABELS = [
   ['learned', 'What I learned (technical skills)'],
   ['people', 'Working with people (soft skills)'],
   ['challenge', 'My biggest challenge and how I handled it'],

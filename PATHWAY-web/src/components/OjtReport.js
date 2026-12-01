@@ -1,0 +1,187 @@
+// Comprehensive OJT report for one student: a print-ready A4 page with everything from placement to clearance.
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { adminRequest } from '../adminApi';
+import Icon from './Icons';
+import { RATING_LABELS, REFLECTION_LABELS } from './OjtWrapUpReview';
+import './OjtReport.css';
+
+const REQ_STATUS = { approved: 'Approved', submitted: 'Submitted', pending: 'Submitted', needs_revision: 'Needs revision', rejected: 'Returned', not_submitted: 'Not submitted' };
+const RECOMMEND = { yes: 'Yes', maybe: 'Maybe', no: 'No' };
+const date = (v, opts = { month: 'short', day: 'numeric', year: 'numeric' }) => (v ? new Date(v).toLocaleDateString('en-PH', opts) : '—');
+const val = v => (v === null || v === undefined || v === '' ? '—' : v);
+
+function Bar({ value, tone = 'blue' }) {
+  return <span className="ojr-bar" data-tone={tone}><u style={{ width: `${Math.max(0, Math.min(100, value))}%` }} /></span>;
+}
+function Field({ label, children }) {
+  return <div className="ojr-field"><dt>{label}</dt><dd>{children}</dd></div>;
+}
+
+export default function OjtReport({ studentId, onClose }) {
+  const [report, setReport] = useState(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let live = true;
+    adminRequest(`/coordinator/students/${encodeURIComponent(studentId)}/ojt-report`)
+      .then(data => { if (live) setReport(data); })
+      .catch(e => { if (live) setError(e?.message || 'Could not load the report.'); });
+    return () => { live = false; };
+  }, [studentId]);
+
+  useEffect(() => {
+    const onKey = e => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    document.body.classList.add('ojr-open');
+    return () => { window.removeEventListener('keydown', onKey); document.body.classList.remove('ojr-open'); };
+  }, [onClose]);
+
+  const print = () => {
+    const old = document.title;
+    if (report) document.title = `OJT Report - ${report.student.name}`;
+    window.print();
+    document.title = old;
+  };
+
+  const r = report;
+  const reqApproved = r ? r.requirements.filter(x => x.status === 'approved').length : 0;
+  const evalMain = r?.evaluations?.[0] || null;
+
+  return createPortal(<div className="ojr-overlay" role="dialog" aria-modal="true" aria-label="OJT report">
+    <div className="ojr-toolbar">
+      <strong>Comprehensive OJT report</strong>
+      <span className="ojr-tools">
+        <button type="button" className="ojr-btn ojr-primary" onClick={print} disabled={!r}><Icon name="download" size={15} /> Print or save as PDF</button>
+        <button type="button" className="ojr-btn" onClick={onClose} aria-label="Close report"><Icon name="x" size={16} /></button>
+      </span>
+    </div>
+    <div className="ojr-scroll" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
+      {error && <div className="ojr-page ojr-msg">{error}</div>}
+      {!error && !r && <div className="ojr-page ojr-msg">Building the report…</div>}
+      {r && <article className="ojr-page">
+        <header className="ojr-head">
+          <div>
+            <p className="ojr-kicker">{val(r.student.department)} · On-the-Job Training</p>
+            <h1>Comprehensive OJT Report</h1>
+            <p className="ojr-sub">{[r.student.program, r.student.section, r.student.term].filter(Boolean).join(' · ') || '—'}</p>
+          </div>
+          <div className="ojr-stamp" data-cleared={r.clearance.status === 'cleared' || undefined}>
+            <span>{r.clearance.status === 'cleared' ? 'Cleared' : 'Not yet cleared'}</span>
+            <small>{r.clearance.status === 'cleared' ? date(r.clearance.clearedAt) : `Generated ${date(r.generatedAt)}`}</small>
+          </div>
+        </header>
+
+        <section className="ojr-summary">
+          <div><span>Hours</span><strong>{Math.round(r.hours.rendered)}<small> / {r.hours.required}</small></strong><Bar value={r.hours.percent} /></div>
+          <div><span>Requirements</span><strong>{reqApproved}<small> / {r.requirements.length}</small></strong><Bar value={r.requirements.length ? (reqApproved / r.requirements.length) * 100 : 0} tone="amber" /></div>
+          <div><span>Journals approved</span><strong>{r.journals.approved}<small> / {r.journals.total}</small></strong><Bar value={r.journals.total ? (r.journals.approved / r.journals.total) * 100 : 0} tone="green" /></div>
+          <div><span>Supervisor rating</span><strong>{evalMain?.average != null ? evalMain.average.toFixed(2) : '—'}<small>{evalMain?.average != null ? ' / 5' : ''}</small></strong><Bar value={evalMain?.average ? (evalMain.average / 5) * 100 : 0} tone="violet" /></div>
+        </section>
+
+        <section className="ojr-sec">
+          <h2>1. Student and placement</h2>
+          <dl className="ojr-grid">
+            <Field label="Student">{r.student.name}</Field>
+            <Field label="Student number">{val(r.student.studentNumber)}</Field>
+            <Field label="Company">{val(r.placement.company)}</Field>
+            <Field label="Company address">{val(r.placement.address)}</Field>
+            <Field label="Supervisor">{val(r.placement.supervisor)}</Field>
+            <Field label="Department or unit">{val(r.placement.department)}</Field>
+            <Field label="Work setup">{val(r.placement.workSetup)}</Field>
+            <Field label="Training period">{date(r.placement.startDate)} – {date(r.placement.endDate)}</Field>
+          </dl>
+        </section>
+
+        <section className="ojr-sec">
+          <h2>2. Hours and attendance</h2>
+          <dl className="ojr-grid ojr-grid-4">
+            <Field label="Required hours">{r.hours.required}</Field>
+            <Field label="Rendered hours">{Math.round(r.hours.rendered * 10) / 10} ({r.hours.percent}%)</Field>
+            <Field label="Days recorded">{r.attendance.daysRecorded}</Field>
+            <Field label="Days approved">{r.attendance.daysApproved}</Field>
+            <Field label="Late arrivals">{r.attendance.late}</Field>
+            <Field label="Excused days">{r.attendance.excused}</Field>
+            <Field label="First day">{date(r.attendance.firstDay)}</Field>
+            <Field label="Last day">{date(r.attendance.lastDay)}</Field>
+          </dl>
+        </section>
+
+        <section className="ojr-sec">
+          <h2>3. Requirements</h2>
+          {r.requirements.length ? <table className="ojr-table">
+            <thead><tr><th>Requirement</th><th>Status</th><th>Submitted</th></tr></thead>
+            <tbody>{r.requirements.map(x => <tr key={x.id}><td>{x.title}</td>
+              <td><span className="ojr-chip" data-tone={x.status === 'approved' ? 'green' : x.status === 'not_submitted' ? 'mute' : 'amber'}>{REQ_STATUS[x.status] || x.status}</span></td>
+              <td>{date(x.submittedAt)}</td></tr>)}</tbody>
+          </table> : <p className="ojr-none">No requirements were set for this section.</p>}
+        </section>
+
+        <section className="ojr-sec">
+          <h2>4. Journals and logbook</h2>
+          <dl className="ojr-grid ojr-grid-4">
+            <Field label="Entries submitted">{r.journals.total}</Field>
+            <Field label="Approved">{r.journals.approved}</Field>
+            <Field label="Waiting for review">{r.journals.pending}</Field>
+            <Field label="Returned">{r.journals.returned}</Field>
+          </dl>
+          {r.journals.recent.length > 0 && <div className="ojr-quotes">
+            <h3>Recent approved entries</h3>
+            {r.journals.recent.map((j, i) => <blockquote key={i}><cite>{j.range}</cite><p>{j.text}</p></blockquote>)}
+          </div>}
+        </section>
+
+        <section className="ojr-sec">
+          <h2>5. Supervisor evaluation</h2>
+          {r.evaluations.length ? r.evaluations.map((e, i) => <div key={i} className="ojr-eval">
+            <p className="ojr-meta">{val(e.supervisorName)}{e.companyName ? ` · ${e.companyName}` : ''} · submitted {date(e.submittedAt)}</p>
+            {e.ratings && <table className="ojr-table ojr-table-tight"><tbody>
+              {Object.entries(e.ratings).map(([k, v]) => <tr key={k}><td>{k.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase())}</td><td className="ojr-num">{v} / 5</td></tr>)}
+              {e.average != null && <tr className="ojr-total"><td>Average</td><td className="ojr-num">{e.average.toFixed(2)} / 5</td></tr>}
+            </tbody></table>}
+            {e.answers && !e.ratings && <p className="ojr-text">Submitted using the section's evaluation form.</p>}
+            {e.comments && <p className="ojr-text"><b>Comments.</b> {e.comments}</p>}
+          </div>) : <p className="ojr-none">No supervisor evaluation has been submitted.</p>}
+        </section>
+
+        <section className="ojr-sec">
+          <h2>6. Exit interview</h2>
+          {r.exitInterview ? <>
+            <table className="ojr-table ojr-table-tight"><tbody>
+              {RATING_LABELS.map(([k, label]) => <tr key={k}><td>{label}</td><td className="ojr-num">{val(r.exitInterview.ratings[k])} / 5</td></tr>)}
+              <tr><td>Would recommend this company</td><td className="ojr-num">{RECOMMEND[r.exitInterview.recommend] || '—'}</td></tr>
+            </tbody></table>
+            <p className="ojr-text"><b>Main tasks.</b> {r.exitInterview.tasks}</p>
+            {r.exitInterview.problems && <p className="ojr-text"><b>Problems met.</b> {r.exitInterview.problems}</p>}
+            {r.exitInterview.suggestions && <p className="ojr-text"><b>Suggestions.</b> {r.exitInterview.suggestions}</p>}
+          </> : <p className="ojr-none">The exit interview has not been submitted.</p>}
+        </section>
+
+        <section className="ojr-sec">
+          <h2>7. Reflection</h2>
+          {r.reflection && r.reflection.status !== 'draft' ? <>
+            <p className="ojr-meta">{r.reflection.wordCount} words · {r.reflection.status === 'accepted' ? 'Accepted' : r.reflection.status === 'revision' ? 'Returned for revision' : 'Waiting for review'}</p>
+            {REFLECTION_LABELS.map(([k, label]) => r.reflection.answers[k] && <div key={k} className="ojr-refl"><h3>{label}</h3><p>{r.reflection.answers[k]}</p></div>)}
+            {r.reflection.coordinatorComment && <p className="ojr-text"><b>Coordinator comment.</b> {r.reflection.coordinatorComment}</p>}
+          </> : <p className="ojr-none">The reflection has not been submitted.</p>}
+        </section>
+
+        <section className="ojr-sec">
+          <h2>8. Clearance</h2>
+          <dl className="ojr-grid">
+            <Field label="Status">{r.clearance.status === 'cleared' ? 'Cleared' : 'Not yet cleared'}</Field>
+            <Field label="Date cleared">{date(r.clearance.clearedAt)}</Field>
+            <Field label="Cleared by">{val(r.clearance.clearedBy)}</Field>
+            <Field label="Report generated">{date(r.generatedAt)}</Field>
+          </dl>
+        </section>
+
+        <section className="ojr-sign">
+          {[['Student', r.student.name], ['Company supervisor', r.placement.supervisor], ['OJT coordinator', r.clearance.clearedBy], ['Dean', '']].map(([role, name]) =>
+            <div key={role}><span className="ojr-line">{name || ' '}</span><small>{role}</small></div>)}
+        </section>
+        <footer className="ojr-foot">PATHWAY OJT Management System · {r.student.name} · generated {date(r.generatedAt)}</footer>
+      </article>}
+    </div>
+  </div>, document.body);
+}

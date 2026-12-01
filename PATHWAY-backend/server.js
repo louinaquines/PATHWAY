@@ -2936,6 +2936,7 @@ const companySender = require('./companyMailSender').createCompanySender(process
 require('./announcementEmail').installAnnouncementEmail({ app, db: adminDb, requireStaff, coordinatorSection, allowRate, sender: companySender });
 require('./announcementList').installAnnouncementList({ app, db: adminDb, requireStaff, coordinatorSection, allowRate });
 require('./ojtCompletion').installOjtCompletion({ app, db: adminDb, requireUser, requireStaff, coordinatorSection, allowRate, indexedNotice });
+require('./ojtReport').installOjtReport({ app, db: adminDb, requireStaff, coordinatorSection, audit: writeAuditInTransaction });
 require('./pushNotifications').installPushNotifications({ app, db: adminDb, requireUser, allowRate, FieldValue });
 require('./coordinatorTerms').installCoordinatorTerms({ app, db: adminDb, requireStaff, coordinatorSection, recordAudit });
 installCompanyInbox({ app, db: adminDb, requireStaff, coordinatorSection, allowRate, inbox: companyInbox, sender: companySender,

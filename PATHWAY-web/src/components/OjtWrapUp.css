@@ -47,3 +47,23 @@
 .wu-sum-row [data-tone="good"] { color: #0B6B47; font-weight: 700; }
 .wu-sum-row [data-tone="low"] { color: #B42318; font-weight: 700; }
 .wu-sum-hidden { grid-column: span 5; color: #9aa1ad; }
+
+.wu-drawer-wrap { position: fixed; inset: 0; z-index: 1000; background: rgba(15, 23, 42, .38); animation: wu-fade .18s ease-out; }
+.wu-drawer { position: absolute; top: 0; left: 0; bottom: 0; width: min(440px, 92vw); background: #fff; box-shadow: 8px 0 32px rgba(15, 23, 42, .18); display: flex; flex-direction: column; animation: wu-slide .24s cubic-bezier(.2, 0, 0, 1); }
+.wu-drawer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 22px 22px 14px; border-bottom: 1px solid #efece5; }
+.wu-drawer-head h3 { margin: 0; font-size: 18px; font-weight: 700; color: #15213a; }
+.wu-drawer-head p { margin: 4px 0 0; font-size: 12.5px; line-height: 1.5; color: #7b8494; }
+.wu-drawer-x { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid #e8e5de; border-radius: 8px; background: #fff; color: #465066; cursor: pointer; flex: none; }
+.wu-drawer-body { flex: 1; overflow-y: auto; padding: 16px 22px 24px; display: grid; gap: 12px; align-content: start; }
+.wu-co { border: 1px solid #E8EEF6; border-radius: 14px; padding: 14px 16px; }
+.wu-co-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.wu-co-top strong { font-size: 14.5px; color: #15213a; }
+.wu-co-top span { font-size: 12px; color: #7b8494; white-space: nowrap; }
+.wu-co-hidden { margin: 8px 0 0; font-size: 12.5px; color: #9aa1ad; }
+.wu-co-scores { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.wu-co-scores li { display: flex; justify-content: space-between; padding: 8px 10px; border-radius: 10px; background: #F8FAFC; font-size: 12.5px; color: #475569; }
+.wu-co-scores b { color: #15213a; } .wu-co-scores b[data-tone="good"] { color: #0B6B47; } .wu-co-scores b[data-tone="low"] { color: #B42318; }
+.wu-co-rec { display: flex; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #E2E8F0; font-size: 13px; color: #334155; }
+@keyframes wu-slide { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+@keyframes wu-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .wu-drawer, .wu-drawer-wrap { animation: none; } }

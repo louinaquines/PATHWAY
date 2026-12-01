@@ -57,6 +57,7 @@ export default function ClearanceTab({ coordinatorId, selectedSection, initialFi
   const [topHost, setTopHost] = useState(null);
   const [reviewRow, setReviewRow] = useState(null);
   const [wrapKey, setWrapKey] = useState(0);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   useEffect(() => { setTopHost(document.getElementById('cl-top-actions')); }, []);
 
   const load = useCallback(async ({ silent = false, isCurrent: isRefreshCurrent = () => true } = {}) => {
@@ -269,6 +270,7 @@ export default function ClearanceTab({ coordinatorId, selectedSection, initialFi
     return <ListSkeleton label="Loading clearance" chips={4} table />;
   }
   const topActions = <>
+    <button type="button" className="rq-btn" onClick={() => setFeedbackOpen(true)} aria-haspopup="dialog"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z" /><path d="M8 9h8M8 12h5" /></svg> Company feedback</button>
     <button type="button" className="rq-btn" onClick={printReport} disabled={!rows.length}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z" /></svg> Print report</button>
     <button type="button" className="rq-btn" onClick={exportCsv} disabled={!rows.length}><Icon name="download" size={14} /> Export Excel</button>
     {sections.length > 0 && <SectionPicker sections={sections} selected={selectedSection} onChange={section => onSectionChange?.(section)} />}
@@ -322,7 +324,7 @@ export default function ClearanceTab({ coordinatorId, selectedSection, initialFi
         </div>
         {filteredRows.length > 0 && <footer className="cl-foot"><span>{(current - 1) * 10 + 1}–{Math.min(current * 10, filteredRows.length)} of {filteredRows.length}</span><Pager page={current} pages={pages} onGo={setPage} label="Clearance pages" /></footer>}
       </div>
-      <ExitInterviewSummary refreshKey={wrapKey} />
+      <ExitInterviewSummary refreshKey={wrapKey} open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
       {reviewRow && <OjtWrapUpReview row={reviewRow} onClose={() => setReviewRow(null)} onReviewed={() => { setWrapKey(v => v + 1); load({ silent: true }); }} />}
     </div>
   );

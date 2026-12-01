@@ -100,6 +100,7 @@ export default function AnimatedSplash({ appReady, destination, progress: legacy
   // Tap to skip covers the opening (buildings, walk, graduate). The fly-together and the logo always play.
   const [canSkip, setCanSkip] = useState(false);
   const skipped = useRef(false);
+  const [returning, setReturning] = useState(false);   // false on the very first launch: no skip then
   const onCompleteRef = useRef(onComplete); onCompleteRef.current = onComplete;
 
   // Stage geometry
@@ -133,7 +134,7 @@ export default function AnimatedSplash({ appReady, destination, progress: legacy
   const soundOn = useSharedValue(0);
   useEffect(() => {
     AsyncStorage.getItem('pathway:splashSoundsPlayed')
-      .then(seen => { if (!seen) { soundOn.value = 1; AsyncStorage.setItem('pathway:splashSoundsPlayed', '1').catch(() => {}); } })
+      .then(seen => { if (seen) setReturning(true); if (!seen) { soundOn.value = 1; AsyncStorage.setItem('pathway:splashSoundsPlayed', '1').catch(() => {}); } })
       .catch(() => {});
   }, []);
   const signXs = signs.map(sg => sg.x);
@@ -164,7 +165,7 @@ export default function AnimatedSplash({ appReady, destination, progress: legacy
     words.value = withDelay(at + 600, withTiming(1.3, { duration: 900, easing: EMPHASIZED }, f => { if (f) runOnJS(setStoryDone)(true); }));
   };
   const skip = () => {
-    if (!canSkip || skipped.current) return;
+    if (!canSkip || !returning || skipped.current) return;
     skipped.current = true;
     setCanSkip(false);
     soundOn.value = 0;   // no burst of skipped sounds
@@ -328,7 +329,7 @@ export default function AnimatedSplash({ appReady, destination, progress: legacy
       <Reanimated.View pointerEvents="none" style={[styles.abs, { left: startLeft, top: startTop, width: logoSize, height: logoSize }, markSt]}>
         <PathwayMark size="100%" decorative />
       </Reanimated.View>
-      {canSkip && <Pressable style={StyleSheet.absoluteFill} onPress={skip} accessibilityRole="button" accessibilityLabel="Skip intro">
+      {canSkip && returning && <Pressable style={StyleSheet.absoluteFill} onPress={skip} accessibilityRole="button" accessibilityLabel="Skip intro">
         <View style={[styles.skipHint, { bottom: insets.bottom + 28 }]}><Text style={styles.skipText}>Tap to skip</Text></View>
       </Pressable>}
     </View>

@@ -341,7 +341,7 @@ export default function AnimatedSplash({ appReady, destination, progress: legacy
         <PathwayMark size="100%" decorative />
       </Reanimated.View>
       {canSkip && returning && <Pressable style={StyleSheet.absoluteFill} onPress={skip} accessibilityRole="button" accessibilityLabel="Skip intro">
-        <SkipHint bottom={insets.bottom + 32} />
+        <SkipHint bottom={insets.bottom + 72} />
       </Pressable>}
     </View>
   );

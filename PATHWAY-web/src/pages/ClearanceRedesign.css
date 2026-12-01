@@ -13,7 +13,7 @@
 .cl-toolbar .coordinator-search { width: 240px; height: 38px; display: flex; align-items: center; gap: 8px; padding: 0 10px 0 12px !important; border: 1px solid #e8e5de !important; border-radius: 8px !important; background: #fff !important; }
 .coordinator-page .cl-toolbar .coordinator-search input { flex: 1; min-width: 0; height: 36px !important; min-height: 0 !important; border: 0 !important; box-shadow: none !important; outline: 0 !important; padding: 0 !important; background: transparent !important; font-size: 13.5px !important; }
 .cl-table { flex: 1; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; }
-.cl-row { display: grid; grid-template-columns: minmax(200px, 2.2fr) minmax(90px, 1fr) minmax(110px, 1.1fr) minmax(110px, 1.1fr) minmax(130px, 1.2fr) minmax(150px, 1.3fr); align-items: center; gap: 12px; min-height: 56px; }
+.cl-row { display: grid; grid-template-columns: minmax(200px, 2.2fr) minmax(90px, 1fr) minmax(110px, 1.1fr) minmax(110px, 1.1fr) minmax(130px, 1.2fr) minmax(130px, 1.2fr) minmax(150px, 1.3fr); align-items: center; gap: 12px; min-height: 56px; }
 .cl-headrow { min-height: 34px; position: sticky; top: 0; z-index: 1; background: #fff; border-bottom: 1px solid #e8e5de; font-size: 12px; font-weight: 600; color: #7b8494; }
 .cl-item { border-bottom: 1px solid #efece5; }
 .cl-item[data-open] { background: #faf9f6; }

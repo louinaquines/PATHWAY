@@ -21,6 +21,8 @@ import './RequirementsRedesign.css';
 import './LogbookRedesign.css';
 import './ClearanceRedesign.css';
 import { ListSkeleton } from '../components/CoordSkeletons';
+import OjtWrapUpReview, { wrapUpLabel, wrapUpMissing, wrapUpState } from '../components/OjtWrapUpReview';
+import ExitInterviewSummary from '../components/ExitInterviewSummary';
 
 export function csvCell(value) {
   const text = String(value ?? '');
@@ -53,6 +55,8 @@ export default function ClearanceTab({ coordinatorId, selectedSection, initialFi
   const [openId, setOpenId] = useState(null);
   const [busyId, setBusyId] = useState(null);
   const [topHost, setTopHost] = useState(null);
+  const [reviewRow, setReviewRow] = useState(null);
+  const [wrapKey, setWrapKey] = useState(0);
   useEffect(() => { setTopHost(document.getElementById('cl-top-actions')); }, []);
 
   const load = useCallback(async ({ silent = false, isCurrent: isRefreshCurrent = () => true } = {}) => {
@@ -76,10 +80,12 @@ export default function ClearanceTab({ coordinatorId, selectedSection, initialFi
         if (!evalState.has(item.studentId) || rank[state] > rank[evalState.get(item.studentId)]) evalState.set(item.studentId, state);
       });
       const groups = await Promise.all(scopedSections.map(async section => {
-        const [studentSnap, reqSnap] = await Promise.all([
+        const [studentSnap, reqSnap, completion] = await Promise.all([
           getDocs(query(collection(db, 'users'), where('role', '==', 'student'), where('sectionId', '==', section.id))),
           getDocs(collection(db, 'sections', section.id, 'requirements')).catch(() => ({ docs: [] })),
+          adminRequest(`/coordinator/sections/${encodeURIComponent(section.id)}/completion`).catch(() => ({ students: [] })),
         ]);
+        const wrap = new Map((completion.students || []).map(item => [item.studentId, item]));
         const reqIds = reqSnap.docs.map(d => d.id);
       if (!isRefreshCurrent()) return;
         return studentSnap.docs.map(d => {
@@ -98,7 +104,11 @@ export default function ClearanceTab({ coordinatorId, selectedSection, initialFi
             required,
             hours: hours ? 'Complete' : 'Incomplete',
             account: student.accountApproved ? 'Approved' : 'Pending',
-            ready: isReadyForClearance({ ...student, id: d.id }, section, evaluatedStudents),
+            exit: wrap.get(d.id)?.exitInterview || null,
+            reflection: wrap.get(d.id)?.reflection || null,
+            // Clearance also needs the exit interview and an accepted reflection.
+            ready: isReadyForClearance({ ...student, id: d.id }, section, evaluatedStudents)
+              && wrapUpState(wrap.get(d.id)?.exitInterview, wrap.get(d.id)?.reflection).done,
             clearanceStatus: student.clearanceStatus || 'not_cleared',
             clearedAt: student.clearedAt?.toDate ? student.clearedAt.toDate().toISOString() : student.clearedAt || '',
             company: student.companyName || student.company || '',
@@ -236,6 +246,7 @@ export default function ClearanceTab({ coordinatorId, selectedSection, initialFi
     !row.checks.placement && 'Placement not approved',
     !row.checks.preDeployment && 'Pre-deployment not approved',
     !row.checks.account && 'Account not approved',
+    ...(row.rendered >= row.required ? wrapUpMissing(row.exit, row.reflection) : []),
   ].filter(Boolean);
   const Tick = ({ ok }) => ok
     ? <svg className="cl-tick" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1f7a4d" /><path d="m7 12.5 3.2 3L17 9" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -281,7 +292,7 @@ export default function ClearanceTab({ coordinatorId, selectedSection, initialFi
         <div className="cl-table" role="table" aria-label="Clearance">
           <div className="cl-row cl-headrow" role="row">
             <span role="columnheader">Student</span><span role="columnheader">Documents</span><span role="columnheader">Hours</span>
-            <span role="columnheader">Evaluation</span><span role="columnheader">Status</span><span role="columnheader" aria-label="Action" />
+            <span role="columnheader">Evaluation</span><span role="columnheader">Wrap-up</span><span role="columnheader">Status</span><span role="columnheader" aria-label="Action" />
           </div>
           {pageRows.map(row => {
             const state = stateOf(row);
@@ -295,6 +306,9 @@ export default function ClearanceTab({ coordinatorId, selectedSection, initialFi
                 <span className="cl-check" data-ok={docsOk || undefined} role="cell"><Tick ok={docsOk} />{row.docsTotal ? `${row.docsApproved} of ${row.docsTotal}` : '—'}</span>
                 <span className="cl-check" data-ok={hoursOk || undefined} role="cell"><Tick ok={hoursOk} />{Math.round(row.rendered)} of {row.required} h</span>
                 <span className="cl-check" data-ok={evalOk || undefined} role="cell"><Tick ok={evalOk} />{evalLabel[row.evaluation]}</span>
+                {(() => { const w = wrapUpState(row.exit, row.reflection); const has = row.exit || row.reflection;
+                  return <span className="cl-check" data-ok={w.done || undefined} role="cell"><Tick ok={w.done} />
+                    {has ? <button type="button" className="cl-wrap-btn" onClick={() => setReviewRow(row)}>{wrapUpLabel(row.exit, row.reflection)}</button> : row.rendered >= row.required ? 'Not started' : 'After hours'}</span>; })()}
                 <span role="cell">{state === 'cleared' ? <b className="lb-chip" data-tone="green">Cleared{row.clearedAt ? ` ${short(row.clearedAt)}` : ''}</b>
                   : state === 'ready' ? <b className="lb-chip" data-tone="blue">Ready to clear</b> : <b className="lb-chip" data-tone="mute">Still working</b>}</span>
                 <span className="cl-act" role="cell">{state === 'cleared' ? <em>Certificate ready</em>
@@ -308,6 +322,8 @@ export default function ClearanceTab({ coordinatorId, selectedSection, initialFi
         </div>
         {filteredRows.length > 0 && <footer className="cl-foot"><span>{(current - 1) * 10 + 1}–{Math.min(current * 10, filteredRows.length)} of {filteredRows.length}</span><Pager page={current} pages={pages} onGo={setPage} label="Clearance pages" /></footer>}
       </div>
+      <ExitInterviewSummary refreshKey={wrapKey} />
+      {reviewRow && <OjtWrapUpReview row={reviewRow} onClose={() => setReviewRow(null)} onReviewed={() => { setWrapKey(v => v + 1); load({ silent: true }); }} />}
     </div>
   );
 }

@@ -2,6 +2,7 @@
 import { showStudentError } from '../services/studentSuccess';
 import TickProgress from '../components/TickProgress';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import {
   ActivityIndicator,
   Animated,
@@ -1372,15 +1373,18 @@ function SimplePanel({ title, description, action, onPress, Icon }) {
 function ProgressPanel({ student, metrics, attendance, logbook, openAttendance, openLogbook, openRequirements, openProgress, openCompletion }) {
   // End-of-OJT wrap-up (exit interview + reflection); the server decides when it unlocks.
   const [wrap, setWrap] = useState(null);
+  const [wrapTick, setWrapTick] = useState(0);
+  // Re-check when coming back from the Finish your OJT screen, and when the student's record changes.
+  useFocusEffect(React.useCallback(() => { setWrapTick(t => t + 1); }, []));
   useEffect(() => {
     let live = true;
     postBackend('/student/completion', {}).then(r => { if (live) setWrap(r); }).catch(() => {});
     return () => { live = false; };
-  }, []);
+  }, [wrapTick, student?.clearanceStatus, student?.hoursRendered]);
   const { width: screenWidth } = useWindowDimensions();
   const wrapExitDone = !!wrap?.exitInterview?.submittedAt;
   const wrapStatus = wrap?.reflection?.status || 'none';
-  const wrapDone = wrapExitDone && wrapStatus === 'accepted';
+  const wrapDone = (wrapExitDone && wrapStatus === 'accepted') || student?.clearanceStatus === 'cleared';
   const verifiedDays = attendance.filter(item => item.status === 'verified').length;
   const completedDays = attendance.filter(item => item.timeIn && item.timeOut).length;
   const missingOuts = attendance.filter(item => item.timeIn && !item.timeOut).length;
@@ -1466,7 +1470,7 @@ function ProgressPanel({ student, metrics, attendance, logbook, openAttendance, 
         <View style={[styles.progressChevron, wrap?.unlocked && styles.progressTileChevron]}><ChevronRightIcon size={16} color={COLORS.primary} /></View>
       </MotionTouchableOpacity>
       {wrap?.unlocked && (() => {
-        const line = wrapDone ? 'All done. Waiting for clearance.' : wrapStatus === 'revision' ? 'Your reflection needs changes' : wrapStatus === 'submitted' ? 'Reflection in review' : `${wrapExitDone ? 1 : 0} of 2 done`;
+        const line = clearanceComplete ? 'Cleared. Congratulations!' : wrapDone ? 'All done. Waiting for clearance.' : wrapStatus === 'revision' ? 'Your reflection needs changes' : wrapStatus === 'submitted' ? 'Reflection in review' : `${wrapExitDone ? 1 : 0} of 2 done`;
         return <MotionTouchableOpacity onPress={openCompletion} accessibilityRole="button" accessibilityLabel={`Finish your OJT. ${line}`}
           style={[styles.progressInsight, styles.progressTile, wrapDone ? styles.progressTileDone : styles.progressTileOpen, screenWidth < 360 && { marginTop: 10 }]}>
           <StudentSurface pattern="finish" />

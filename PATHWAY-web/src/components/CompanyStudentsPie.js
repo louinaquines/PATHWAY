@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '../firebase';
+import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import './CompanyStudentsPie.css';
 
 const PALETTE = ['#0B5FD3', '#F2B705', '#3E8EF7', '#0C8A5F', '#8FB8F5', '#E07B39', '#6D4AD1', '#2BB3A3', '#C2362B', '#5B6B82'];
@@ -10,18 +11,10 @@ const UNPLACED = '#E3E8F0';
 const nameOf = s => [s.lastName, s.firstName].filter(Boolean).join(', ') || s.name || 'Student';
 const initials = n => String(n || '?').split(/[\s,]+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
 
-function arc(cx, cy, r, start, end) {
-  const large = end - start > Math.PI ? 1 : 0;
-  const x1 = cx + r * Math.cos(start), y1 = cy + r * Math.sin(start);
-  const x2 = cx + r * Math.cos(end), y2 = cy + r * Math.sin(end);
-  return `M ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2}`;
-}
 
 export default function CompanyStudentsPie({ section, companies = [], refreshKey = 0, onOpenStudent }) {
   const [students, setStudents] = useState(null);
   const [active, setActive] = useState(null);
-  const [drawn, setDrawn] = useState(false);
-  useEffect(() => { const t = setTimeout(() => setDrawn(true), 60); return () => clearTimeout(t); }, []);
   useEffect(() => {
     let live = true;
     setStudents(null);
@@ -50,44 +43,33 @@ export default function CompanyStudentsPie({ section, companies = [], refreshKey
 
   useEffect(() => { if (slices.length && !slices.some(s => s.key === active) && active !== 'unplaced') setActive(slices[0].key); }, [slices, active]);
 
-  const head = <header className="csp-head"><h3>Students by company</h3><span className="csp-live"><i aria-hidden="true" />Live</span></header>;
+  const head = <header className="csp-head"><h3>Students by company</h3></header>;
   if (students === null) return <div className="csp-card">{head}<p className="csp-empty">Loading placements…</p></div>;
   if (!total) return <div className="csp-card">{head}<p className="csp-empty">No students in this section yet.</p></div>;
 
   const placedCount = total - unplaced.length;
   const parts = [...slices.map(s => ({ key: s.key, value: s.students.length, color: s.color })), { key: 'unplaced', value: unplaced.length, color: UNPLACED }].filter(p => p.value > 0);
-  const size = 200, cx = size / 2, cy = size / 2, r = 74, stroke = 24;
-  let angle = -Math.PI / 2;
-  const segs = parts.map(p => {
-    const sweep = (p.value / total) * Math.PI * 2;
-    const seg = { ...p, start: angle, end: angle + sweep };
-    angle += sweep;
-    return seg;
-  });
   const chosen = active === 'unplaced' ? { key: 'unplaced', name: 'Not placed yet', color: UNPLACED, students: unplaced } : slices.find(s => s.key === active);
   const openOf = c => (c?.availableSlots == null ? null : Number(c.availableSlots));
 
   return <div className="csp-card">
     {head}
     <div className="csp-chart">
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${placedCount} of ${total} students placed, across ${slices.length} companies`}>
-        <g transform={`rotate(-90 ${cx} ${cy})`}>
-          <circle cx={cx} cy={cy} r={r} fill="none" stroke="#F1F4F9" strokeWidth={stroke} />
-          {segs.map(seg => {
-            const circ = 2 * Math.PI * r;
-            const gap = segs.length > 1 ? 2 : 0;
-            const len = Math.max(0, ((seg.end - seg.start) / (Math.PI * 2)) * circ - gap);
-            const offset = -((seg.start + Math.PI / 2) / (Math.PI * 2)) * circ;
-            const on = active === seg.key;
-            return <circle key={seg.key} cx={cx} cy={cy} r={r} fill="none" stroke={seg.color}
-              strokeWidth={on ? stroke + 8 : stroke} strokeDasharray={`${drawn ? len : 0} ${circ}`} strokeDashoffset={offset}
-              opacity={active && !on ? 0.5 : 1} onClick={() => setActive(seg.key)} className="csp-seg">
-              <title>{seg.key === 'unplaced' ? 'Not placed yet' : slices.find(x => x.key === seg.key)?.name}: {seg.value}</title></circle>;
-          })}
-        </g>
-        <text x={cx} y={cy - 2} textAnchor="middle" className="csp-big">{placedCount}<tspan className="csp-of"> / {total}</tspan></text>
-        <text x={cx} y={cy + 20} textAnchor="middle" className="csp-small">students placed</text>
-      </svg>
+      {/* Same interactive pie as the admin dashboard (recharts): hover for details, click a slice to pick it. */}
+      <div className="csp-pie">
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Pie data={parts.map(p => ({ ...p, name: p.key === 'unplaced' ? 'Not placed yet' : slices.find(x => x.key === p.key)?.name }))}
+              dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={62} outerRadius={92} paddingAngle={parts.length > 1 ? 3 : 0}
+              isAnimationActive animationDuration={700} onClick={entry => setActive(entry?.key || entry?.payload?.key)}>
+              {parts.map(p => <Cell key={p.key} fill={p.color} stroke="#fff" strokeWidth={2} style={{ cursor: 'pointer', outline: 'none' }}
+                opacity={active && active !== p.key ? 0.5 : 1} />)}
+            </Pie>
+            <Tooltip formatter={(value, name) => [`${value} student${value === 1 ? '' : 's'}`, name]} />
+          </PieChart>
+        </ResponsiveContainer>
+        <div className="csp-center" aria-hidden="true"><strong>{placedCount}<small> / {total}</small></strong><span>students placed</span></div>
+      </div>
     </div>
 
     <ul className="csp-legend">

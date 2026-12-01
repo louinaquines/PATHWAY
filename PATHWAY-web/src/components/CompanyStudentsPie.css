@@ -38,3 +38,6 @@
 .csp-center strong small { font-size: 15px; font-weight: 600; color: #94A3B8; }
 .csp-center span { margin-top: 4px; font-size: 11.5px; color: #7b8494; }
 .csp-pie .recharts-wrapper, .csp-pie svg { outline: none; }
+.csp-pie { height: 200px; }
+.csp-center { z-index: 1; }
+.csp-pie .recharts-tooltip-wrapper { z-index: 5 !important; }

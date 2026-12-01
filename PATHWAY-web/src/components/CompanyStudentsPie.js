@@ -65,7 +65,9 @@ export default function CompanyStudentsPie({ section, companies = [], refreshKey
               {parts.map(p => <Cell key={p.key} fill={p.color} stroke="#fff" strokeWidth={2} style={{ cursor: 'pointer', outline: 'none' }}
                 opacity={active && active !== p.key ? 0.5 : 1} />)}
             </Pie>
-            <Tooltip formatter={(value, name) => [`${value} student${value === 1 ? '' : 's'}`, name]} />
+            <Tooltip position={{ x: 0, y: 0 }} cursor={false} wrapperStyle={{ zIndex: 5, outline: 'none' }}
+              contentStyle={{ borderRadius: 10, border: '1px solid #E8EEF6', boxShadow: '0 6px 18px rgba(15,23,42,.12)', padding: '6px 10px', fontSize: 12.5 }}
+              itemStyle={{ color: '#15213a', padding: 0 }} formatter={(value, name) => [`${value} student${value === 1 ? '' : 's'}`, name]} />
           </PieChart>
         </ResponsiveContainer>
         <div className="csp-center" aria-hidden="true"><strong>{placedCount}<small> / {total}</small></strong><span>students placed</span></div>

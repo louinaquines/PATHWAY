@@ -142,7 +142,6 @@ export default function PlacementOverview({ section, summary, refreshKey, onAppr
         const fullCount = companies.filter(c => open(c) === 0).length;
         return <>
           <CompanyStudentsPie section={section} companies={companies} refreshKey={refreshKey} onOpenStudent={onOpenStudent} />
-          <p className="plo-foot">{companies.length} compan{companies.length === 1 ? 'y' : 'ies'} · {totalOpen} open slot{totalOpen === 1 ? '' : 's'}{total > 0 ? ` · ${placed} of ${total} students placed` : ''}</p>
         </>;
       })()}
     </aside>

@@ -78,13 +78,18 @@ function installOjtCompletion({ app, db, requireUser, requireStaff, coordinatorS
     if (!tasks) throw fail(400, 'Describe the main tasks you did.');
     const ref = db.collection('exitInterviews').doc(req.user.uid);
     const now = new Date().toISOString();
+    const companyId = state.data.companyId || state.data.assignedCompanyId || null;
+    let companyName = state.data.companyName || state.data.company || state.data.assignedCompanyName || null;
+    if (!companyName && companyId && ID.test(companyId)) {
+      const company = await db.collection('companies').doc(companyId).get();
+      if (company.exists) companyName = company.data().name || company.data().companyName || null;
+    }
     await db.runTransaction(async tx => {
       const existing = await tx.get(ref);
       if (existing.exists && existing.data().submittedAt) throw fail(409, 'You already submitted your exit interview.');
       tx.set(ref, { studentId: req.user.uid, studentName: nameOf(state.data), sectionId: state.data.sectionId || null,
         department: state.data.department || null, termId: state.section?.termId || null,
-        companyId: state.data.companyId || state.data.assignedCompanyId || null,
-        companyName: state.data.companyName || state.data.company || state.data.assignedCompanyName || null,
+        companyId, companyName,
         ratings, recommend: body.recommend, tasks, problems: clean(body.problems, 2000), suggestions: clean(body.suggestions, 2000),
         submittedAt: now });
     });
@@ -171,16 +176,27 @@ function installOjtCompletion({ app, db, requireUser, requireStaff, coordinatorS
     if (req.staff.role !== 'coordinator') throw fail(403, 'Coordinator access required.');
     res.set('Cache-Control', 'private, no-store');
     const snap = await db.collection('exitInterviews').where('department', '==', req.staff.data.department).limit(2000).get();
-    // Older answers may lack the company; fill it in from the student's record.
-    const missing = snap.docs.filter(doc => !doc.data().companyId && !doc.data().companyName).map(doc => doc.data().studentId).filter(id => ID.test(id || ''));
+    // Some answers have only a company ID (or nothing): fill the name from the student's record
+    // and the companies collection.
+    const needName = snap.docs.filter(doc => !doc.data().companyName);
     const live = {};
-    if (missing.length) {
-      const users = await db.getAll(...missing.map(id => db.collection('users').doc(id)));
+    if (needName.length) {
+      const ids = [...new Set(needName.map(doc => doc.data().studentId).filter(id => ID.test(id || '')))];
+      const users = ids.length ? await db.getAll(...ids.map(id => db.collection('users').doc(id))) : [];
       for (const u of users) if (u.exists) live[u.id] = { companyId: u.data().companyId || null, companyName: u.data().companyName || u.data().company || null };
+      const companyIds = [...new Set(needName.map(doc => doc.data().companyId || live[doc.data().studentId]?.companyId).filter(id => ID.test(id || '')))];
+      const companies = companyIds.length ? await db.getAll(...companyIds.map(id => db.collection('companies').doc(id))) : [];
+      const names = Object.fromEntries(companies.filter(c => c.exists).map(c => [c.id, c.data().name || c.data().companyName || null]));
+      for (const doc of needName) {
+        const d = doc.data(), cur = live[d.studentId] || {};
+        const id = d.companyId || cur.companyId || null;
+        live[d.studentId] = { companyId: id, companyName: cur.companyName || (id ? names[id] : null) || null };
+      }
     }
     const byCompany = new Map();
     for (const doc of snap.docs) {
-      const d = { ...doc.data(), ...(live[doc.data().studentId] || {}) };
+      const extra = live[doc.data().studentId] || {};
+      const d = { ...doc.data(), companyId: doc.data().companyId || extra.companyId || null, companyName: doc.data().companyName || extra.companyName || null };
       const key = d.companyId || d.companyName || 'unknown';
       if (!byCompany.has(key)) byCompany.set(key, { companyId: d.companyId || null, companyName: d.companyName || 'Unassigned company', n: 0, sums: {}, recommend: 0 });
       const row = byCompany.get(key);

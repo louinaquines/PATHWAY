@@ -559,6 +559,7 @@ export default function StudentDashboard({ navigation }) {
             openLogbook={() => navigation.navigate('Logbook')}
             openRequirements={() => navigation.navigate('StudentRequirements')}
             openProgress={() => navigation.navigate('Progress')}
+            openCompletion={() => navigation.navigate('OjtCompletion')}
           />
         )}
         {tab === 'profile' && (settingsVisible
@@ -1368,7 +1369,18 @@ function SimplePanel({ title, description, action, onPress, Icon }) {
   );
 }
 
-function ProgressPanel({ student, metrics, attendance, logbook, openAttendance, openLogbook, openRequirements, openProgress }) {
+function ProgressPanel({ student, metrics, attendance, logbook, openAttendance, openLogbook, openRequirements, openProgress, openCompletion }) {
+  // End-of-OJT wrap-up (exit interview + reflection); the server decides when it unlocks.
+  const [wrap, setWrap] = useState(null);
+  useEffect(() => {
+    let live = true;
+    postBackend('/student/completion', {}).then(r => { if (live) setWrap(r); }).catch(() => {});
+    return () => { live = false; };
+  }, []);
+  const { width: screenWidth } = useWindowDimensions();
+  const wrapExitDone = !!wrap?.exitInterview?.submittedAt;
+  const wrapStatus = wrap?.reflection?.status || 'none';
+  const wrapDone = wrapExitDone && wrapStatus === 'accepted';
   const verifiedDays = attendance.filter(item => item.status === 'verified').length;
   const completedDays = attendance.filter(item => item.timeIn && item.timeOut).length;
   const missingOuts = attendance.filter(item => item.timeIn && !item.timeOut).length;
@@ -1394,6 +1406,7 @@ function ProgressPanel({ student, metrics, attendance, logbook, openAttendance, 
     if (returned) return { parts: ['Revise ', { bold: plural(returned, 'returned journal') }, ' and send again.'], go: openLogbook };
     if (drafts) return { parts: ['Finish and submit ', { bold: plural(drafts, 'draft journal') }, '.'], go: openLogbook };
     if (!requirementsApproved && requirementTotal) return { parts: ['Complete your requirements: ', { bold: `${approvedRequirements} of ${requirementTotal}` }, ' approved.'], go: openRequirements };
+    if (wrap?.unlocked && !wrapDone && !clearanceComplete) return { parts: ['Finish your ', { bold: 'exit interview and reflection' }, '.'], go: openCompletion };
     if (metrics.remaining <= 0 && !clearanceComplete) return { parts: ['Hours done. Wait for your ', { bold: 'clearance' }, ' from your coordinator.'], go: openProgress };
     if (clearanceComplete) return { parts: ["You're ", { bold: 'cleared' }, '. Nothing left to do.'], go: openProgress };
     if (!today && now.getDay() >= 1 && now.getDay() <= 5) return { parts: [{ bold: 'Time in' }, ' when you arrive at work today.'], go: openAttendance };
@@ -1438,8 +1451,8 @@ function ProgressPanel({ student, metrics, attendance, logbook, openAttendance, 
       </Card>
       </MotionTouchableOpacity>
 
-      <ScreenEntrance>
-      <MotionTouchableOpacity onPress={nextStep.go} accessibilityRole="button" accessibilityLabel={`Next step: ${nextStep.parts.map(p => typeof p === 'string' ? p : p.bold).join('')}`} style={styles.progressInsight}>
+      <ScreenEntrance style={wrap?.unlocked && screenWidth >= 360 ? styles.progressTileRow : undefined}>
+      <MotionTouchableOpacity onPress={nextStep.go} accessibilityRole="button" accessibilityLabel={`Next step: ${nextStep.parts.map(p => typeof p === 'string' ? p : p.bold).join('')}`} style={[styles.progressInsight, wrap?.unlocked && styles.progressTile]}>
         <StudentSurface /><GhostIcon Icon={ArrowRightIcon} size={96} />
         <View style={styles.progressInsightIcon}>
           <ProgressIcon size={16} color={COLORS.primary} />
@@ -1450,8 +1463,20 @@ function ProgressPanel({ student, metrics, attendance, logbook, openAttendance, 
             {nextStep.parts.map((p, i) => typeof p === 'string' ? <Text key={i} style={styles.progressInsightText}>{p}</Text> : <Text key={i} style={[styles.progressInsightText, { fontWeight: '700', color: COLORS.primaryDark }]}>{p.bold}</Text>)}
           </Text>
         </View>
-        <View style={styles.progressChevron}><ChevronRightIcon size={16} color={COLORS.primary} /></View>
+        <View style={[styles.progressChevron, wrap?.unlocked && styles.progressTileChevron]}><ChevronRightIcon size={16} color={COLORS.primary} /></View>
       </MotionTouchableOpacity>
+      {wrap?.unlocked && (() => {
+        const line = wrapDone ? 'All done. Waiting for clearance.' : wrapStatus === 'revision' ? 'Your reflection needs changes' : wrapStatus === 'submitted' ? 'Reflection in review' : `${wrapExitDone ? 1 : 0} of 2 done`;
+        return <MotionTouchableOpacity onPress={openCompletion} accessibilityRole="button" accessibilityLabel={`Finish your OJT. ${line}`}
+          style={[styles.progressInsight, styles.progressTile, wrapDone ? styles.progressTileDone : styles.progressTileOpen, screenWidth < 360 && { marginTop: 10 }]}>
+          <View style={[styles.progressInsightIcon, wrapDone && { backgroundColor: '#E6F7EF' }]}>{wrapDone ? <CheckCircleIcon size={16} color="#0B6B47" /> : <FileIcon size={16} color={COLORS.primary} />}</View>
+          <View style={[styles.progressInsightCopy, styles.progressSnapshotCopy]}>
+            <Text style={styles.progressInsightEyebrow}>FINISH YOUR OJT</Text>
+            <Text style={[styles.progressInsightText, wrapStatus === 'revision' && { color: '#B42318' }, wrapDone && { color: '#0B6B47' }]}>{line}</Text>
+          </View>
+          <View style={[styles.progressChevron, wrap?.unlocked && styles.progressTileChevron]}><ChevronRightIcon size={16} color={COLORS.primary} /></View>
+        </MotionTouchableOpacity>;
+      })()}
       </ScreenEntrance>
 
       <View style={styles.progressSectionHeader}><Text style={styles.homeSectionTitle}>Your records</Text><Text style={styles.progressSectionCaption}>Updated from your submissions</Text></View>
@@ -2272,6 +2297,11 @@ const styles = StyleSheet.create({
   progressInsight: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 21, backgroundColor: COLORS.surface, borderWidth: 1, borderColor: '#DFE9FA', overflow: 'hidden', ...SHADOWS.soft },
   progressSnapshotArtwork: { position: 'absolute', width: 70, height: 67, right: 3, bottom: -7, opacity: 0.85 },
   progressSnapshotCopy: { paddingRight: 4 },
+  progressTileRow: { flexDirection: 'row', gap: 10, alignItems: 'stretch' },
+  progressTile: { flex: 1, flexDirection: 'column', alignItems: 'flex-start', minHeight: 150, gap: 10 },
+  progressTileOpen: { borderColor: '#BFD6F8' },
+  progressTileDone: { borderColor: '#BFE6D2' },
+  progressTileChevron: { position: 'absolute', top: 14, right: 14 },
   progressChevron: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#E8F1FF', alignItems: 'center', justifyContent: 'center' },
   progressChips: { flexDirection: 'row', gap: 8, marginTop: 6 },
   progressChip: { flex: 1, minWidth: 0, borderRadius: 14, paddingVertical: 9, alignItems: 'center', gap: 1 },

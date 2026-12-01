@@ -1,6 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { useFocusEffect } from '@react-navigation/native';
-import { postBackend, requestBackend } from '../services/backendApi';
+import React, { useEffect, useState } from 'react';
+import { requestBackend } from '../services/backendApi';
 import { Image, StyleSheet, View } from 'react-native';
 import HomeSurface from './StudentSurface';
 import TickProgress from './TickProgress';
@@ -18,40 +17,6 @@ import { COLORS } from '../theme';
 const guide = require('../assets/pathway-guide-poses.png');
 import WavingGuide from './WavingGuide';
 import { useGreeting } from '../services/phGreeting';
-
-// Shown once the required hours are done: the exit interview and reflection needed for clearance.
-function FinishOjtCard({ go }) {
-  const [info, setInfo] = useState(null);
-  // Re-check whenever Home comes back into view (after submitting, or after hours change).
-  useFocusEffect(useCallback(() => {
-    let live = true;
-    postBackend('/student/completion', {}).then(r => { if (live) setInfo(r); }).catch(() => {});
-    return () => { live = false; };
-  }, []));
-  // The server decides when it unlocks (its hours field), so the card matches the portal.
-  if (!info?.unlocked) return null;
-  const exitDone = !!info?.exitInterview?.submittedAt;
-  const rStatus = info?.reflection?.status || 'none';
-  const allDone = exitDone && rStatus === 'accepted';
-  const line = !info ? 'Exit interview and reflection'
-    : allDone ? 'All done. Waiting for clearance.'
-    : rStatus === 'revision' ? 'Your reflection needs a few changes'
-    : `${(exitDone ? 1 : 0) + (rStatus === 'accepted' ? 1 : 0)} of 2 done${rStatus === 'submitted' ? ' · reflection in review' : ''}`;
-  return <MotionTouchableOpacity onPress={() => go('OjtCompletion')} accessibilityRole="button" accessibilityLabel={`Finish your OJT. ${line}`} style={finishStyles.card}>
-    <View style={[finishStyles.icon, allDone && { backgroundColor: '#E6F7EF' }]}>{allDone ? <CheckCircleIcon size={22} color="#0B6B47" /> : <LogbookIcon size={22} color={COLORS.primary} />}</View>
-    <View style={{ flex: 1, minWidth: 0 }}>
-      <Text style={finishStyles.title}>Finish your OJT</Text>
-      <Text style={[finishStyles.line, rStatus === 'revision' && { color: '#B42318' }]} numberOfLines={1}>{line}</Text>
-    </View>
-    <ChevronRightIcon size={19} color={COLORS.primary} />
-  </MotionTouchableOpacity>;
-}
-const finishStyles = StyleSheet.create({
-  card: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 20, backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: '#CFE0FA', marginBottom: 18 },
-  icon: { width: 46, height: 46, borderRadius: 14, backgroundColor: '#EAF2FF', alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 16, fontWeight: '800', color: '#0A1631' },
-  line: { fontSize: 13, color: '#526174', marginTop: 2 },
-});
 
 export default function ApprovedStudentHome({ student, metrics, recent, width, go, lastTimeIn }) {
   const placement = usePlacementEligibility();
@@ -134,7 +99,6 @@ export default function ApprovedStudentHome({ student, metrics, recent, width, g
 
         </View>
         <View style={[styles.column, wideLayout && styles.columnWide]}>
-        <FinishOjtCard go={go} />
         <View style={styles.sectionTitle}><Text style={styles.sectionHeading}>My company</Text><BuildingIcon size={19} color={COLORS.primary} /></View>
         <MotionTouchableOpacity disabled={!placement.assigned} onPress={() => go('PlacementDetails')} accessibilityRole="button" accessibilityLabel={`My company: ${placement.companyName || 'not assigned yet'}. View company placement.`} style={[styles.card, styles.placement]}>
           <View style={styles.placementCopy}>

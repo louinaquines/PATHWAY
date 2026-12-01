@@ -167,14 +167,14 @@ export default function OjtCompletionScreen({ navigation }) {
   const totalWords = PROMPTS.reduce((sum, [k]) => sum + words(answers[k]), 0);
   const minWords = state.minReflectionWords || 300;
 
-  if (view === 'home') {
+  const renderHome = () => {
     const rChip = rStatus === 'accepted' ? ['done', 'Accepted'] : rStatus === 'submitted' ? ['review', 'Waiting for review'] : rStatus === 'revision' ? ['fix', 'Needs revision'] : rStatus === 'draft' ? ['todo', 'Draft'] : ['todo', 'Not started'];
     return <View style={styles.page}>
       <StudentSurface tone="page" />
       {header}
       <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 32 }]}>
         <View style={styles.hero}>
-          <View key={`surface-${view}`} style={styles.heroArt}><StudentSurface waves /></View>
+          <View style={styles.heroArt}><StudentSurface waves /></View>
           <View style={styles.heroContent}>
           <Text style={styles.eyebrow}>LAST STEP</Text>
           <Text style={styles.heroTitle}>{state.unlocked ? 'You’ve completed your hours!' : 'Almost there'}</Text>
@@ -212,13 +212,13 @@ export default function OjtCompletionScreen({ navigation }) {
         {exitDone && rStatus === 'accepted' ? <View style={styles.doneBox}><CheckCircleIcon size={20} color="#0B6B47" /><Text style={styles.doneText}>All done. Your coordinator can now process your clearance.</Text></View> : null}
       </ScrollView>
     </View>;
-  }
+  };
 
-  if (view === 'report' && report && !report.locked && !report.failed) {
+  const renderReport = () => {
     const r = report;
     const ev = r.evaluations?.[0];
     const approved = r.requirements.filter(x => x.status === 'approved').length;
-    return <View style={styles.page}>
+    return <View style={[StyleSheet.absoluteFill, styles.page]}>
       <StudentSurface tone="page" />
       {header}
       <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 32 }]}>
@@ -297,6 +297,15 @@ export default function OjtCompletionScreen({ navigation }) {
           </MotionTouchableOpacity>
         </View>
       </ScrollView>
+    </View>;
+  };
+
+  // The report opens over "Finish your OJT" so the home view stays mounted (Android could blank its header art on remount).
+  const reportReady = report && !report.locked && !report.failed;
+  if (view === 'home' || view === 'report') {
+    return <View style={{ flex: 1 }}>
+      {renderHome()}
+      {view === 'report' && reportReady ? renderReport() : null}
     </View>;
   }
 

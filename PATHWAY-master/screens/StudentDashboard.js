@@ -1458,9 +1458,9 @@ function ProgressPanel({ student, metrics, attendance, logbook, openAttendance, 
           <ProgressIcon size={16} color={COLORS.primary} />
         </View>
         <View style={[styles.progressInsightCopy, styles.progressSnapshotCopy]}>
-          <Text style={styles.progressInsightEyebrow}>NEXT STEP</Text>
-          <Text style={styles.progressInsightText}>
-            {nextStep.parts.map((p, i) => typeof p === 'string' ? <Text key={i} style={styles.progressInsightText}>{p}</Text> : <Text key={i} style={[styles.progressInsightText, { fontWeight: '700', color: COLORS.primaryDark }]}>{p.bold}</Text>)}
+          <Text style={[styles.progressInsightEyebrow, wrap?.unlocked && styles.progressTileEyebrow]} numberOfLines={1}>NEXT STEP</Text>
+          <Text style={[styles.progressInsightText, wrap?.unlocked && styles.progressTileText]}>
+            {nextStep.parts.map((p, i) => typeof p === 'string' ? <Text key={i} style={[styles.progressInsightText, wrap?.unlocked && styles.progressTileText]}>{p}</Text> : <Text key={i} style={[styles.progressInsightText, wrap?.unlocked && styles.progressTileText, { fontWeight: '700', color: COLORS.primaryDark }]}>{p.bold}</Text>)}
           </Text>
         </View>
         <View style={[styles.progressChevron, wrap?.unlocked && styles.progressTileChevron]}><ChevronRightIcon size={16} color={COLORS.primary} /></View>
@@ -1471,8 +1471,8 @@ function ProgressPanel({ student, metrics, attendance, logbook, openAttendance, 
           style={[styles.progressInsight, styles.progressTile, wrapDone ? styles.progressTileDone : styles.progressTileOpen, screenWidth < 360 && { marginTop: 10 }]}>
           <View style={[styles.progressInsightIcon, wrapDone && { backgroundColor: '#E6F7EF' }]}>{wrapDone ? <CheckCircleIcon size={16} color="#0B6B47" /> : <FileIcon size={16} color={COLORS.primary} />}</View>
           <View style={[styles.progressInsightCopy, styles.progressSnapshotCopy]}>
-            <Text style={styles.progressInsightEyebrow}>FINISH YOUR OJT</Text>
-            <Text style={[styles.progressInsightText, wrapStatus === 'revision' && { color: '#B42318' }, wrapDone && { color: '#0B6B47' }]}>{line}</Text>
+            <Text style={[styles.progressInsightEyebrow, wrap?.unlocked && styles.progressTileEyebrow]} numberOfLines={1}>FINISH YOUR OJT</Text>
+            <Text style={[styles.progressInsightText, styles.progressTileText, wrapStatus === 'revision' && { color: '#B42318' }, wrapDone && { color: '#0B6B47' }]}>{line}</Text>
           </View>
           <View style={[styles.progressChevron, wrap?.unlocked && styles.progressTileChevron]}><ChevronRightIcon size={16} color={COLORS.primary} /></View>
         </MotionTouchableOpacity>;
@@ -2298,10 +2298,12 @@ const styles = StyleSheet.create({
   progressSnapshotArtwork: { position: 'absolute', width: 70, height: 67, right: 3, bottom: -7, opacity: 0.85 },
   progressSnapshotCopy: { paddingRight: 4 },
   progressTileRow: { flexDirection: 'row', gap: 10, alignItems: 'stretch' },
-  progressTile: { flex: 1, flexDirection: 'column', alignItems: 'flex-start', minHeight: 150, gap: 10 },
+  progressTile: { flex: 1, flexDirection: 'column', alignItems: 'flex-start', minHeight: 104, gap: 6, padding: 12, paddingRight: 38 },
+  progressTileText: { fontSize: 12, lineHeight: 17 },
+  progressTileEyebrow: { fontSize: 9, letterSpacing: 0.5 },
   progressTileOpen: { borderColor: '#BFD6F8' },
   progressTileDone: { borderColor: '#BFE6D2' },
-  progressTileChevron: { position: 'absolute', top: 14, right: 14 },
+  progressTileChevron: { position: 'absolute', top: 12, right: 12, width: 24, height: 24, borderRadius: 12 },
   progressChevron: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#E8F1FF', alignItems: 'center', justifyContent: 'center' },
   progressChips: { flexDirection: 'row', gap: 8, marginTop: 6 },
   progressChip: { flex: 1, minWidth: 0, borderRadius: 14, paddingVertical: 9, alignItems: 'center', gap: 1 },

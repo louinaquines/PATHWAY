@@ -28,7 +28,7 @@ export function wrapUpState(exit, reflection) {
 export function wrapUpLabel(exit, reflection) {
   const s = wrapUpState(exit, reflection);
   if (s.done) return 'Done';
-  if (s.toReview) return 'Reflection to review';
+  if (s.toReview) return 'View reflection';
   if (s.reflectionStatus === 'revision') return 'Reflection sent back';
   return `${(s.exitDone ? 1 : 0) + (s.reflectionStatus === 'accepted' ? 1 : 0)} of 2`;
 }

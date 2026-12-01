@@ -41,3 +41,25 @@
 .csp-pie { height: 200px; }
 .csp-center { z-index: 1; }
 .csp-pie .recharts-tooltip-wrapper { z-index: 5 !important; }
+
+/* Header expand button */
+.csp-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.csp-expand { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border: 1px solid #E3E8F0; border-radius: 8px; background: #fff; color: #5B6B82; cursor: pointer; }
+.csp-expand:hover { border-color: #0B5FD3; color: #0B5FD3; background: #F3F7FE; }
+
+/* Legend as a radio group */
+.csp-legend .csp-radio { width: 14px; height: 14px; flex-shrink: 0; border-radius: 50%; border: 2px solid var(--c); background: #fff !important; box-sizing: border-box; position: relative; }
+.csp-legend button[aria-checked="true"] .csp-radio::after { content: ''; position: absolute; inset: 2px; border-radius: 50%; background: var(--c); }
+.csp-legend button[aria-checked="true"] { background: #F3F7FE; }
+.csp-legend button[aria-checked="true"] .csp-name { font-weight: 600; color: #15213a; }
+
+/* Expanded modal */
+.csp-modal-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 18px; }
+.csp-modal-head h2 { margin: 0; font-size: 18px; color: #15213a; }
+.csp-modal-head p { margin: 4px 0 0; font-size: 13px; color: #5B6B82; }
+.csp-modal-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 16px 28px; }
+.csp-modal-body .csp-chart { grid-row: 1 / 3; align-self: center; }
+.csp-modal-body .csp-legend { max-height: 280px; overflow-y: auto; margin: 0; }
+.csp-modal-body .csp-detail { margin: 0; }
+.csp-modal-body .csp-people { max-height: 220px; overflow-y: auto; }
+@media (max-width: 760px) { .csp-modal-body { grid-template-columns: 1fr; } .csp-modal-body .csp-chart { grid-row: auto; } }

@@ -10,7 +10,7 @@
 // 5 Hand-off: the mark flies to the first screen's logo spot, a small ring pulses, the cover fades.
 // WALK_FRAMES: replace the single image with sprite frames when the real walk cycle arrives.
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated as LegacyAnimated, Easing as LegacyEasing, Image, StatusBar, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Animated as LegacyAnimated, Easing as LegacyEasing, Image, Pressable, StatusBar, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Reanimated, { Easing, Extrapolation, cancelAnimation, interpolate, interpolateColor, runOnJS, useAnimatedReaction, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -97,6 +97,9 @@ export default function AnimatedSplash({ appReady, destination, progress: legacy
   const [rootOffset, setRootOffset] = useState(null);
   const [storyDone, setStoryDone] = useState(false);
   const flying = useRef(false);
+  // Tap to skip covers the opening (buildings, walk, graduate). The fly-together and the logo always play.
+  const [canSkip, setCanSkip] = useState(false);
+  const skipped = useRef(false);
   const onCompleteRef = useRef(onComplete); onCompleteRef.current = onComplete;
 
   // Stage geometry
@@ -153,6 +156,26 @@ export default function AnimatedSplash({ appReady, destination, progress: legacy
   const done = () => onCompleteRef.current?.();
   const finishStory = () => { horizon.value = 1; school.value = 1; office.value = 1; boyIn.value = 1; walkX.value = endX; lights.value = 1; grad.value = 1; fold.value = 1; cheer.value = 1; logo.value = 1; words.value = 1.3; };
 
+  // Buildings fly together, then the logo and the name. `at` is the delay in ms from now.
+  const playBrand = at => {
+    fold.value = withDelay(at, withTiming(1, { duration: 600, easing: EMPHASIZED }));
+    logo.value = withDelay(at + 350, withSpring(1, SPRING));
+    burst.value = withDelay(at + 450, withTiming(1, { duration: 750, easing: DECEL }));
+    words.value = withDelay(at + 600, withTiming(1.3, { duration: 900, easing: EMPHASIZED }, f => { if (f) runOnJS(setStoryDone)(true); }));
+  };
+  const skip = () => {
+    if (!canSkip || skipped.current) return;
+    skipped.current = true;
+    setCanSkip(false);
+    soundOn.value = 0;   // no burst of skipped sounds
+    [horizon, school, office, boyIn, walkX, lights, flash, grad, party, cheer, fold, logo, burst, words].forEach(cancelAnimation);
+    horizon.value = 1; school.value = 1; office.value = 1; boyIn.value = 1; walkX.value = endX;
+    lights.value = 1; flash.value = 0; grad.value = 1; party.value = 1; cheer.value = 1;
+    fold.value = 0; logo.value = 0; burst.value = 0; words.value = 0;
+    playBrand(150);
+    legacyTo(0.24, 900);
+  };
+
   useEffect(() => {
     if (!preferenceReady) return undefined;
     if (reducedMotion) { soundOn.value = 0; finishStory(); legacyProgress?.setValue(0.24); setStoryDone(true); return undefined; }
@@ -166,12 +189,11 @@ export default function AnimatedSplash({ appReady, destination, progress: legacy
     grad.value = withDelay(3650, withSpring(1, POP));
     party.value = withDelay(3700, withTiming(1, { duration: 1300, easing: Easing.linear }));
     cheer.value = withDelay(3950, withTiming(1, { duration: 1100, easing: Easing.inOut(Easing.sin) }));
-    fold.value = withDelay(5000, withTiming(1, { duration: 600, easing: EMPHASIZED }));
-    logo.value = withDelay(5350, withSpring(1, SPRING));
-    burst.value = withDelay(5450, withTiming(1, { duration: 750, easing: DECEL }));
-    words.value = withDelay(5600, withTiming(1.3, { duration: 900, easing: EMPHASIZED }, f => { if (f) runOnJS(setStoryDone)(true); }));
-    const t1 = setTimeout(() => legacyTo(0.24, 900), 5300);
-    return () => clearTimeout(t1);
+    playBrand(5000);
+    setCanSkip(true);
+    const t0 = setTimeout(() => setCanSkip(false), 4900);
+    const t1 = setTimeout(() => { if (!skipped.current) legacyTo(0.24, 900); }, 5300);
+    return () => { clearTimeout(t0); clearTimeout(t1); };
   }, [preferenceReady, reducedMotion]);
 
   useEffect(() => {
@@ -306,6 +328,9 @@ export default function AnimatedSplash({ appReady, destination, progress: legacy
       <Reanimated.View pointerEvents="none" style={[styles.abs, { left: startLeft, top: startTop, width: logoSize, height: logoSize }, markSt]}>
         <PathwayMark size="100%" decorative />
       </Reanimated.View>
+      {canSkip && <Pressable style={StyleSheet.absoluteFill} onPress={skip} accessibilityRole="button" accessibilityLabel="Skip intro">
+        <View style={[styles.skipHint, { bottom: insets.bottom + 28 }]}><Text style={styles.skipText}>Tap to skip</Text></View>
+      </Pressable>}
     </View>
   );
 }
@@ -321,6 +346,8 @@ export function StartupMarkHold() {
 }
 
 const styles = StyleSheet.create({
+  skipHint: { position: 'absolute', alignSelf: 'center', paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, backgroundColor: 'rgba(15, 23, 42, 0.06)' },
+  skipText: { fontSize: 13, fontWeight: '600', color: '#64748B', letterSpacing: 0.2 },
   root: { ...StyleSheet.absoluteFillObject, overflow: 'hidden', backgroundColor: 'transparent', zIndex: 100 },
   cover: { ...StyleSheet.absoluteFillObject, backgroundColor: COLORS.primaryDeep },
   abs: { position: 'absolute' },

@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import { postBackend, requestBackend } from '../services/backendApi';
 import { Image, StyleSheet, View } from 'react-native';
 import HomeSurface from './StudentSurface';
@@ -21,11 +22,14 @@ import { useGreeting } from '../services/phGreeting';
 // Shown once the required hours are done: the exit interview and reflection needed for clearance.
 function FinishOjtCard({ go }) {
   const [info, setInfo] = useState(null);
-  useEffect(() => {
+  // Re-check whenever Home comes back into view (after submitting, or after hours change).
+  useFocusEffect(useCallback(() => {
     let live = true;
     postBackend('/student/completion', {}).then(r => { if (live) setInfo(r); }).catch(() => {});
     return () => { live = false; };
-  }, []);
+  }, []));
+  // The server decides when it unlocks (its hours field), so the card matches the portal.
+  if (!info?.unlocked) return null;
   const exitDone = !!info?.exitInterview?.submittedAt;
   const rStatus = info?.reflection?.status || 'none';
   const allDone = exitDone && rStatus === 'accepted';
@@ -130,7 +134,7 @@ export default function ApprovedStudentHome({ student, metrics, recent, width, g
 
         </View>
         <View style={[styles.column, wideLayout && styles.columnWide]}>
-        {metrics.required > 0 && metrics.rendered >= metrics.required && <FinishOjtCard go={go} />}
+        <FinishOjtCard go={go} />
         <View style={styles.sectionTitle}><Text style={styles.sectionHeading}>My company</Text><BuildingIcon size={19} color={COLORS.primary} /></View>
         <MotionTouchableOpacity disabled={!placement.assigned} onPress={() => go('PlacementDetails')} accessibilityRole="button" accessibilityLabel={`My company: ${placement.companyName || 'not assigned yet'}. View company placement.`} style={[styles.card, styles.placement]}>
           <View style={styles.placementCopy}>

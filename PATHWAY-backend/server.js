@@ -2224,6 +2224,8 @@ app.post('/coordinator/students/:studentId/clearance', requireStaff, async (req,
         throw Object.assign(new Error('A submitted supervisor evaluation is required before clearance.'), { status: 409 });
       }
       if (student.clearanceStatus === 'cleared') throw Object.assign(new Error('Clearance is already approved.'), { status: 409 });
+      const completionIssue = await require('./ojtCompletion').completionBlocker(adminDb, req.params.studentId);
+      if (completionIssue) throw Object.assign(new Error(completionIssue), { status: 409 });
       const now = new Date().toISOString();
       transaction.update(studentRef, { clearanceStatus: 'cleared', clearedBy: req.staff.uid, clearedAt: now });
       transaction.set(adminDb.collection('notifications').doc(), indexedNotice({
@@ -2933,6 +2935,7 @@ const companyInbox = createCompanyInbox(require('./localCompanyInbox').loadLocal
 const companySender = require('./companyMailSender').createCompanySender(process.env);
 require('./announcementEmail').installAnnouncementEmail({ app, db: adminDb, requireStaff, coordinatorSection, allowRate, sender: companySender });
 require('./announcementList').installAnnouncementList({ app, db: adminDb, requireStaff, coordinatorSection, allowRate });
+require('./ojtCompletion').installOjtCompletion({ app, db: adminDb, requireUser, requireStaff, coordinatorSection, allowRate, indexedNotice });
 require('./pushNotifications').installPushNotifications({ app, db: adminDb, requireUser, allowRate, FieldValue });
 require('./coordinatorTerms').installCoordinatorTerms({ app, db: adminDb, requireStaff, coordinatorSection, recordAudit });
 installCompanyInbox({ app, db: adminDb, requireStaff, coordinatorSection, allowRate, inbox: companyInbox, sender: companySender,

@@ -1469,10 +1469,19 @@ function ProgressPanel({ student, metrics, attendance, logbook, openAttendance, 
         const line = wrapDone ? 'All done. Waiting for clearance.' : wrapStatus === 'revision' ? 'Your reflection needs changes' : wrapStatus === 'submitted' ? 'Reflection in review' : `${wrapExitDone ? 1 : 0} of 2 done`;
         return <MotionTouchableOpacity onPress={openCompletion} accessibilityRole="button" accessibilityLabel={`Finish your OJT. ${line}`}
           style={[styles.progressInsight, styles.progressTile, wrapDone ? styles.progressTileDone : styles.progressTileOpen, screenWidth < 360 && { marginTop: 10 }]}>
-          <View style={[styles.progressInsightIcon, wrapDone && { backgroundColor: '#E6F7EF' }]}>{wrapDone ? <CheckCircleIcon size={16} color="#0B6B47" /> : <FileIcon size={16} color={COLORS.primary} />}</View>
+          <StudentSurface pattern="finish" />
+          <View style={[styles.progressInsightIcon, styles.finishIcon, wrapDone && { backgroundColor: '#E6F7EF' }]}>{wrapDone ? <CheckCircleIcon size={16} color="#0B6B47" /> : <FileIcon size={16} color="#FFFFFF" />}</View>
           <View style={[styles.progressInsightCopy, styles.progressSnapshotCopy]}>
-            <Text style={[styles.progressInsightEyebrow, wrap?.unlocked && styles.progressTileEyebrow]} numberOfLines={1}>FINISH YOUR OJT</Text>
-            <Text style={[styles.progressInsightText, styles.progressTileText, wrapStatus === 'revision' && { color: '#B42318' }, wrapDone && { color: '#0B6B47' }]}>{line}</Text>
+            <Text style={[styles.progressInsightEyebrow, styles.progressTileEyebrow]} numberOfLines={1}>FINISH YOUR OJT</Text>
+            <Text style={[styles.progressInsightText, styles.progressTileText, styles.finishLine, wrapStatus === 'revision' && { color: '#B42318' }, wrapDone && { color: '#0B6B47' }]} numberOfLines={2}>{line}</Text>
+          </View>
+          {/* Two-step tracker: exit interview, then reflection */}
+          <View style={styles.finishSteps} accessible={false}>
+            {[['Exit', wrapExitDone], ['Reflection', wrapStatus === 'accepted']].map(([label, ok], i) => <View key={label} style={styles.finishStep}>
+              {i > 0 && <View style={[styles.finishBar, wrapExitDone && styles.finishBarOn]} />}
+              <View style={[styles.finishDot, ok && styles.finishDotOn, !ok && i === (wrapExitDone ? 1 : 0) && styles.finishDotHere]} />
+              <Text style={[styles.finishStepText, ok && { color: '#0B6B47' }]} numberOfLines={1}>{label}</Text>
+            </View>)}
           </View>
           <View style={[styles.progressChevron, wrap?.unlocked && styles.progressTileChevron]}><ChevronRightIcon size={16} color={COLORS.primary} /></View>
         </MotionTouchableOpacity>;
@@ -2303,6 +2312,16 @@ const styles = StyleSheet.create({
   progressTileEyebrow: { fontSize: 9, letterSpacing: 0.5 },
   progressTileOpen: { borderColor: '#BFD6F8' },
   progressTileDone: { borderColor: '#BFE6D2' },
+  finishIcon: { backgroundColor: COLORS.primary },
+  finishLine: { color: '#0A1631', fontWeight: '700' },
+  finishSteps: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 'auto' },
+  finishStep: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  finishBar: { width: 12, height: 2, borderRadius: 1, backgroundColor: '#DCE6F3' },
+  finishBarOn: { backgroundColor: '#0C8A5F' },
+  finishDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#DCE6F3' },
+  finishDotOn: { backgroundColor: '#0C8A5F' },
+  finishDotHere: { backgroundColor: COLORS.primary },
+  finishStepText: { fontSize: 10.5, fontWeight: '700', color: '#64748B' },
   progressTileChevron: { position: 'absolute', top: 12, right: 12, width: 24, height: 24, borderRadius: 12 },
   progressChevron: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#E8F1FF', alignItems: 'center', justifyContent: 'center' },
   progressChips: { flexDirection: 'row', gap: 8, marginTop: 6 },

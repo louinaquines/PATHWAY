@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useMemo, useRef } from 'react';
 import { AccessibilityInfo, Animated, Easing, View } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, RadialGradient, Stop, Rect, Path } from 'react-native-svg';
+import Svg, { Circle, Defs, G, LinearGradient, RadialGradient, Stop, Rect, Path } from 'react-native-svg';
 const styles = { surfaceArtwork: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, overflow: 'hidden' } };
 
 // Vector washes stay sharp on native and web without baking text/data into a screenshot.
@@ -23,7 +23,7 @@ export default function StudentSurface({ tone = 'blue', waves = false, ambient =
         <Rect width="600" height="260" fill={`url(#${id}-glow)`} />
       </>}
     </Svg>
-    {pattern === 'logbook' ? <LogbookPattern /> : pattern === 'progress' ? <ProgressPattern /> : waves && <PaperLayers tone={tone} />}
+    {pattern === 'logbook' ? <LogbookPattern /> : pattern === 'progress' ? <ProgressPattern /> : pattern === 'finish' ? <FinishPattern /> : waves && <PaperLayers tone={tone} />}
   </View>;
 }
 
@@ -66,6 +66,24 @@ function ProgressPattern() {
       <Rect x="252" y="94" width="22" height="76" rx="5" fill="#DCE8FB" />
       <Rect x="280" y="70" width="22" height="100" rx="5" fill="#C7DBFA" />
       <Path d="M283 58l8-10 8 10" stroke="#E0B54A" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  </View>;
+}
+
+// Finish your OJT: a faint checkered finish line across the bottom-right corner, with a small gold flag.
+function FinishPattern() {
+  const cells = [];
+  for (let row = 0; row < 3; row += 1) for (let col = 0; col < 9; col += 1) {
+    if ((row + col) % 2 === 0) cells.push(<Rect key={`${row}-${col}`} x={col * 14} y={row * 14} width={14} height={14} fill="#DCE8FB" />);
+  }
+  return <View style={styles.surfaceArtwork}>
+    <Svg width="100%" height="100%" viewBox="0 0 200 120" preserveAspectRatio="xMaxYMax slice">
+      <G transform="translate(92 84) rotate(-18)" opacity={0.9}>
+        <Rect x={0} y={0} width={126} height={42} fill="#F3F7FE" />
+        {cells}
+      </G>
+      <Path d="M168 30V70" stroke="#C7DBFA" strokeWidth="3" strokeLinecap="round" />
+      <Path d="M169 31h20l-6 7 6 7h-20z" fill="#F6D58A" />
     </Svg>
   </View>;
 }

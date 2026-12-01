@@ -148,6 +148,34 @@ function installOjtReport({ app, db, requireUser, requireStaff, coordinatorSecti
     }
   });
 
+  // Downloads of the student's own report.
+  const studentFile = kind => async (req, res) => {
+    try {
+      if (req.user.role !== 'student') throw fail(403, 'Student access required.');
+      const s = req.user.data;
+      if (s.clearanceStatus !== 'cleared') throw fail(409, 'Your OJT report opens once your coordinator clears you.');
+      const section = s.sectionId && ID.test(s.sectionId) ? ((await db.collection('sections').doc(s.sectionId).get()).data() || {}) : {};
+      const report = await reportFor(db, req.user.uid, s, section);
+      await db.runTransaction(async tx => audit(tx, { actorId: req.user.uid, actorRole: 'student', action: 'ojt_report.viewed',
+        targetType: 'users', targetId: req.user.uid, details: { kind } }));
+      const base = `OJT Report - ${report.student.name}`.replace(/[^A-Za-z0-9 ._-]+/g, '').trim() || 'OJT Report';
+      res.set('Cache-Control', 'private, no-store');
+      const { writePdf, wordHtml } = require('./ojtReportDocs');
+      if (kind === 'pdf') {
+        res.set('Content-Type', 'application/pdf').set('Content-Disposition', `attachment; filename="${base}.pdf"`);
+        writePdf(report, res);
+      } else {
+        res.set('Content-Type', 'application/msword').set('Content-Disposition', `attachment; filename="${base}.doc"`);
+        res.send('\ufeff' + wordHtml(report));
+      }
+    } catch (error) {
+      if (!error.status) console.error('Student OJT report download failed:', error);
+      if (!res.headersSent) res.status(error.status || 500).json({ error: error.status ? error.message : 'Could not create the file.' });
+    }
+  };
+  app.get('/student/ojt-report.pdf', requireUser, studentFile('pdf'));
+  app.get('/student/ojt-report.doc', requireUser, studentFile('doc'));
+
   // One-page summary of a whole section.
   app.get('/coordinator/sections/:sectionId/ojt-summary', requireStaff, async (req, res) => {
     try {

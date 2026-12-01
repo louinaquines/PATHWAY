@@ -2139,7 +2139,7 @@ async function requireAdmin(req, res, next) {
 }
 
 const AUDIT_ACTIONS = new Set([
-  'workplace_support.submitted', 'workplace_support.acknowledge', 'workplace_support.contact',
+  'ojt_report.viewed', 'workplace_support.submitted', 'workplace_support.acknowledge', 'workplace_support.contact',
   'workplace_support.record_action', 'workplace_support.resolve', 'workplace_support.transferred',
   'account.activation_changed', 'coordinator.created', 'coordinator.deleted', 'coordinator.activation_changed',
   'student.provisioned', 'student.password_changed', 'student.password_reset',

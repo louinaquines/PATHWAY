@@ -6,7 +6,8 @@ import { ActivityIndicator, BackHandler, KeyboardAvoidingView, Platform, ScrollV
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { auth } from '../firebaseConfig';
-import { postBackend, requestBackend } from '../services/backendApi';
+import { BACKEND_URL, postBackend, requestBackend } from '../services/backendApi';
+import * as FileSystem from 'expo-file-system/legacy';
 import { showStudentError, showStudentSuccess } from '../services/studentSuccess';
 import { AppText as Text, AppTextInput as TextInput } from '../components/AppText';
 import { MotionTouchableOpacity } from '../components/Motion';
@@ -28,18 +29,6 @@ const PROMPTS = [
 ];
 const REQ_LABEL = { approved: 'Approved', submitted: 'Submitted', pending: 'Submitted', needs_revision: 'Needs revision', rejected: 'Returned', not_submitted: 'Not submitted' };
 const fmt = v => (v ? new Date(v).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }) : '—');
-function reportText(r) {
-  const ev = r.evaluations?.[0];
-  return ['COMPREHENSIVE OJT REPORT', `${r.student.name} (${r.student.studentNumber || '—'})`,
-    [r.student.program, r.student.section, r.student.term].filter(Boolean).join(' · '), '',
-    `Company: ${r.placement.company || '—'}`, `Supervisor: ${r.placement.supervisor || '—'}`,
-    `Training period: ${fmt(r.placement.startDate)} – ${fmt(r.placement.endDate)}`, '',
-    `Hours: ${Math.round(r.hours.rendered)} of ${r.hours.required}`,
-    `Requirements approved: ${r.requirements.filter(x => x.status === 'approved').length} of ${r.requirements.length}`,
-    `Journals approved: ${r.journals.approved} of ${r.journals.total}`,
-    `Supervisor rating: ${ev?.average != null ? `${ev.average.toFixed(2)} of 5` : '—'}`, '',
-    `Clearance: ${r.clearance.status === 'cleared' ? `Cleared on ${fmt(r.clearance.clearedAt)}` : 'Not yet cleared'}`].join('\n');
-}
 function Row({ label, value }) {
   return <View style={styles.repRow}><Text style={styles.repLabel}>{label}</Text><Text style={styles.repValue}>{value ?? '—'}</Text></View>;
 }
@@ -60,6 +49,7 @@ export default function OjtCompletionScreen({ navigation }) {
   const [view, setView] = useState('home');       // home | exit | reflection
   const [busy, setBusy] = useState(false);
   const [report, setReport] = useState(null);
+  const [saving, setSaving] = useState('');
   const [exit, setExit] = useState({ ratings: {}, recommend: '', tasks: '', problems: '', suggestions: '' });
   const [answers, setAnswers] = useState({ learned: '', people: '', challenge: '', career: '' });
   const saveTimer = useRef(null);
@@ -94,6 +84,37 @@ export default function OjtCompletionScreen({ navigation }) {
       .catch(error => { if (live) setReport({ locked: error.status === 409, failed: error.status !== 409, message: error.message }); });
     return () => { live = false; };
   }, []);
+
+  // Saves the same report the coordinator sees, as PDF or Word, to a folder the student picks.
+  const downloadReport = async kind => {
+    if (saving) return;
+    setSaving(kind);
+    const temp = `${FileSystem.cacheDirectory}ojt-report-${Date.now()}.${kind}`;
+    try {
+      const token = await auth.currentUser?.getIdToken();
+      if (!token) throw new Error('Please sign in again.');
+      const result = await FileSystem.downloadAsync(`${BACKEND_URL}/student/ojt-report.${kind}`, temp, { headers: { Authorization: `Bearer ${token}` } });
+      if (result.status !== 200) throw new Error('Could not create the file. Try again.');
+      const name = `OJT Report - ${report?.student?.name || 'Student'}`.replace(/[^A-Za-z0-9 ._-]+/g, '').trim();
+      const mime = kind === 'pdf' ? 'application/pdf' : 'application/msword';
+      if (Platform.OS === 'android') {
+        const SAF = FileSystem.StorageAccessFramework;
+        const permission = await SAF.requestDirectoryPermissionsAsync();
+        if (!permission.granted) return;
+        const target = await SAF.createFileAsync(permission.directoryUri, name, mime);
+        const data = await FileSystem.readAsStringAsync(temp, { encoding: FileSystem.EncodingType.Base64 });
+        await FileSystem.writeAsStringAsync(target, data, { encoding: FileSystem.EncodingType.Base64 });
+        showStudentSuccess('Report saved', `${name}.${kind} was saved to the folder you picked.`);
+      } else {
+        await Share.share({ url: temp, title: name });
+      }
+    } catch (error) {
+      showStudentError('Could not save the report', error?.message || 'Try again.');
+    } finally {
+      setSaving('');
+      FileSystem.deleteAsync(temp, { idempotent: true }).catch(() => {});
+    }
+  };
   // Phone back button: from the exit interview or reflection, go back to "Finish your OJT", not Home.
   useEffect(() => {
     if (view === 'home') return undefined;
@@ -246,20 +267,50 @@ export default function OjtCompletionScreen({ navigation }) {
           {r.requirements.length ? r.requirements.map(x => <Row key={x.id} label={x.title} value={REQ_LABEL[x.status] || x.status} />)
             : <Text style={styles.hint}>No requirements were set for your section.</Text>}
         </View>
+        <View style={styles.card}>
+          <Text style={styles.q}>Journals and logbook</Text>
+          <Row label="Entries submitted" value={String(r.journals.total)} />
+          <Row label="Approved" value={String(r.journals.approved)} />
+          <Row label="Waiting for review" value={String(r.journals.pending)} />
+          <Row label="Returned" value={String(r.journals.returned)} />
+          {r.journals.recent.map((j, i) => <View key={i} style={styles.repQuote}><Text style={styles.repQuoteHead}>{j.range}</Text><Text style={styles.repText}>{j.text}</Text></View>)}
+        </View>
         {ev ? <View style={styles.card}>
           <Text style={styles.q}>Supervisor evaluation</Text>
           {ev.ratings ? Object.entries(ev.ratings).map(([k, v]) => <Row key={k} label={k.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase())} value={`${v} of 5`} />) : null}
           {ev.comments ? <Text style={styles.repText}>{ev.comments}</Text> : null}
         </View> : null}
         <View style={styles.card}>
-          <Text style={styles.q}>Exit interview and reflection</Text>
-          <Row label="Exit interview" value={r.exitInterview ? `Submitted ${fmt(r.exitInterview.submittedAt)}` : 'Not submitted'} />
-          <Row label="Reflection" value={r.reflection?.status === 'accepted' ? 'Accepted' : r.reflection?.status === 'submitted' ? 'Waiting for review' : 'Not submitted'} />
+          <Text style={styles.q}>Exit interview</Text>
+          {r.exitInterview ? <>
+            {RATINGS.map(([k, l]) => <Row key={k} label={l} value={`${r.exitInterview.ratings?.[k] ?? '—'} of 5`} />)}
+            <Row label="Would recommend this company" value={{ yes: 'Yes', maybe: 'Maybe', no: 'No' }[r.exitInterview.recommend] || '—'} />
+            <Text style={styles.repSub}>Main tasks</Text><Text style={styles.repText}>{r.exitInterview.tasks}</Text>
+            {r.exitInterview.problems ? <><Text style={styles.repSub}>Problems met</Text><Text style={styles.repText}>{r.exitInterview.problems}</Text></> : null}
+            {r.exitInterview.suggestions ? <><Text style={styles.repSub}>Suggestions</Text><Text style={styles.repText}>{r.exitInterview.suggestions}</Text></> : null}
+          </> : <Text style={styles.hint}>Not submitted.</Text>}
         </View>
-        <Text style={styles.hint}>Need a printed copy with signatures? Ask your coordinator for the PDF.</Text>
-        <MotionTouchableOpacity style={styles.secondary} onPress={() => Share.share({ message: reportText(r) }).catch(() => {})} accessibilityRole="button">
-          <Text style={styles.secondaryText}>Share summary</Text>
-        </MotionTouchableOpacity>
+        <View style={styles.card}>
+          <Text style={styles.q}>Reflection</Text>
+          {r.reflection && r.reflection.status !== 'draft' ? PROMPTS.map(([k, title]) => r.reflection.answers?.[k]
+            ? <View key={k}><Text style={styles.repSub}>{title}</Text><Text style={styles.repText}>{r.reflection.answers[k]}</Text></View> : null)
+            : <Text style={styles.hint}>Not submitted.</Text>}
+        </View>
+        <View style={styles.card}>
+          <Text style={styles.q}>Clearance</Text>
+          <Row label="Status" value={r.clearance.status === 'cleared' ? 'Cleared' : 'Not yet cleared'} />
+          <Row label="Date cleared" value={fmt(r.clearance.clearedAt)} />
+          <Row label="Cleared by" value={r.clearance.clearedBy || '—'} />
+        </View>
+        <Text style={styles.hint}>Save a copy of this report. The Word file can be edited.</Text>
+        <View style={styles.actions}>
+          <MotionTouchableOpacity style={[styles.primary, { flex: 1, marginTop: 0 }]} disabled={!!saving} onPress={() => downloadReport('pdf')} accessibilityRole="button" accessibilityLabel="Download PDF">
+            {saving === 'pdf' ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryText}>Download PDF</Text>}
+          </MotionTouchableOpacity>
+          <MotionTouchableOpacity style={[styles.secondary, { flex: 1 }]} disabled={!!saving} onPress={() => downloadReport('doc')} accessibilityRole="button" accessibilityLabel="Download Word">
+            {saving === 'doc' ? <ActivityIndicator color={blue} /> : <Text style={styles.secondaryText}>Download Word</Text>}
+          </MotionTouchableOpacity>
+        </View>
       </ScrollView>
     </View>;
   }
@@ -382,6 +433,9 @@ const styles = StyleSheet.create({
   repRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#F0F4FA' },
   repLabel: { flex: 1, fontSize: 13.5, color: '#526174' },
   repValue: { flexShrink: 1, fontSize: 13.5, fontWeight: '700', color: '#0A1631', textAlign: 'right' },
+  repSub: { fontSize: 12.5, fontWeight: '800', color: '#334155', marginTop: 12 },
+  repQuote: { marginTop: 10, padding: 12, borderRadius: 12, backgroundColor: '#F7FAFF' },
+  repQuoteHead: { fontSize: 12, fontWeight: '700', color: '#64748B' },
   repText: { fontSize: 13.5, lineHeight: 20, color: '#334155', marginTop: 8 },
   secondaryText: { color: '#0A1631', fontSize: 15, fontWeight: '700' },
 });

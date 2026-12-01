@@ -2,7 +2,7 @@
 // "Finish your OJT": the exit interview (about the placement, private to the coordinator)
 // and the reflection (about the student's growth, reviewed by the coordinator).
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, BackHandler, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { auth } from '../firebaseConfig';
@@ -67,6 +67,18 @@ export default function OjtCompletionScreen({ navigation }) {
     } catch (error) { setState({ failed: true, message: error.message }); }
   }, [draftKey]);
   useEffect(() => { load(); return () => clearTimeout(saveTimer.current); }, [load]);
+  // Phone back button: from the exit interview or reflection, go back to "Finish your OJT", not Home.
+  useEffect(() => {
+    if (view === 'home') return undefined;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { setView('home'); return true; });
+    return () => sub.remove();
+  }, [view]);
+  // Swipe-back gesture (iOS) and any other back action do the same.
+  useEffect(() => navigation.addListener('beforeRemove', event => {
+    if (view === 'home') return;
+    event.preventDefault();
+    setView('home');
+  }), [navigation, view]);
 
   const editAnswer = (key, value) => {
     setAnswers(current => {

@@ -191,11 +191,13 @@ export default function OjtCompletionScreen({ navigation }) {
       {header}
       <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 32 }]}>
         <View style={styles.hero}>
-          <StudentSurface waves />
+          <View key={`surface-${view}`} style={styles.heroArt}><StudentSurface waves /></View>
+          <View style={styles.heroContent}>
           <Text style={styles.eyebrow}>LAST STEP</Text>
           <Text style={styles.heroTitle}>{state.unlocked ? 'You’ve completed your hours!' : 'Almost there'}</Text>
           <Text style={styles.heroBody}>{state.unlocked ? 'Share how your OJT went, then reflect on what you learned. Both are needed for clearance.'
             : `This opens when you finish ${state.requiredHours} hours. You have ${Math.floor(state.hoursRendered)} so far.`}</Text>
+          </View>
         </View>
         {[['exit', 'Exit interview', 'About 3 minutes · about your company', ClockIcon, exitDone ? ['done', 'Submitted'] : ['todo', 'Not started']],
           ['reflection', 'Reflection', `About 15 minutes · at least ${minWords} words`, FileIcon, rChip]].map(([key, title, sub, Icon, chip]) =>
@@ -390,6 +392,9 @@ const styles = StyleSheet.create({
   body: { padding: 20, gap: 14 },
   muted: { fontSize: 14, color: '#526174' },
   hero: { borderRadius: 24, padding: 22, overflow: 'hidden', minHeight: 150 },
+  // Artwork stays under the text; Android can otherwise draw it on top after returning from another view.
+  heroArt: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 0, elevation: 0 },
+  heroContent: { zIndex: 1, elevation: 1 },
   eyebrow: { fontSize: 12, fontWeight: '800', letterSpacing: 1.4, color: blue },
   heroTitle: { fontSize: 24, lineHeight: 30, fontWeight: '800', color: '#0A1631', marginTop: 6, maxWidth: '80%' },
   heroBody: { fontSize: 14, lineHeight: 21, color: '#526174', marginTop: 6, maxWidth: '85%' },

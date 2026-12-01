@@ -88,6 +88,17 @@ function Letter({ ch, i, words }) {
   return <Reanimated.Text style={[styles.letter, st]}>{ch}</Reanimated.Text>;
 }
 
+// "Tap to skip": text only, fades in and gently breathes.
+function SkipHint({ bottom }) {
+  const o = useSharedValue(0);
+  useEffect(() => {
+    o.value = withSequence(withTiming(0.7, { duration: 500 }), withRepeat(withSequence(withTiming(0.35, { duration: 1100 }), withTiming(0.7, { duration: 1100 })), -1, false));
+    return () => cancelAnimation(o);
+  }, []);
+  const st = useAnimatedStyle(() => ({ opacity: o.value }));
+  return <Reanimated.Text style={[styles.skipText, { bottom }, st]}>TAP TO SKIP</Reanimated.Text>;
+}
+
 export default function AnimatedSplash({ appReady, destination, progress: legacyProgress, targetFrame, onComplete }) {
   const { width: w, height: h } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -330,7 +341,7 @@ export default function AnimatedSplash({ appReady, destination, progress: legacy
         <PathwayMark size="100%" decorative />
       </Reanimated.View>
       {canSkip && returning && <Pressable style={StyleSheet.absoluteFill} onPress={skip} accessibilityRole="button" accessibilityLabel="Skip intro">
-        <View style={[styles.skipHint, { bottom: insets.bottom + 28 }]}><Text style={styles.skipText}>Tap to skip</Text></View>
+        <SkipHint bottom={insets.bottom + 32} />
       </Pressable>}
     </View>
   );
@@ -347,8 +358,7 @@ export function StartupMarkHold() {
 }
 
 const styles = StyleSheet.create({
-  skipHint: { position: 'absolute', alignSelf: 'center', paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, backgroundColor: 'rgba(15, 23, 42, 0.06)' },
-  skipText: { fontSize: 13, fontWeight: '600', color: '#64748B', letterSpacing: 0.2 },
+  skipText: { position: 'absolute', left: 0, right: 0, textAlign: 'center', fontSize: 11.5, fontWeight: '600', color: '#64748B', letterSpacing: 2.4 },
   root: { ...StyleSheet.absoluteFillObject, overflow: 'hidden', backgroundColor: 'transparent', zIndex: 100 },
   cover: { ...StyleSheet.absoluteFillObject, backgroundColor: COLORS.primaryDeep },
   abs: { position: 'absolute' },

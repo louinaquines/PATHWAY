@@ -2,11 +2,11 @@
 // "Finish your OJT": the exit interview (about the placement, private to the coordinator)
 // and the reflection (about the student's growth, reviewed by the coordinator).
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, BackHandler, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, BackHandler, KeyboardAvoidingView, Platform, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { auth } from '../firebaseConfig';
-import { postBackend } from '../services/backendApi';
+import { postBackend, requestBackend } from '../services/backendApi';
 import { showStudentError, showStudentSuccess } from '../services/studentSuccess';
 import { AppText as Text, AppTextInput as TextInput } from '../components/AppText';
 import { MotionTouchableOpacity } from '../components/Motion';
@@ -26,6 +26,24 @@ const PROMPTS = [
   ['challenge', 'Your biggest challenge', 'What happened, and how you handled it.'],
   ['career', 'OJT, your course, and your career', 'How this connects to BSIT and what you plan next.'],
 ];
+const REQ_LABEL = { approved: 'Approved', submitted: 'Submitted', pending: 'Submitted', needs_revision: 'Needs revision', rejected: 'Returned', not_submitted: 'Not submitted' };
+const fmt = v => (v ? new Date(v).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }) : '—');
+function reportText(r) {
+  const ev = r.evaluations?.[0];
+  return ['COMPREHENSIVE OJT REPORT', `${r.student.name} (${r.student.studentNumber || '—'})`,
+    [r.student.program, r.student.section, r.student.term].filter(Boolean).join(' · '), '',
+    `Company: ${r.placement.company || '—'}`, `Supervisor: ${r.placement.supervisor || '—'}`,
+    `Training period: ${fmt(r.placement.startDate)} – ${fmt(r.placement.endDate)}`, '',
+    `Hours: ${Math.round(r.hours.rendered)} of ${r.hours.required}`,
+    `Requirements approved: ${r.requirements.filter(x => x.status === 'approved').length} of ${r.requirements.length}`,
+    `Journals approved: ${r.journals.approved} of ${r.journals.total}`,
+    `Supervisor rating: ${ev?.average != null ? `${ev.average.toFixed(2)} of 5` : '—'}`, '',
+    `Clearance: ${r.clearance.status === 'cleared' ? `Cleared on ${fmt(r.clearance.clearedAt)}` : 'Not yet cleared'}`].join('\n');
+}
+function Row({ label, value }) {
+  return <View style={styles.repRow}><Text style={styles.repLabel}>{label}</Text><Text style={styles.repValue}>{value ?? '—'}</Text></View>;
+}
+
 const words = text => (String(text || '').trim().match(/\S+/g) || []).length;
 const blue = COLORS.primary;
 
@@ -41,6 +59,7 @@ export default function OjtCompletionScreen({ navigation }) {
   const [state, setState] = useState(null);
   const [view, setView] = useState('home');       // home | exit | reflection
   const [busy, setBusy] = useState(false);
+  const [report, setReport] = useState(null);
   const [exit, setExit] = useState({ ratings: {}, recommend: '', tasks: '', problems: '', suggestions: '' });
   const [answers, setAnswers] = useState({ learned: '', people: '', challenge: '', career: '' });
   const saveTimer = useRef(null);
@@ -67,6 +86,14 @@ export default function OjtCompletionScreen({ navigation }) {
     } catch (error) { setState({ failed: true, message: error.message }); }
   }, [draftKey]);
   useEffect(() => { load(); return () => clearTimeout(saveTimer.current); }, [load]);
+  // The OJT report opens once the coordinator clears the student.
+  useEffect(() => {
+    let live = true;
+    requestBackend('/student/ojt-report', { method: 'GET' })
+      .then(result => { if (live) setReport(result); })
+      .catch(error => { if (live) setReport({ locked: error.status === 409, failed: error.status !== 409, message: error.message }); });
+    return () => { live = false; };
+  }, []);
   // Phone back button: from the exit interview or reflection, go back to "Finish your OJT", not Home.
   useEffect(() => {
     if (view === 'home') return undefined;
@@ -122,7 +149,7 @@ export default function OjtCompletionScreen({ navigation }) {
     <MotionTouchableOpacity style={styles.back} onPress={() => (view === 'home' ? navigation.goBack() : setView('home'))} accessibilityRole="button" accessibilityLabel="Back">
       <ChevronLeftIcon size={21} color={blue} />
     </MotionTouchableOpacity>
-    <Text style={styles.headerTitle}>{view === 'exit' ? 'Exit interview' : view === 'reflection' ? 'Reflection' : 'Finish your OJT'}</Text>
+    <Text style={styles.headerTitle}>{view === 'exit' ? 'Exit interview' : view === 'reflection' ? 'Reflection' : view === 'report' ? 'Your OJT report' : 'Finish your OJT'}</Text>
     <View style={{ width: 44 }} />
   </View>;
 
@@ -162,7 +189,77 @@ export default function OjtCompletionScreen({ navigation }) {
             <ChevronRightIcon size={19} color={blue} />
           </MotionTouchableOpacity>)}
         {rStatus === 'revision' && state.reflection?.coordinatorComment ? <View style={styles.note}><Text style={styles.noteTitle}>Your coordinator asked for changes</Text><Text style={styles.noteBody}>{state.reflection.coordinatorComment}</Text></View> : null}
+        {(() => {
+          const ready = report && !report.locked && !report.failed;
+          const chip = !report ? ['todo', 'Checking…'] : ready ? ['done', 'Ready to view'] : report.locked ? ['todo', 'Opens after clearance'] : ['fix', 'Could not load'];
+          return <MotionTouchableOpacity disabled={!ready} onPress={() => setView('report')} accessibilityRole="button"
+            accessibilityLabel={`Your OJT report, ${chip[1]}`} style={[styles.stepCard, !ready && { opacity: 0.6 }]}>
+            <View style={styles.stepIcon}>{ready ? <FileIcon size={20} color={blue} /> : <LockIcon size={18} color="#94A3B8" />}</View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={styles.stepTitle}>Your OJT report</Text>
+              <Text style={styles.stepSub}>Your whole OJT in one summary</Text>
+              <StatusChip tone={chip[0]} label={chip[1]} />
+            </View>
+            <ChevronRightIcon size={19} color={blue} />
+          </MotionTouchableOpacity>;
+        })()}
         {exitDone && rStatus === 'accepted' ? <View style={styles.doneBox}><CheckCircleIcon size={20} color="#0B6B47" /><Text style={styles.doneText}>All done. Your coordinator can now process your clearance.</Text></View> : null}
+      </ScrollView>
+    </View>;
+  }
+
+  if (view === 'report' && report && !report.locked && !report.failed) {
+    const r = report;
+    const ev = r.evaluations?.[0];
+    const approved = r.requirements.filter(x => x.status === 'approved').length;
+    return <View style={styles.page}>
+      <StudentSurface tone="page" />
+      {header}
+      <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 32 }]}>
+        <View style={styles.card}>
+          <Text style={styles.eyebrow}>COMPREHENSIVE OJT REPORT</Text>
+          <Text style={styles.repName}>{r.student.name}</Text>
+          <Text style={styles.stepSub}>{[r.student.program, r.student.section, r.student.term].filter(Boolean).join(' · ')}</Text>
+          <StatusChip tone={r.clearance.status === 'cleared' ? 'done' : 'todo'} label={r.clearance.status === 'cleared' ? `Cleared ${fmt(r.clearance.clearedAt)}` : 'Not yet cleared'} />
+        </View>
+        <View style={styles.card}>
+          <Text style={styles.q}>Summary</Text>
+          <Row label="Hours rendered" value={`${Math.round(r.hours.rendered)} of ${r.hours.required}`} />
+          <Row label="Requirements approved" value={`${approved} of ${r.requirements.length}`} />
+          <Row label="Journals approved" value={`${r.journals.approved} of ${r.journals.total}`} />
+          <Row label="Supervisor rating" value={ev?.average != null ? `${ev.average.toFixed(2)} of 5` : '—'} />
+        </View>
+        <View style={styles.card}>
+          <Text style={styles.q}>Placement</Text>
+          <Row label="Company" value={r.placement.company || '—'} />
+          <Row label="Supervisor" value={r.placement.supervisor || '—'} />
+          <Row label="Training period" value={`${fmt(r.placement.startDate)} – ${fmt(r.placement.endDate)}`} />
+        </View>
+        <View style={styles.card}>
+          <Text style={styles.q}>Attendance</Text>
+          <Row label="Days recorded" value={String(r.attendance.daysRecorded)} />
+          <Row label="Late arrivals" value={String(r.attendance.late)} />
+          <Row label="Excused days" value={String(r.attendance.excused)} />
+        </View>
+        <View style={styles.card}>
+          <Text style={styles.q}>Requirements</Text>
+          {r.requirements.length ? r.requirements.map(x => <Row key={x.id} label={x.title} value={REQ_LABEL[x.status] || x.status} />)
+            : <Text style={styles.hint}>No requirements were set for your section.</Text>}
+        </View>
+        {ev ? <View style={styles.card}>
+          <Text style={styles.q}>Supervisor evaluation</Text>
+          {ev.ratings ? Object.entries(ev.ratings).map(([k, v]) => <Row key={k} label={k.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase())} value={`${v} of 5`} />) : null}
+          {ev.comments ? <Text style={styles.repText}>{ev.comments}</Text> : null}
+        </View> : null}
+        <View style={styles.card}>
+          <Text style={styles.q}>Exit interview and reflection</Text>
+          <Row label="Exit interview" value={r.exitInterview ? `Submitted ${fmt(r.exitInterview.submittedAt)}` : 'Not submitted'} />
+          <Row label="Reflection" value={r.reflection?.status === 'accepted' ? 'Accepted' : r.reflection?.status === 'submitted' ? 'Waiting for review' : 'Not submitted'} />
+        </View>
+        <Text style={styles.hint}>Need a printed copy with signatures? Ask your coordinator for the PDF.</Text>
+        <MotionTouchableOpacity style={styles.secondary} onPress={() => Share.share({ message: reportText(r) }).catch(() => {})} accessibilityRole="button">
+          <Text style={styles.secondaryText}>Share summary</Text>
+        </MotionTouchableOpacity>
       </ScrollView>
     </View>;
   }
@@ -281,5 +378,10 @@ const styles = StyleSheet.create({
   primary: { minHeight: 52, borderRadius: 14, backgroundColor: blue, alignItems: 'center', justifyContent: 'center', marginTop: 4, paddingHorizontal: 18 },
   primaryText: { color: '#FFFFFF', fontSize: 15.5, fontWeight: '800' },
   secondary: { minHeight: 52, borderRadius: 14, borderWidth: 1.5, borderColor: '#DCE6F3', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18, backgroundColor: '#FFFFFF' },
+  repName: { fontSize: 20, fontWeight: '800', color: '#0A1631', marginTop: 6 },
+  repRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#F0F4FA' },
+  repLabel: { flex: 1, fontSize: 13.5, color: '#526174' },
+  repValue: { flexShrink: 1, fontSize: 13.5, fontWeight: '700', color: '#0A1631', textAlign: 'right' },
+  repText: { fontSize: 13.5, lineHeight: 20, color: '#334155', marginTop: 8 },
   secondaryText: { color: '#0A1631', fontSize: 15, fontWeight: '700' },
 });

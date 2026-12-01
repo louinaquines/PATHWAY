@@ -42,7 +42,7 @@ function installOjtReport({ app, db, requireStaff, coordinatorSection, audit }) 
       const submitted = s.requirements || {};
       const requirements = (reqSnap?.docs || []).map(d => {
         const r = d.data(); const mine = submitted[d.id] || {};
-        return { id: d.id, title: r.title || r.name || 'Requirement', status: mine.status || 'not_submitted',
+        return { id: d.id, title: r.label || r.title || r.name || 'Requirement', status: mine.status || 'not_submitted',
           submittedAt: iso(mine.submittedAt), reviewedAt: iso(mine.reviewedAt || mine.approvedAt), order: num(r.order) };
       }).sort((a, b) => a.order - b.order || a.title.localeCompare(b.title));
 

@@ -1,5 +1,5 @@
 // Comprehensive OJT report for one student: a print-ready A4 page with everything from placement to clearance.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { adminRequest } from '../adminApi';
 import Icon from './Icons';
@@ -8,12 +8,23 @@ import './OjtReport.css';
 
 const REQ_STATUS = { approved: 'Approved', submitted: 'Submitted', pending: 'Submitted', needs_revision: 'Needs revision', rejected: 'Returned', not_submitted: 'Not submitted' };
 const RECOMMEND = { yes: 'Yes', maybe: 'Maybe', no: 'No' };
+const PAPER = {
+  letter: { label: 'Letter', css: '8.5in 11in', word: '8.5in 11.0in' },
+  legal: { label: 'Legal', css: '8.5in 14in', word: '8.5in 14.0in' },
+};
+// Plain styles so the Word copy keeps the same layout (Word ignores most modern CSS).
+const WORD_CSS = `body { font-family: Calibri, Arial, sans-serif; font-size: 11pt; color: #111; }
+h1 { font-size: 18pt; margin: 2pt 0; } h2 { font-size: 12.5pt; margin: 14pt 0 4pt; border-bottom: 1px solid #999; }
+h3 { font-size: 11pt; margin: 8pt 0 2pt; } p { margin: 3pt 0; } .ojr-kicker { font-size: 9pt; font-weight: bold; text-transform: uppercase; }
+.ojr-sub, .ojr-meta, .ojr-foot, dt, small, cite { color: #555; font-size: 9.5pt; }
+table { border-collapse: collapse; width: 100%; } th, td { border: 1px solid #bbb; padding: 3pt 6pt; text-align: left; vertical-align: top; font-size: 10pt; }
+th { background: #eee; } .ojr-num { text-align: right; } dl { margin: 0; } dt { margin-top: 4pt; } dd { margin: 0 0 2pt; font-weight: bold; }
+.ojr-summary td span { display: block; font-size: 9pt; color: #555; } .ojr-summary td strong { font-size: 13pt; }
+.ojr-stamp { border: 1px solid #333; padding: 4pt 8pt; } .ojr-sign td { border: none; text-align: center; padding-top: 30pt; }
+.ojr-line { border-bottom: 1px solid #000; display: block; } blockquote { margin: 4pt 0; }`;
 const date = (v, opts = { month: 'short', day: 'numeric', year: 'numeric' }) => (v ? new Date(v).toLocaleDateString('en-PH', opts) : '—');
 const val = v => (v === null || v === undefined || v === '' ? '—' : v);
 
-function Bar({ value, tone = 'blue' }) {
-  return <span className="ojr-bar" data-tone={tone}><u style={{ width: `${Math.max(0, Math.min(100, value))}%` }} /></span>;
-}
 function Field({ label, children }) {
   return <div className="ojr-field"><dt>{label}</dt><dd>{children}</dd></div>;
 }
@@ -21,6 +32,8 @@ function Field({ label, children }) {
 export default function OjtReport({ studentId, onClose }) {
   const [report, setReport] = useState(null);
   const [error, setError] = useState('');
+  const [paper, setPaper] = useState('letter');
+  const pageRef = useRef(null);
 
   useEffect(() => {
     let live = true;
@@ -39,9 +52,23 @@ export default function OjtReport({ studentId, onClose }) {
 
   const print = () => {
     const old = document.title;
-    if (report) document.title = `OJT Report - ${report.student.name}`;
+    if (report) document.title = fileName();
     window.print();
     document.title = old;
+  };
+
+  const fileName = () => `OJT Report - ${report?.student?.name || 'Student'}`.replace(/[\\/:*?"<>|]+/g, '');
+  const downloadWord = () => {
+    if (!pageRef.current) return;
+    const size = PAPER[paper].word;
+    const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>${fileName()}</title><style>@page WordSection1 { size: ${size}; margin: 1in; } div.WordSection1 { page: WordSection1; } ${WORD_CSS}</style></head>
+<body><div class="WordSection1">${pageRef.current.innerHTML}</div></body></html>`;
+    const url = URL.createObjectURL(new Blob(['\ufeff', html], { type: 'application/msword' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = `${fileName()}.doc`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const r = report;
@@ -52,6 +79,10 @@ export default function OjtReport({ studentId, onClose }) {
     <div className="ojr-toolbar">
       <strong>Comprehensive OJT report</strong>
       <span className="ojr-tools">
+        <span className="ojr-paper" role="group" aria-label="Paper size">
+          {Object.entries(PAPER).map(([k, p]) => <button key={k} type="button" aria-pressed={paper === k} onClick={() => setPaper(k)}>{p.label}</button>)}
+        </span>
+        <button type="button" className="ojr-btn" onClick={downloadWord} disabled={!r}><Icon name="download" size={15} /> Word</button>
         <button type="button" className="ojr-btn ojr-primary" onClick={print} disabled={!r}><Icon name="download" size={15} /> Print or save as PDF</button>
         <button type="button" className="ojr-btn" onClick={onClose} aria-label="Close report"><Icon name="x" size={16} /></button>
       </span>
@@ -59,7 +90,8 @@ export default function OjtReport({ studentId, onClose }) {
     <div className="ojr-scroll" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
       {error && <div className="ojr-page ojr-msg">{error}</div>}
       {!error && !r && <div className="ojr-page ojr-msg">Building the report…</div>}
-      {r && <article className="ojr-page">
+      {r && <style>{`@page { size: ${PAPER[paper].css}; margin: 0.75in; }`}</style>}
+      {r && <article className="ojr-page" data-paper={paper} ref={pageRef}>
         <header className="ojr-head">
           <div>
             <p className="ojr-kicker">{val(r.student.department)} · On-the-Job Training</p>
@@ -72,12 +104,12 @@ export default function OjtReport({ studentId, onClose }) {
           </div>
         </header>
 
-        <section className="ojr-summary">
-          <div><span>Hours</span><strong>{Math.round(r.hours.rendered)}<small> / {r.hours.required}</small></strong><Bar value={r.hours.percent} /></div>
-          <div><span>Requirements</span><strong>{reqApproved}<small> / {r.requirements.length}</small></strong><Bar value={r.requirements.length ? (reqApproved / r.requirements.length) * 100 : 0} tone="amber" /></div>
-          <div><span>Journals approved</span><strong>{r.journals.approved}<small> / {r.journals.total}</small></strong><Bar value={r.journals.total ? (r.journals.approved / r.journals.total) * 100 : 0} tone="green" /></div>
-          <div><span>Supervisor rating</span><strong>{evalMain?.average != null ? evalMain.average.toFixed(2) : '—'}<small>{evalMain?.average != null ? ' / 5' : ''}</small></strong><Bar value={evalMain?.average ? (evalMain.average / 5) * 100 : 0} tone="violet" /></div>
-        </section>
+        <table className="ojr-table ojr-summary"><tbody><tr>
+          <td><span>Hours rendered</span><strong>{Math.round(r.hours.rendered)} of {r.hours.required}</strong></td>
+          <td><span>Requirements approved</span><strong>{reqApproved} of {r.requirements.length}</strong></td>
+          <td><span>Journals approved</span><strong>{r.journals.approved} of {r.journals.total}</strong></td>
+          <td><span>Supervisor rating</span><strong>{evalMain?.average != null ? `${evalMain.average.toFixed(2)} of 5` : '—'}</strong></td>
+        </tr></tbody></table>
 
         <section className="ojr-sec">
           <h2>1. Student and placement</h2>
@@ -176,10 +208,10 @@ export default function OjtReport({ studentId, onClose }) {
           </dl>
         </section>
 
-        <section className="ojr-sign">
+        <table className="ojr-sign"><tbody><tr>
           {[['Student', r.student.name], ['Company supervisor', r.placement.supervisor], ['OJT coordinator', r.clearance.clearedBy], ['Dean', '']].map(([role, name]) =>
-            <div key={role}><span className="ojr-line">{name || ' '}</span><small>{role}</small></div>)}
-        </section>
+            <td key={role}><span className="ojr-line">{name || '\u00a0'}</span><small>{role}</small></td>)}
+        </tr></tbody></table>
         <footer className="ojr-foot">PATHWAY OJT Management System · {r.student.name} · generated {date(r.generatedAt)}</footer>
       </article>}
     </div>

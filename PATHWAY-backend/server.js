@@ -2238,6 +2238,7 @@ app.post('/coordinator/students/:studentId/clearance', requireStaff, async (req,
         targetType: 'users', targetId: req.params.studentId, details: { clearanceStatus: 'cleared' },
       });
     });
+    require('./ojtReport').saveSnapshot(adminDb, req.params.studentId).catch(error => console.error('OJT report snapshot failed:', error));
     return res.json({ success: true, clearanceStatus: 'cleared' });
   } catch (error) {
     if (error.status) return res.status(error.status).json({ error: error.message });
@@ -2936,7 +2937,7 @@ const companySender = require('./companyMailSender').createCompanySender(process
 require('./announcementEmail').installAnnouncementEmail({ app, db: adminDb, requireStaff, coordinatorSection, allowRate, sender: companySender });
 require('./announcementList').installAnnouncementList({ app, db: adminDb, requireStaff, coordinatorSection, allowRate });
 require('./ojtCompletion').installOjtCompletion({ app, db: adminDb, requireUser, requireStaff, coordinatorSection, allowRate, indexedNotice });
-require('./ojtReport').installOjtReport({ app, db: adminDb, requireStaff, coordinatorSection, audit: writeAuditInTransaction });
+require('./ojtReport').installOjtReport({ app, db: adminDb, requireUser, requireStaff, coordinatorSection, audit: writeAuditInTransaction });
 require('./pushNotifications').installPushNotifications({ app, db: adminDb, requireUser, allowRate, FieldValue });
 require('./coordinatorTerms').installCoordinatorTerms({ app, db: adminDb, requireStaff, coordinatorSection, recordAudit });
 installCompanyInbox({ app, db: adminDb, requireStaff, coordinatorSection, allowRate, inbox: companyInbox, sender: companySender,

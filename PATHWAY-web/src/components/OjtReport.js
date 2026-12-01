@@ -91,80 +91,10 @@ function Field({ label, children }) {
   return <div className="ojr-field"><dt>{label}</dt><dd>{children}</dd></div>;
 }
 
-export default function OjtReport({ studentId, onClose }) {
-  const [report, setReport] = useState(null);
-  const [error, setError] = useState('');
-  const [paper, setPaper] = useState('letter');
-  const pageRef = useRef(null);
-  const sheetsRef = useRef(null);
-
-  useEffect(() => {
-    let live = true;
-    adminRequest(`/coordinator/students/${encodeURIComponent(studentId)}/ojt-report`)
-      .then(data => { if (live) setReport(data); })
-      .catch(e => { if (live) setError(e?.message || 'Could not load the report.'); });
-    return () => { live = false; };
-  }, [studentId]);
-
-  useEffect(() => {
-    const onKey = e => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    document.body.classList.add('ojr-open');
-    return () => { window.removeEventListener('keydown', onKey); document.body.classList.remove('ojr-open'); };
-  }, [onClose]);
-
-  const print = () => {
-    const old = document.title;
-    if (report) document.title = fileName();
-    window.print();
-    document.title = old;
-  };
-
-  const fileName = () => `OJT Report - ${report?.student?.name || 'Student'}`.replace(/[\\/:*?"<>|]+/g, '');
-  const downloadWord = () => {
-    if (!pageRef.current) return;
-    const size = PAPER[paper].word;
-    const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
-<head><meta charset="utf-8"><title>${fileName()}</title><style>@page WordSection1 { size: ${size}; margin: 1in; } div.WordSection1 { page: WordSection1; } ${WORD_CSS}</style></head>
-<body><div class="WordSection1">${pageRef.current.innerHTML}</div></body></html>`;
-    const url = URL.createObjectURL(new Blob(['\ufeff', html], { type: 'application/msword' }));
-    const a = document.createElement('a');
-    a.href = url; a.download = `${fileName()}.doc`;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
-
-  useLayoutEffect(() => {
-    if (!report || !pageRef.current || !sheetsRef.current) return undefined;
-    const run = () => paginate(pageRef.current, sheetsRef.current, paper, report.student.name);
-    run();
-    const fonts = document.fonts?.ready;
-    if (fonts) fonts.then(run);
-    return undefined;
-  }, [report, paper]);
-
-  const r = report;
-  const reqApproved = r ? r.requirements.filter(x => x.status === 'approved').length : 0;
-  const evalMain = r?.evaluations?.[0] || null;
-
-  return createPortal(<div className="ojr-overlay" role="dialog" aria-modal="true" aria-label="OJT report">
-    <div className="ojr-toolbar">
-      <strong>Comprehensive OJT report</strong>
-      <span className="ojr-tools">
-        <span className="ojr-paper" role="group" aria-label="Paper size">
-          {Object.entries(PAPER).map(([k, p]) => <button key={k} type="button" aria-pressed={paper === k} onClick={() => setPaper(k)}>{p.label}</button>)}
-        </span>
-        <button type="button" className="ojr-btn" onClick={downloadWord} disabled={!r}><Icon name="download" size={15} /> Word</button>
-        <button type="button" className="ojr-btn ojr-primary" onClick={print} disabled={!r}><Icon name="download" size={15} /> Print or save as PDF</button>
-        <button type="button" className="ojr-btn" onClick={onClose} aria-label="Close report"><Icon name="x" size={16} /></button>
-      </span>
-    </div>
-    <div className="ojr-scroll" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
-      {error && <div className="ojr-page ojr-msg">{error}</div>}
-      {!error && !r && <div className="ojr-page ojr-msg">Building the report…</div>}
-      {r && <style>{`@page { size: ${PAPER[paper].css}; margin: 0; }`}</style>}
-      {r && <div className="ojr-sheets" ref={sheetsRef} />}
-      {r && <article className="ojr-page ojr-source" data-paper={paper} ref={pageRef} aria-hidden="true">
+function StudentBody({ r }) {
+  const reqApproved = r.requirements.filter(x => x.status === 'approved').length;
+  const evalMain = r.evaluations?.[0] || null;
+  return <>
         <header className="ojr-head">
           <div>
             <p className="ojr-kicker">{val(r.student.department)} · On-the-Job Training</p>
@@ -286,6 +216,134 @@ export default function OjtReport({ studentId, onClose }) {
             <td key={role}><span className="ojr-line">{name || '\u00a0'}</span><small>{role}</small></td>)}
         </tr></tbody></table>
         <footer className="ojr-foot">PATHWAY OJT Management System · {r.student.name} · generated {date(r.generatedAt)}</footer>
+  </>;
+}
+
+function SectionBody({ r }) {
+  const t = r.totals;
+  return <>
+    <header className="ojr-head">
+      <div>
+        <p className="ojr-kicker">{val(r.section.department)} · On-the-Job Training</p>
+        <h1>Section OJT Summary</h1>
+        <p className="ojr-sub">{[r.section.program, r.section.name, r.section.term].filter(Boolean).join(' · ') || '—'}</p>
+      </div>
+      <div className="ojr-stamp"><span>{t.cleared} of {t.students} cleared</span><small>Generated {date(r.generatedAt)}</small></div>
+    </header>
+    <table className="ojr-table ojr-summary"><tbody><tr>
+      <td><span>Students</span><strong>{t.students}</strong></td>
+      <td><span>Placed</span><strong>{t.placed} of {t.students}</strong></td>
+      <td><span>Hours completed</span><strong>{t.hoursDone} of {t.students}</strong></td>
+      <td><span>Average supervisor rating</span><strong>{t.averageRating != null ? `${t.averageRating.toFixed(2)} of 5` : '—'}</strong></td>
+    </tr></tbody></table>
+    <section className="ojr-sec">
+      <h2>1. Overview</h2>
+      <dl className="ojr-grid ojr-grid-4">
+        <Field label="Required hours">{r.section.requiredHours}</Field>
+        <Field label="Average hours rendered">{t.averageHours ?? '—'}</Field>
+        <Field label="Cleared">{t.cleared}</Field>
+        <Field label="Companies used">{r.companies.length}</Field>
+      </dl>
+    </section>
+    <section className="ojr-sec">
+      <h2>2. Companies</h2>
+      {r.companies.length ? <table className="ojr-table">
+        <thead><tr><th>Company</th><th className="ojr-num">Students</th><th className="ojr-num">Avg. rating</th><th className="ojr-num">Would recommend</th></tr></thead>
+        <tbody>{r.companies.map(c => <tr key={c.name}><td>{c.name}</td><td className="ojr-num">{c.students}</td>
+          <td className="ojr-num">{c.averageRating != null ? c.averageRating.toFixed(2) : '—'}</td>
+          <td className="ojr-num">{c.exits ? `${c.recommendYes} of ${c.exits}` : '—'}</td></tr>)}</tbody>
+      </table> : <p className="ojr-none">No students have been placed yet.</p>}
+    </section>
+    <section className="ojr-sec">
+      <h2>3. Students</h2>
+      <table className="ojr-table">
+        <thead><tr><th>Student</th><th>Company</th><th className="ojr-num">Hours</th><th className="ojr-num">Rating</th><th>Clearance</th></tr></thead>
+        <tbody>{r.students.map(x => <tr key={x.id}><td>{x.name}<br /><small>{x.studentNumber}</small></td><td>{x.company || '—'}</td>
+          <td className="ojr-num">{Math.round(x.hoursRendered)} / {x.hoursRequired}</td>
+          <td className="ojr-num">{x.rating != null ? x.rating.toFixed(2) : '—'}</td>
+          <td>{x.cleared ? 'Cleared' : x.hoursDone ? 'Hours complete' : 'In progress'}</td></tr>)}</tbody>
+      </table>
+    </section>
+    <table className="ojr-sign"><tbody><tr>
+      {['Prepared by (OJT coordinator)', 'Noted by (Program head)', 'Approved by (Dean)'].map(role =>
+        <td key={role}><span className="ojr-line">{'\u00a0'}</span><small>{role}</small></td>)}
+    </tr></tbody></table>
+  </>;
+}
+
+export default function OjtReport({ studentId, sectionId, onClose }) {
+  const [report, setReport] = useState(null);
+  const [error, setError] = useState('');
+  const [paper, setPaper] = useState('letter');
+  const pageRef = useRef(null);
+  const sheetsRef = useRef(null);
+
+  useEffect(() => {
+    let live = true;
+    adminRequest(sectionId ? `/coordinator/sections/${encodeURIComponent(sectionId)}/ojt-summary` : `/coordinator/students/${encodeURIComponent(studentId)}/ojt-report`)
+      .then(data => { if (live) setReport(data); })
+      .catch(e => { if (live) setError(e?.message || 'Could not load the report.'); });
+    return () => { live = false; };
+  }, [studentId, sectionId]);
+
+  useEffect(() => {
+    const onKey = e => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    document.body.classList.add('ojr-open');
+    return () => { window.removeEventListener('keydown', onKey); document.body.classList.remove('ojr-open'); };
+  }, [onClose]);
+
+  const print = () => {
+    const old = document.title;
+    if (report) document.title = fileName();
+    window.print();
+    document.title = old;
+  };
+
+  const fileName = () => (sectionId ? `OJT Section Summary - ${report?.section?.name || 'Section'}` : `OJT Report - ${report?.student?.name || 'Student'}`).replace(/[\\/:*?"<>|]+/g, '');
+  const downloadWord = () => {
+    if (!pageRef.current) return;
+    const size = PAPER[paper].word;
+    const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>${fileName()}</title><style>@page WordSection1 { size: ${size}; margin: 1in; } div.WordSection1 { page: WordSection1; } ${WORD_CSS}</style></head>
+<body><div class="WordSection1">${pageRef.current.innerHTML}</div></body></html>`;
+    const url = URL.createObjectURL(new Blob(['\ufeff', html], { type: 'application/msword' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = `${fileName()}.doc`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  useLayoutEffect(() => {
+    if (!report || !pageRef.current || !sheetsRef.current) return undefined;
+    const run = () => paginate(pageRef.current, sheetsRef.current, paper, sectionId ? report.section.name : report.student.name);
+    run();
+    const fonts = document.fonts?.ready;
+    if (fonts) fonts.then(run);
+    return undefined;
+  }, [report, paper]);
+
+  const r = report;
+
+  return createPortal(<div className="ojr-overlay" role="dialog" aria-modal="true" aria-label="OJT report">
+    <div className="ojr-toolbar">
+      <strong>{sectionId ? 'Section OJT summary' : 'Comprehensive OJT report'}</strong>
+      <span className="ojr-tools">
+        <span className="ojr-paper" role="group" aria-label="Paper size">
+          {Object.entries(PAPER).map(([k, p]) => <button key={k} type="button" aria-pressed={paper === k} onClick={() => setPaper(k)}>{p.label}</button>)}
+        </span>
+        <button type="button" className="ojr-btn" onClick={downloadWord} disabled={!r}><Icon name="download" size={15} /> Word</button>
+        <button type="button" className="ojr-btn ojr-primary" onClick={print} disabled={!r}><Icon name="download" size={15} /> Print or save as PDF</button>
+        <button type="button" className="ojr-btn" onClick={onClose} aria-label="Close report"><Icon name="x" size={16} /></button>
+      </span>
+    </div>
+    <div className="ojr-scroll" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
+      {error && <div className="ojr-page ojr-msg">{error}</div>}
+      {!error && !r && <div className="ojr-page ojr-msg">Building the report…</div>}
+      {r && <style>{`@page { size: ${PAPER[paper].css}; margin: 0; }`}</style>}
+      {r && <div className="ojr-sheets" ref={sheetsRef} />}
+      {r && <article className="ojr-page ojr-source" data-paper={paper} ref={pageRef} aria-hidden="true">
+        {sectionId ? <SectionBody r={r} /> : <StudentBody r={r} />}
       </article>}
     </div>
   </div>, document.body);

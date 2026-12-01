@@ -2,12 +2,11 @@
 // "Finish your OJT": the exit interview (about the placement, private to the coordinator)
 // and the reflection (about the student's growth, reviewed by the coordinator).
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, BackHandler, KeyboardAvoidingView, Platform, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, BackHandler, KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { auth } from '../firebaseConfig';
 import { BACKEND_URL, postBackend, requestBackend } from '../services/backendApi';
-import * as FileSystem from 'expo-file-system/legacy';
 import { showStudentError, showStudentSuccess } from '../services/studentSuccess';
 import { AppText as Text, AppTextInput as TextInput } from '../components/AppText';
 import { MotionTouchableOpacity } from '../components/Motion';
@@ -85,34 +84,18 @@ export default function OjtCompletionScreen({ navigation }) {
     return () => { live = false; };
   }, []);
 
-  // Saves the same report the coordinator sees, as PDF or Word, to a folder the student picks.
+  // Opens a short-lived link in the phone's browser, which saves the file to Downloads with its proper name.
   const downloadReport = async kind => {
     if (saving) return;
     setSaving(kind);
-    const temp = `${FileSystem.cacheDirectory}ojt-report-${Date.now()}.${kind}`;
     try {
-      const token = await auth.currentUser?.getIdToken();
-      if (!token) throw new Error('Please sign in again.');
-      const result = await FileSystem.downloadAsync(`${BACKEND_URL}/student/ojt-report.${kind}`, temp, { headers: { Authorization: `Bearer ${token}` } });
-      if (result.status !== 200) throw new Error('Could not create the file. Try again.');
-      const name = `OJT Report - ${report?.student?.name || 'Student'}`.replace(/[^A-Za-z0-9 ._-]+/g, '').trim();
-      const mime = kind === 'pdf' ? 'application/pdf' : 'application/msword';
-      if (Platform.OS === 'android') {
-        const SAF = FileSystem.StorageAccessFramework;
-        const permission = await SAF.requestDirectoryPermissionsAsync();
-        if (!permission.granted) return;
-        const target = await SAF.createFileAsync(permission.directoryUri, name, mime);
-        const data = await FileSystem.readAsStringAsync(temp, { encoding: FileSystem.EncodingType.Base64 });
-        await FileSystem.writeAsStringAsync(target, data, { encoding: FileSystem.EncodingType.Base64 });
-        showStudentSuccess('Report saved', `${name}.${kind} was saved to the folder you picked.`);
-      } else {
-        await Share.share({ url: temp, title: name });
-      }
+      const { path } = await postBackend('/student/ojt-report/download-link', { kind });
+      await Linking.openURL(`${BACKEND_URL}${path}`);
+      showStudentSuccess('Downloading your report', `Your ${kind === 'pdf' ? 'PDF' : 'Word file'} will be saved to Downloads.`);
     } catch (error) {
-      showStudentError('Could not save the report', error?.message || 'Try again.');
+      showStudentError('Could not download the report', error?.message || 'Try again.');
     } finally {
       setSaving('');
-      FileSystem.deleteAsync(temp, { idempotent: true }).catch(() => {});
     }
   };
   // Phone back button: from the exit interview or reflection, go back to "Finish your OJT", not Home.
@@ -304,7 +287,7 @@ export default function OjtCompletionScreen({ navigation }) {
           <Row label="Date cleared" value={fmt(r.clearance.clearedAt)} />
           <Row label="Cleared by" value={r.clearance.clearedBy || '—'} />
         </View>
-        <Text style={styles.hint}>Save a copy of this report. The Word file can be edited.</Text>
+        <Text style={styles.hint}>Files are saved to your Downloads folder. The Word file can be edited.</Text>
         <View style={styles.actions}>
           <MotionTouchableOpacity style={[styles.primary, { flex: 1, marginTop: 0 }]} disabled={!!saving} onPress={() => downloadReport('pdf')} accessibilityRole="button" accessibilityLabel="Download PDF">
             {saving === 'pdf' ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryText}>Download PDF</Text>}

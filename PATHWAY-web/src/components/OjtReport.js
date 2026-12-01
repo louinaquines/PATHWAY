@@ -1,5 +1,5 @@
 // Comprehensive OJT report for one student: a print-ready A4 page with everything from placement to clearance.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { adminRequest } from '../adminApi';
 import Icon from './Icons';
@@ -9,9 +9,71 @@ import './OjtReport.css';
 const REQ_STATUS = { approved: 'Approved', submitted: 'Submitted', pending: 'Submitted', needs_revision: 'Needs revision', rejected: 'Returned', not_submitted: 'Not submitted' };
 const RECOMMEND = { yes: 'Yes', maybe: 'Maybe', no: 'No' };
 const PAPER = {
-  letter: { label: 'Letter', css: '8.5in 11in', word: '8.5in 11.0in' },
-  legal: { label: 'Legal', css: '8.5in 14in', word: '8.5in 14.0in' },
+  letter: { label: 'Letter', css: '8.5in 11in', word: '8.5in 11.0in', height: 11 },
+  legal: { label: 'Legal', css: '8.5in 14in', word: '8.5in 14.0in', height: 14 },
 };
+const DPI = 96, MARGIN = 0.75, FOOTER = 28;
+
+// Splits the report into paper-sized sheets: blocks flow onto the next sheet when they do not fit,
+// section titles stay with what follows, and long tables continue on the next sheet with their header.
+function paginate(source, target, paper, studentName) {
+  target.innerHTML = '';
+  const limit = (PAPER[paper].height - MARGIN * 2) * DPI - FOOTER;
+  const sheets = [];
+  let body;
+  const newSheet = () => {
+    const sheet = document.createElement('div');
+    sheet.className = 'ojr-sheet'; sheet.dataset.paper = paper;
+    body = document.createElement('div'); body.className = 'ojr-sheet-body';
+    sheet.appendChild(body); target.appendChild(sheet); sheets.push(sheet);
+  };
+  const fits = () => body.scrollHeight <= limit;
+  const blocks = [];
+  for (const child of source.children) {
+    if (child.tagName === 'SECTION' && child.classList.contains('ojr-sec')) [...child.children].forEach((n, i) => blocks.push({ node: n, keep: i === 0 }));
+    else if (!child.classList.contains('ojr-foot')) blocks.push({ node: child });
+  }
+  newSheet();
+  const placeTable = table => {
+    const head = table.querySelector('thead');
+    const rows = [...table.querySelectorAll('tbody > tr')];
+    const shell = () => { const t = table.cloneNode(false); if (head) t.appendChild(head.cloneNode(true)); const tb = document.createElement('tbody'); t.appendChild(tb); body.appendChild(t); return tb; };
+    let tb = shell();
+    for (const row of rows) {
+      const clone = row.cloneNode(true);
+      tb.appendChild(clone);
+      if (!fits() && tb.children.length > 1) { tb.removeChild(clone); newSheet(); tb = shell(); tb.appendChild(clone); }
+      else if (!fits() && tb.children.length === 1 && body.children.length > 1) { tb.parentNode.remove(); newSheet(); tb = shell(); tb.appendChild(clone); }
+    }
+  };
+  for (let i = 0; i < blocks.length; i += 1) {
+    const { node, keep } = blocks[i];
+    if (node.tagName === 'TABLE' && node.querySelector('tbody > tr + tr') && !node.classList.contains('ojr-summary') && !node.classList.contains('ojr-sign')) {
+      const probe = node.cloneNode(true); body.appendChild(probe);
+      if (fits()) continue;
+      probe.remove();
+      placeTable(node); continue;
+    }
+    const clone = node.cloneNode(true);
+    if (keep) clone.dataset.keep = '1';
+    body.appendChild(clone);
+    if (!fits() && body.children.length > 1) {
+      clone.remove();
+      const carry = body.lastElementChild?.dataset.keep && body.children.length > 1 ? body.lastElementChild : null;
+      if (carry) carry.remove();
+      newSheet();
+      if (carry) body.appendChild(carry);
+      body.appendChild(clone);
+    }
+  }
+  sheets.forEach((sheet, i) => {
+    const foot = document.createElement('div');
+    foot.className = 'ojr-sheet-foot';
+    foot.textContent = `PATHWAY OJT Management System · ${studentName} · Page ${i + 1} of ${sheets.length}`;
+    sheet.appendChild(foot);
+  });
+}
+
 // Plain styles so the Word copy keeps the same layout (Word ignores most modern CSS).
 const WORD_CSS = `body { font-family: Calibri, Arial, sans-serif; font-size: 11pt; color: #111; }
 h1 { font-size: 18pt; margin: 2pt 0; } h2 { font-size: 12.5pt; margin: 14pt 0 4pt; border-bottom: 1px solid #999; }
@@ -34,6 +96,7 @@ export default function OjtReport({ studentId, onClose }) {
   const [error, setError] = useState('');
   const [paper, setPaper] = useState('letter');
   const pageRef = useRef(null);
+  const sheetsRef = useRef(null);
 
   useEffect(() => {
     let live = true;
@@ -71,6 +134,15 @@ export default function OjtReport({ studentId, onClose }) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
+  useLayoutEffect(() => {
+    if (!report || !pageRef.current || !sheetsRef.current) return undefined;
+    const run = () => paginate(pageRef.current, sheetsRef.current, paper, report.student.name);
+    run();
+    const fonts = document.fonts?.ready;
+    if (fonts) fonts.then(run);
+    return undefined;
+  }, [report, paper]);
+
   const r = report;
   const reqApproved = r ? r.requirements.filter(x => x.status === 'approved').length : 0;
   const evalMain = r?.evaluations?.[0] || null;
@@ -90,8 +162,9 @@ export default function OjtReport({ studentId, onClose }) {
     <div className="ojr-scroll" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
       {error && <div className="ojr-page ojr-msg">{error}</div>}
       {!error && !r && <div className="ojr-page ojr-msg">Building the report…</div>}
-      {r && <style>{`@page { size: ${PAPER[paper].css}; margin: 0.75in; }`}</style>}
-      {r && <article className="ojr-page" data-paper={paper} ref={pageRef}>
+      {r && <style>{`@page { size: ${PAPER[paper].css}; margin: 0; }`}</style>}
+      {r && <div className="ojr-sheets" ref={sheetsRef} />}
+      {r && <article className="ojr-page ojr-source" data-paper={paper} ref={pageRef} aria-hidden="true">
         <header className="ojr-head">
           <div>
             <p className="ojr-kicker">{val(r.student.department)} · On-the-Job Training</p>

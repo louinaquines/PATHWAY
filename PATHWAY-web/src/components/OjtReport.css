@@ -77,3 +77,22 @@
 .ojr-sign small { font-size: 10.5px; color: #64748B; }
 @media (max-width: 720px) { .ojr-page { padding: 20px 16px; min-height: 0; } .ojr-summary td strong { font-size: 13px; } .ojr-tools { flex-wrap: wrap; } }
 @media print { body.ojr-open .ojr-page { min-height: 0; } }
+
+/* Paginated sheets (what you see and what prints) */
+.ojr-source { position: absolute !important; left: -10000px; top: 0; visibility: hidden; min-height: 0 !important; box-shadow: none !important; }
+.ojr-sheets { display: grid; justify-content: center; gap: 24px; }
+.ojr-sheet { position: relative; width: 8.5in; height: 11in; padding: 0.75in; box-sizing: border-box; overflow: hidden; background: #fff; color: #1f2937;
+  border-radius: 4px; box-shadow: 0 18px 50px rgba(15, 23, 42, .25); font-size: 12.5px; line-height: 1.5; }
+.ojr-sheet[data-paper="legal"] { height: 14in; }
+.ojr-sheet-body > :first-child { margin-top: 0 !important; }
+.ojr-sheet-body > h2 { margin: 18px 0 8px; padding-bottom: 4px; border-bottom: 1px solid #E5E7EB; font-size: 13.5px; font-weight: 800; color: #15213a; }
+.ojr-sheet-body > h3 { margin: 10px 0 4px; font-size: 12px; font-weight: 700; color: #334155; }
+.ojr-sheet-body > .ojr-sign { margin-top: 40px; }
+.ojr-sheet-foot { position: absolute; left: 0.75in; right: 0.75in; bottom: 0.45in; padding-top: 6px; border-top: 1px solid #E5E7EB; font-size: 10px; color: #94A3B8; text-align: center; }
+@media (max-width: 900px) { .ojr-sheets { justify-content: start; overflow-x: auto; } }
+@media print {
+  body.ojr-open .ojr-source { display: none !important; }
+  body.ojr-open .ojr-sheets { display: block; }
+  body.ojr-open .ojr-sheet { box-shadow: none; border-radius: 0; margin: 0; break-after: page; page-break-after: always; }
+  body.ojr-open .ojr-sheet:last-child { break-after: auto; page-break-after: auto; }
+}

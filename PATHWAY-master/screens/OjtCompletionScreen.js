@@ -44,6 +44,14 @@ export default function OjtCompletionScreen({ navigation }) {
   const [exit, setExit] = useState({ ratings: {}, recommend: '', tasks: '', problems: '', suggestions: '' });
   const [answers, setAnswers] = useState({ learned: '', people: '', challenge: '', career: '' });
   const saveTimer = useRef(null);
+  // Keep the field being typed in above the keyboard.
+  const scrollRef = useRef(null);
+  const reveal = event => {
+    const node = event?.target;
+    setTimeout(() => {
+      try { scrollRef.current?.getScrollResponder?.()?.scrollResponderScrollNativeHandleToKeyboard?.(node, 110, true); } catch { /* best effort */ }
+    }, 250);
+  };
 
   const load = useCallback(async () => {
     try {
@@ -149,10 +157,10 @@ export default function OjtCompletionScreen({ navigation }) {
 
   if (view === 'exit') {
     const done = state.exitInterview;
-    return <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    return <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <StudentSurface tone="page" />
       {header}
-      <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 32 }]} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scrollRef} contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 32 }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
         <View style={styles.privacy}><LockIcon size={15} color={blue} /><Text style={styles.privacyText}>Only your coordinator sees this. Your company won’t be shown your answers.</Text></View>
         {RATINGS.map(([k, label]) => {
           const value = done ? done.ratings?.[k] : exit.ratings[k];
@@ -177,7 +185,7 @@ export default function OjtCompletionScreen({ navigation }) {
         {[['tasks', 'Main tasks you did', true], ['problems', 'Problems you faced at the company', false], ['suggestions', 'Suggestions for the school or the OJT program', false]].map(([k, label, required]) =>
           <View key={k} style={styles.card}>
             <Text style={styles.q}>{label}{required ? '' : <Text style={styles.optional}>  Optional</Text>}</Text>
-            <TextInput style={styles.input} multiline editable={!done} value={done ? done[k] || '' : exit[k]} onChangeText={v => setExit(c => ({ ...c, [k]: v }))}
+            <TextInput onFocus={reveal} style={styles.input} multiline editable={!done} value={done ? done[k] || '' : exit[k]} onChangeText={v => setExit(c => ({ ...c, [k]: v }))}
               maxLength={2000} placeholder={done ? '' : 'Write here…'} placeholderTextColor="#94A3B8" accessibilityLabel={label} />
           </View>)}
         {done ? <View style={styles.doneBox}><CheckCircleIcon size={20} color="#0B6B47" /><Text style={styles.doneText}>Submitted. Thank you for your feedback.</Text></View>
@@ -186,16 +194,16 @@ export default function OjtCompletionScreen({ navigation }) {
     </KeyboardAvoidingView>;
   }
 
-  return <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+  return <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
     <StudentSurface tone="page" />
     {header}
-    <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 32 }]} keyboardShouldPersistTaps="handled">
+    <ScrollView ref={scrollRef} contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 32 }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
       {rStatus === 'revision' && state.reflection?.coordinatorComment ? <View style={styles.note}><Text style={styles.noteTitle}>Your coordinator asked for changes</Text><Text style={styles.noteBody}>{state.reflection.coordinatorComment}</Text></View> : null}
       {rLocked ? <View style={styles.privacy}><CheckCircleIcon size={15} color="#0B6B47" /><Text style={styles.privacyText}>{rStatus === 'accepted' ? 'Accepted by your coordinator.' : 'Submitted. Your coordinator will review it.'}</Text></View> : null}
       {PROMPTS.map(([k, q, hint]) => <View key={k} style={styles.card}>
         <Text style={styles.q}>{q}</Text>
         <Text style={styles.hint}>{hint}</Text>
-        <TextInput style={[styles.input, { minHeight: 120 }]} multiline editable={!rLocked} value={answers[k]} onChangeText={v => editAnswer(k, v)}
+        <TextInput onFocus={reveal} style={[styles.input, { minHeight: 120 }]} multiline editable={!rLocked} value={answers[k]} onChangeText={v => editAnswer(k, v)}
           maxLength={6000} placeholder={rLocked ? '' : 'Write in your own words…'} placeholderTextColor="#94A3B8" accessibilityLabel={q} textAlignVertical="top" />
         <Text style={styles.count}>{words(answers[k])} words</Text>
       </View>)}

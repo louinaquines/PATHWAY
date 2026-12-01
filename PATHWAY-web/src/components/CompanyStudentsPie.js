@@ -52,7 +52,7 @@ export default function CompanyStudentsPie({ section, companies = [], refreshKey
 
   const placedCount = total - unplaced.length;
   const parts = [...slices.map(s => ({ key: s.key, value: s.students.length, color: s.color })), { key: 'unplaced', value: unplaced.length, color: UNPLACED }].filter(p => p.value > 0);
-  const size = 200, cx = size / 2, cy = size / 2, r = 78, stroke = 30;
+  const size = 220, cx = size / 2, cy = size / 2, r = 84, stroke = 28;
   let angle = -Math.PI / 2;
   const segs = parts.map(p => {
     const sweep = (p.value / total) * Math.PI * 2;
@@ -82,6 +82,7 @@ export default function CompanyStudentsPie({ section, companies = [], refreshKey
         <button type="button" aria-pressed={active === s.key} onClick={() => setActive(s.key)}>
           <i style={{ background: s.color }} /><span className="csp-name" title={s.name}>{s.name}</span>
           <b>{s.students.length}</b>{o != null && <em data-full={o === 0 || undefined}>{o === 0 ? 'Full' : `${o} open`}</em>}
+          {s.company?.capacity > 0 && <span className="csp-slotbar" aria-label={`${Number(s.company.occupiedSlots || 0)} of ${s.company.capacity} slots used`}><u style={{ width: `${Math.min(100, (Number(s.company.occupiedSlots || 0) / s.company.capacity) * 100)}%`, background: s.color }} /></span>}
         </button></li>; })}
       {unplaced.length > 0 && <li><button type="button" aria-pressed={active === 'unplaced'} onClick={() => setActive('unplaced')}>
         <i style={{ background: UNPLACED }} /><span className="csp-name">Not placed yet</span><b>{unplaced.length}</b></button></li>}
@@ -90,6 +91,10 @@ export default function CompanyStudentsPie({ section, companies = [], refreshKey
     {chosen && <div className="csp-detail">
       <div className="csp-detail-head"><span><i style={{ background: chosen.color }} />{chosen.name}</span>
         <small>{chosen.students.length} student{chosen.students.length === 1 ? '' : 's'}{chosen.company && openOf(chosen.company) != null ? ` · ${Number(chosen.company.occupiedSlots || 0)} of ${chosen.company.capacity} slots used` : ''}</small></div>
+      {chosen.company?.placementDefaults && (chosen.company.placementDefaults.supervisorName || chosen.company.placementDefaults.startDate) && <p className="csp-meta">
+        {chosen.company.placementDefaults.supervisorName && <span>Supervisor · {chosen.company.placementDefaults.supervisorName}</span>}
+        {chosen.company.placementDefaults.startDate && <span>{new Date(chosen.company.placementDefaults.startDate).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' })} – {chosen.company.placementDefaults.endDate ? new Date(chosen.company.placementDefaults.endDate).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }) : '…'}</span>}
+      </p>}
       <div className="csp-people">
         {chosen.students.map(s => <button key={s.id} type="button" className="csp-person" onClick={() => onOpenStudent?.(s.id)} title="Open placement">
           <i>{initials(nameOf(s))}</i><span>{nameOf(s)}</span></button>)}

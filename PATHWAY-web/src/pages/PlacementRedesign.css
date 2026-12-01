@@ -5,7 +5,7 @@
 .pl-page { flex: 1; overflow-y: auto; padding: 0 40px 32px; background: transparent; color: #15213a; }
 .pl-inline-actions { display: flex; gap: 8px; justify-content: flex-end; margin-bottom: 12px; flex-wrap: wrap; }
 .pl-section-title { margin: 28px 0 10px; font-size: 15px; font-weight: 700; color: #15213a; }
-.plo { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start; }
+.plo { display: grid; grid-template-columns: minmax(0, 3fr) minmax(340px, 2fr); gap: 20px; align-items: start; }
 .plo h3 { margin: 0 0 10px; font-size: 15px; font-weight: 700; color: #15213a; }
 .plo-main { display: grid; gap: 22px; min-width: 0; }
 .plo-card { background: #fff; border: 1px solid #e8e5de; border-radius: 12px; overflow: hidden; }
@@ -363,3 +363,46 @@ dialog.apl-dialog::backdrop { background: rgba(21,33,58,.35); }
 .plo-selectall, .apl-selectall { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #334155; cursor: pointer; white-space: nowrap; }
 .plo-selectall input, .apl-selectall input { width: 16px; height: 16px; accent-color: #0b5fd3; cursor: pointer; }
 .apl-selectall { margin: 0 0 8px 12px; }
+
+/* Placements re-layout: summary tiles, one To do card, wider Students by company. */
+.plo2 { display: grid; gap: 20px; min-width: 0; overflow-x: hidden; }
+.plo-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.plo-tile { display: grid; gap: 6px; align-content: start; text-align: left; padding: 14px 16px; border: 1px solid #e8e5de; border-radius: 14px; background: #fff; font: inherit; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.plo-tile:hover { border-color: #BFD6F8; box-shadow: 0 2px 8px rgba(11, 95, 211, .08); }
+.plo-tile-label { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #7b8494; }
+.plo-dot { width: 7px; height: 7px; border-radius: 50%; background: #E0A100; }
+.plo-tile strong { font-size: 26px; line-height: 1.1; font-weight: 800; color: #15213a; }
+.plo-tile strong small { font-size: 14px; font-weight: 600; color: #94A3B8; }
+.plo-tile > small { font-size: 12px; color: #94A3B8; }
+.plo-tile-bar { height: 5px; border-radius: 3px; background: #EEF2F7; overflow: hidden; }
+.plo-tile-bar b { display: block; height: 100%; border-radius: 3px; background: #0b5fd3; }
+.plo-todo { background: #fff; border: 1px solid #e8e5de; border-radius: 16px; padding: 16px; display: grid; gap: 16px; }
+.plo-todo-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.plo-todo-head h3 { margin: 0; }
+.plo-todo-head span { font-size: 12.5px; color: #7b8494; }
+.plo-allgood { margin: 0; padding: 18px; border-radius: 12px; background: #F2FAF6; color: #0B6B47; font-size: 13.5px; text-align: center; }
+.plo-block { scroll-margin-top: 90px; }
+.plo-block h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 13px; font-weight: 700; color: #334155; }
+.plo-block h4 em { font-style: normal; font-size: 11.5px; font-weight: 700; padding: 1px 8px; border-radius: 99px; background: #EEF2F7; color: #475569; }
+.plo-todo .plo-card { border-radius: 12px; }
+.plo-wants { font-weight: 500; color: #475569; }
+.plo-pill { display: inline-block; margin-right: 6px; padding: 1px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; }
+.plo-pill[data-tone="ok"] { background: #E6F7EF; color: #0B6B47; }
+.plo-pill[data-tone="warn"] { background: #FFF4DB; color: #92400E; }
+.plo-pill[data-tone="mute"] { background: #EEF2F7; color: #475569; }
+.plo-bulk { flex-wrap: nowrap; }
+.plo-bulk-hint { white-space: nowrap; }
+.plo-place { min-width: 0; flex: 1 1 auto; justify-content: flex-end; white-space: nowrap; }
+.plo-place select { min-width: 0; flex: 1 1 220px; max-width: 280px; }
+.plo-bulk .rq-btn { flex: none; white-space: nowrap; }
+#plo-pie { scroll-margin-top: 90px; }
+@media (max-width: 1200px) {
+  .plo { grid-template-columns: 1fr; }
+  .plo-side { position: static; }
+}
+@media (max-width: 720px) {
+  .plo-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .plo-bulk { flex-wrap: wrap; }
+  .plo-place { width: 100%; justify-content: flex-start; }
+  .plo-place select { max-width: none; }
+}

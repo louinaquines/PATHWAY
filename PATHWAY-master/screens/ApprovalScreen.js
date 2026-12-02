@@ -1,5 +1,6 @@
 // screens/ApprovalScreen.js
 import GhostIcon from '../components/GhostIcon';
+import RefreshableScrollView from '../components/RefreshableScrollView';
 import React, { useEffect, useState } from 'react';
 import {
   BackHandler,
@@ -35,6 +36,7 @@ export default function ApprovalScreen({ navigation, route }) {
   const reachedStep = Math.max(4, Math.min(4, Number(route?.params?.reachedStep) || 4));
   const readOnlyStep = route?.params?.readOnlyStep === true;
   const [loading, setLoading] = useState(true);
+  const [refreshKey, setRefreshKey] = useState(0);
   const [request, setRequest] = useState(null);
   const [menu, setMenu] = useState(false);
   const [enteringHome, setEnteringHome] = useState(false);
@@ -59,7 +61,9 @@ export default function ApprovalScreen({ navigation, route }) {
         setLoading(false);
       }
     );
-  }, [uid]);
+  }, [uid, refreshKey]);
+  // Pull down to refresh: listen again and give the first snapshot a moment to arrive.
+  const refresh = async () => { setRefreshKey(k => k + 1); await new Promise(resolve => setTimeout(resolve, 600)); };
 
   useEffect(() => {
     const back = () => {
@@ -124,7 +128,7 @@ export default function ApprovalScreen({ navigation, route }) {
         onNotificationsPress={() => setNotifications(true)}
       />
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <RefreshableScrollView onRefresh={refresh} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.pageIntro}>
           <StudentSurface tone="welcome" waves />
           <Image source={require('../assets/pathway-guide-thumbsup-plain-laptop.png')} style={styles.headerCharacter} resizeMode="contain" />
@@ -224,7 +228,7 @@ export default function ApprovalScreen({ navigation, route }) {
             </TouchableOpacity>
           ) : null}
         </View>
-      </ScrollView>
+      </RefreshableScrollView>
 
       <PreDeploymentNotificationsSheet visible={notifications} onClose={() => setNotifications(false)} />
 

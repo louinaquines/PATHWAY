@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import RefreshableScrollView from '../components/RefreshableScrollView';
 import GhostIcon from '../components/GhostIcon';
 import {
   BackHandler,
@@ -312,7 +313,7 @@ export default function CompanyScreen({ navigation, route }) {
         onNotificationsPress={() => setShowNotifications(true)}
       />}
 
-      <ScrollView contentContainerStyle={[styles.content, { paddingHorizontal: isNarrow ? 14 : 20 }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+      <RefreshableScrollView onRefresh={() => loadCompanyData({ quiet: true })} contentContainerStyle={[styles.content, { paddingHorizontal: isNarrow ? 14 : 20 }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         <View style={[styles.pageHeading, styles.changeHero, !dedicatedChange && styles.companyIntro]}>
           <StudentSurface tone="welcome" waves />
           {!dedicatedChange && <Image source={require('../assets/pathway-guide-writing.png')} style={styles.companyGuide} resizeMode="contain" accessible={false} />}
@@ -511,7 +512,7 @@ export default function CompanyScreen({ navigation, route }) {
             </TouchableOpacity>}
           </View>
         )}
-      </ScrollView>
+      </RefreshableScrollView>
 
       <PreDeploymentNotificationsSheet visible={showNotifications} onClose={() => setShowNotifications(false)} />
 

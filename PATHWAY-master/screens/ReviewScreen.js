@@ -1,5 +1,6 @@
 // screens/ReviewScreen.js
 import React, { useEffect, useMemo, useState } from 'react';
+import RefreshableScrollView from '../components/RefreshableScrollView';
 import {
   ActivityIndicator,
   BackHandler,
@@ -63,9 +64,9 @@ export default function ReviewScreen({ navigation, route }) {
   const uid = auth?.currentUser?.uid;
   const narrow = width < 360;
 
-  const load = async () => {
+  const load = async ({ quiet = false } = {}) => {
     if (!uid) return;
-    setLoading(true);
+    if (!quiet) setLoading(true);
     try {
       const userSnap = await getDoc(doc(db, 'users', uid));
       const userData = userSnap.data() || {};
@@ -289,7 +290,8 @@ export default function ReviewScreen({ navigation, route }) {
         onNotificationsPress={() => setShowNotifications(true)}
       />
 
-      <ScrollView
+      <RefreshableScrollView
+        onRefresh={() => load({ quiet: true })}
         contentContainerStyle={[styles.content, { paddingHorizontal: narrow ? 14 : 20 }]}
         showsVerticalScrollIndicator={false}
       >
@@ -495,7 +497,7 @@ export default function ReviewScreen({ navigation, route }) {
             )}
           </MotionTouchableOpacity>
         </View>
-      </ScrollView>
+      </RefreshableScrollView>
 
       <PreDeploymentNotificationsSheet visible={showNotifications} onClose={() => setShowNotifications(false)} />
 

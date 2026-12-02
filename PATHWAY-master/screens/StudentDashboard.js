@@ -465,7 +465,9 @@ export default function StudentDashboard({ navigation }) {
   if (!hasCompletedPreDeployment(student)) {
     if (lastSkeletonKind !== 'gate') { lastSkeletonKind = 'gate'; AsyncStorage.setItem(SKELETON_KIND_KEY, 'gate').catch(() => {}); }
     const next = nextPreDeploymentAction(student || {}, preDeploymentSummary);
+    // Pull down to refresh on the step-by-step (unapproved) home.
     return (
+      <StudentRefreshContext.Provider value={{ reload: load, variant: 'gate' }}>
       <Gate
         {...gateProps}
         {...next}
@@ -473,6 +475,7 @@ export default function StudentDashboard({ navigation }) {
         iconBg={next.waiting ? COLORS.accentLight : COLORS.secondaryLight}
         onPress={next.route ? () => navigation.navigate(next.route) : undefined}
       />
+      </StudentRefreshContext.Provider>
     );
   }
 
@@ -943,7 +946,6 @@ function Gate({
         style={styles.gateScroll}
         contentContainerStyle={styles.gatePage}
         showsVerticalScrollIndicator={false}
-        bounces={false}
       >
         <View style={styles.gateDashboard}>
           <View style={styles.gateWelcomeRow}>

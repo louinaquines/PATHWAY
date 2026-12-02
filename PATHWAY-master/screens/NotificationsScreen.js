@@ -407,16 +407,6 @@ export default function NotificationsScreen({ navigation, route }) {
     Alert.alert(`Block ${conversation.name}?`, 'They won’t be able to message you, and you won’t be able to message them. You can unblock anytime.',
       [{ text: 'Cancel', style: 'cancel' }, { text: 'Block', style: 'destructive', onPress: run }]);
   };
-  const reportMessage = item => {
-    if (conversation?.kind !== 'student' || item.senderId === uid || !item.id) return;
-    Alert.alert('Report this message?', 'Your coordinator will see this message and who sent it. The sender won’t be told who reported it.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Report', style: 'destructive', onPress: async () => {
-        try { await postBackend(`/messages/${encodeURIComponent(item.id)}/report`, {}); Alert.alert('Reported', 'Thanks. Your coordinator will review it.'); }
-        catch (error) { showStudentError('Could not report', error.message || 'Try again.'); }
-      } },
-    ]);
-  };
 
   const filteredNotifications = notificationsEnabled
     ? [...items, ...(auth.currentUser === supportOwner ? supportNotices : [])].sort((a, b) => activityTime(b.createdAt) - activityTime(a.createdAt))
@@ -483,7 +473,7 @@ export default function NotificationsScreen({ navigation, route }) {
             return (
               <View key={item.id} style={[styles.messageRow, mine ? styles.messageRowEnd : styles.messageRowStart, groupedBelow && { marginBottom: 4 }]}>
                 {!mine && <View style={styles.avatarSlot}>{!groupedBelow && <View style={styles.messageAvatar}><Text style={styles.messageAvatarText}>{conversation.name.slice(0, 1).toUpperCase()}</Text></View>}</View>}
-                <Pressable style={styles.messageContent} onLongPress={() => reportMessage(item)} delayLongPress={350} disabled={mine || conversation.kind !== 'student'}>
+                <View style={styles.messageContent}>
                   {!groupedAbove && <Text style={[styles.senderLabel, mine && styles.senderLabelEnd]}>{mine ? 'You' : conversation.name}</Text>}
                   <View accessible accessibilityRole="text" accessibilityLabel={`${mine ? 'You' : conversation.name}: ${item.message || item.title || 'No message content.'}`} style={[styles.bubble, mine ? styles.bubbleDefault : styles.bubbleSecondary, groupedAbove && styles.bubbleGroupedTop, groupedBelow && styles.bubbleGroupedBottom]}>
                     {conversation.replyFor?.has(item.id) && (() => { const report = conversation.replyFor.get(item.id); const urgent = report.immediateSafety || report.priority === 'high'; return <MotionTouchableOpacity accessibilityRole="button" accessibilityLabel="Open your workplace report" onPress={() => navigation.navigate('WorkplaceSupport', { reportId: report.id })} style={styles.reportQuote}>
@@ -493,7 +483,7 @@ export default function NotificationsScreen({ navigation, route }) {
                     <Text style={[styles.bubbleText, mine && styles.bubbleTextLight]}>{item.message || item.title || 'No message content.'}</Text>
                     <View style={styles.bubbleMeta}><Text style={[styles.bubbleDate, mine && styles.bubbleDateLight]}>{formatDate(item.createdAt)}</Text>{item.read && <CheckCircleIcon size={12} color={mine ? '#BAE6FD' : COLORS.successDark} />}</View>
                   </View>
-                </Pressable>
+                </View>
                 {mine && <View style={styles.avatarSlot}>{!groupedBelow && <View style={[styles.messageAvatar, styles.messageAvatarMine]}><Text style={styles.messageAvatarText}>Y</Text></View>}</View>}
               </View>
             );
@@ -501,8 +491,6 @@ export default function NotificationsScreen({ navigation, route }) {
         </RefreshableScrollView>
         {conversation.kind === 'student' && peers.blockedIds.includes(conversation.participantId) ? <View style={[styles.composerDock, { paddingBottom: Math.max(12, insets.bottom) }]}>
           <Text style={styles.blockedNote}>You blocked {conversation.name}. Unblock them from the menu to send messages.</Text>
-        </View> : conversation.kind === 'student' && !peers.enabled ? <View style={[styles.composerDock, { paddingBottom: Math.max(12, insets.bottom) }]}>
-          <Text style={styles.blockedNote}>Classmate messaging is turned off. You can still read this conversation.</Text>
         </View> : <View style={[styles.composerDock, { paddingBottom: keyboardVisible ? 12 : Math.max(12, insets.bottom) }]}>
           <View style={styles.composer}>
             <TextInput value={draft} onChangeText={setDraft} placeholder="Write a message..." placeholderTextColor={COLORS.textMuted} style={styles.composerInput} multiline accessibilityLabel="Write a message" />
@@ -520,7 +508,6 @@ export default function NotificationsScreen({ navigation, route }) {
             <MotionTouchableOpacity style={styles.sheetRow} onPress={toggleBlock} accessibilityRole="button">
               <Text style={[styles.sheetText, styles.sheetDanger]}>{peers.blockedIds.includes(conversation.participantId) ? 'Unblock' : 'Block'} {conversation.name}</Text>
             </MotionTouchableOpacity>
-            <Text style={styles.sheetHint}>To report a message, press and hold it.</Text>
           </View>
         </Pressable>
       </Modal>

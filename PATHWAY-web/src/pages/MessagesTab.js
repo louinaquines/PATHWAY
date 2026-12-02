@@ -1,4 +1,5 @@
 import personName from '../personName';
+import ClassmateSafety from '../components/ClassmateSafety';
 import { compareStudents } from '../coordinatorStudentSort';
 import { readPortalPage, mergePortalRecords } from '../portalRecordPages';
 import RecordPagination, { useRecordPage } from '../components/RecordPagination';
@@ -26,6 +27,7 @@ const requestId = () => 'r' + Date.now().toString(36) + Math.random().toString(3
 const formatDate = value => value ? new Date(value).toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Recent';
 
 export default function MessagesTab({ selectedSection, sections = [], onSectionChange, onAnnouncements, onNewAnnouncement }) {
+  const [safetyOpen, setSafetyOpen] = useState(false);
   const [topHost, setTopHost] = useState(null);
   useEffect(() => { setTopHost(document.getElementById('msg-top-actions')); }, []);
   const coordinatorId = auth.currentUser?.uid;
@@ -257,8 +259,10 @@ export default function MessagesTab({ selectedSection, sections = [], onSectionC
   return <div className="msg messages-workspace">
     {(acts => topHost ? createPortal(acts, topHost) : <div className="msg-inline-actions">{acts}</div>)(<>
       {onNewAnnouncement && <button type="button" className="rq-btn rq-primary msg-new" onClick={onNewAnnouncement}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1zM16 8a5 5 0 0 1 0 8" /></svg>New announcement</button>}
+      {selectedSection?.id && <button type="button" className="rq-btn" onClick={() => setSafetyOpen(true)}>Classmate messaging</button>}
       {sections.length > 0 && <SectionPicker sections={sections} selected={selectedSection} onChange={section => onSectionChange?.(section)} />}
     </>)}
+    {safetyOpen && selectedSection?.id && <ClassmateSafety section={selectedSection} onClose={() => setSafetyOpen(false)} />}
     <div className="msg-card">
     <section className="msg-list">
       <header className="msg-list-head">

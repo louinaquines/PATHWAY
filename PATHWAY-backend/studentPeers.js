@@ -46,12 +46,28 @@ function installStudentPeers({ app, db, requireUser, requireStaff, coordinatorSe
       db.collection('users').doc(req.user.uid).collection('blocks').get(),
       db.collection('users').doc(req.user.uid).collection('mutes').get(),
     ]);
-    const classmates = peers.docs.filter(d => d.id !== req.user.uid && d.data().accountApproved === true && d.data().department === me.department)
-      .map(d => { const s = d.data(); return { id: d.id, name: nameOf(s), photoUrl: s.profilePhotoUrl || null,
-        company: s.placementStatus === 'approved' ? (s.companyName || s.company || '') : '' }; })
-      .sort((a, b) => a.name.localeCompare(b.name));
-    res.json({ classmates, enabled: section.exists && section.data().classmateMessaging !== false && me.messagingDisabled !== true,
+    // No roster is sent to the phone: students start a chat by entering a classmate's ID number.
+    const count = peers.docs.filter(d => d.id !== req.user.uid && d.data().accountApproved === true && d.data().department === me.department).length;
+    res.json({ classmates: [], count, enabled: section.exists && section.data().classmateMessaging !== false && me.messagingDisabled !== true,
       sectionName: section.exists ? section.data().name || '' : '', blockedIds: blocks.docs.map(d => d.id), mutedIds: mutes.docs.map(d => d.id) });
+  }));
+
+  // Find a classmate by ID number (e.g. 26200013 or uclm-26200013). Same section only.
+  app.post('/student/classmates/lookup', requireUser, student, guarded(async (req, res) => {
+    if (!allowRate(req, res, { limit: 30, windowMs: 60_000, key: r => `peer-lookup:${r.user.uid}` })) return;
+    const me = req.user.data;
+    const raw = typeof req.body?.studentNumber === 'string' ? req.body.studentNumber.trim() : '';
+    const digits = raw.replace(/\D/g, '');
+    if (digits.length < 4 || raw.length > 40) throw fail(400, 'Enter your classmate’s ID number.');
+    if (!me.sectionId || !ID.test(me.sectionId)) throw fail(404, 'No classmate found with that ID number in your section.');
+    const peers = await db.collection('users').where('sectionId', '==', me.sectionId).where('role', '==', 'student').get();
+    const match = peers.docs.find(d => {
+      const s = d.data();
+      return d.id !== req.user.uid && s.accountApproved === true && s.department === me.department
+        && [s.studentId, s.studentNumber, s.username].some(v => typeof v === 'string' && v.replace(/\D/g, '') === digits);
+    });
+    if (!match) throw fail(404, 'No classmate found with that ID number in your section.');
+    res.json({ classmate: { id: match.id, name: nameOf(match.data()) } });
   }));
 
   app.post('/student/blocks', requireUser, student, guarded(async (req, res) => {

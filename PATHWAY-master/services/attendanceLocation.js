@@ -11,7 +11,16 @@ async function savePunch(path, payload) {
   return result;
 }
 
+// Attendance needs the server time and location, so it is never queued offline.
 export async function punchAttendance(path) {
+  try { return await punchNow(path); }
+  catch (error) {
+    if (error?.offline) throw Object.assign(new Error(`Connect to the internet to ${path.endsWith('time-out') ? 'time out' : 'time in'}. Attendance needs the server time and your location.`), { offline: true });
+    throw error;
+  }
+}
+
+async function punchNow(path) {
   const policy = await requestBackend('/attendance/location-policy');
   if (!policy.enabled) return savePunch(path);
   const permission = await Location.requestForegroundPermissionsAsync();

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { signOut } from 'firebase/auth';
-import { Animated, Platform, StatusBar, View } from 'react-native';
+import { Animated, Image, Platform, StatusBar, View } from 'react-native';
 import * as Device from 'expo-device';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -11,7 +11,9 @@ import PushBridge from './components/PushBridge';
 import StudentToastHost from './components/StudentToastHost';
 import { auth } from './firebaseConfig';
 import { destinationForProfile } from './services/authDestination';
-import { postBackend } from './services/backendApi';
+import { requestBackend } from './services/backendApi';
+import { failureKind, probe } from './services/network';
+import OfflineBanner from './components/OfflineBanner';
 import ChangePasswordScreen from './screens/ChangePasswordScreen';
 import { hasCompletedOnboarding } from './services/onboardingStorage';
 import { COLORS } from './theme';
@@ -95,6 +97,7 @@ export default function App() {
 
   const [initialRoute, setInitialRoute] = useState(null);
   const [restoreError, setRestoreError] = useState('');
+  const [restoreKind, setRestoreKind] = useState('other');   // offline | waking | other
   const [loginNotice, setLoginNotice] = useState('');
   const [restoreAttempt, setRestoreAttempt] = useState(0);
   const [startupComplete, setStartupComplete] = useState(false);
@@ -121,39 +124,67 @@ export default function App() {
   useEffect(() => {
     let active = true;
     const restoreSession = async () => {
+      // Keep the offline/starting screen up while retrying, so it doesn't flash.
       setInitialRoute(null);
-      setRestoreError('');
       try {
         await auth.authStateReady();
         const user = auth.currentUser;
         if (!user) {
           const completed = await hasCompletedOnboarding().catch(() => false);
-          if (active) setInitialRoute(completed ? 'Login' : 'Onboarding');
+          if (active) { setRestoreError(''); setInitialRoute(completed ? 'Login' : 'Onboarding'); }
           return;
         }
-        const { profile } = await postBackend('/auth/profile');
+        // 25s covers the server waking up; a longer wait is reported as "starting up".
+        const { profile } = await requestBackend('/auth/profile', { method: 'POST', timeoutMs: 25000 });
         if (!active) return;
         const destination = profile ? destinationForProfile(profile) : null;
         if (!destination) {
           await signOut(auth);
           if (!active) return;
+          setRestoreError('');
           setLoginNotice('Your account profile is unavailable. Contact your OJT Coordinator.');
           setInitialRoute('Login');
           return;
         }
+        setRestoreError('');
         setInitialRoute(destination);
       } catch (error) {
-        if (active) setRestoreError('Could not restore your session. Check your connection and try again.');
+        if (!active) return;
+        const kind = failureKind(error);
+        if (kind === 'auth') {
+          // The saved session is no longer valid: go to sign in instead of an error.
+          try { await signOut(auth); } catch (_) { /* continue */ }
+          if (!active) return;
+          setRestoreError('');
+          setLoginNotice('Your session expired. Please sign in again.');
+          setInitialRoute('Login');
+          return;
+        }
+        setRestoreKind(kind);
+        setRestoreError(kind === 'offline' ? 'Connect to Wi-Fi or mobile data to open PATHWAY. We’ll continue as soon as you’re back online.'
+          : kind === 'waking' ? 'The server is starting up. This can take up to a minute. We’ll keep trying.'
+          : 'Could not restore your session. Try again in a moment.');
       }
     };
     restoreSession();
     return () => { active = false; };
   }, [restoreAttempt]);
 
+  // Offline or server starting: keep retrying on its own; continue as soon as it works.
+  useEffect(() => {
+    if (!restoreError || !['offline', 'waking'].includes(restoreKind)) return undefined;
+    const timer = setInterval(async () => {
+      if (restoreKind === 'offline' && !(await probe())) return;
+      setRestoreAttempt(attempt => attempt + 1);
+    }, restoreKind === 'offline' ? 5000 : 8000);
+    return () => clearInterval(timer);
+  }, [restoreError, restoreKind]);
+
   const appContent = restoreError ? (
     <View style={styles.recoveryScreen}>
       <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
-      <Text style={styles.recoveryTitle}>Can’t restore your session</Text>
+      {restoreKind !== 'other' && <Image source={restoreKind === 'offline' ? require('./assets/pathway-guide-thinking.png') : require('./assets/pathway-guide-headphones.png')} style={styles.recoveryGuide} resizeMode="contain" accessible={false} />}
+      <Text style={styles.recoveryTitle}>{restoreKind === 'offline' ? 'You’re offline' : restoreKind === 'waking' ? 'Starting up…' : 'Can’t restore your session'}</Text>
       <Text style={styles.recoveryBody}>{restoreError}</Text>
       <MotionTouchableOpacity
         accessibilityRole="button"
@@ -162,7 +193,7 @@ export default function App() {
       >
         <Text style={styles.recoveryPrimaryText}>Try again</Text>
       </MotionTouchableOpacity>
-      <MotionTouchableOpacity
+      {restoreKind === 'other' && <MotionTouchableOpacity
         accessibilityRole="button"
         onPress={async () => {
           try { await signOut(auth); } catch (_) { /* Continue to sign-in if local sign-out fails. */ }
@@ -173,7 +204,7 @@ export default function App() {
         style={styles.recoverySecondary}
       >
         <Text style={styles.recoverySecondaryText}>Go to sign in</Text>
-      </MotionTouchableOpacity>
+      </MotionTouchableOpacity>}
     </View>
   ) : (!initialRoute || !fontsReady) ? (
     startupComplete ? <StartupMarkHold /> : <View style={{ flex: 1, backgroundColor: COLORS.primaryDeep }} />
@@ -248,6 +279,7 @@ export default function App() {
         <StudentSuccessHost />
         <PushBridge navigationRef={navigationRef} />
         <StudentToastHost navigationRef={navigationRef} enabled={startupComplete && studentScreenVisible && !restoreError} />
+        <OfflineBanner enabled={startupComplete && !restoreError} />
       </View>
       {!startupComplete ? (
         <AnimatedSplash
@@ -273,6 +305,7 @@ export default function App() {
 const styles = {
   appRoot: { flex: 1, backgroundColor: COLORS.primaryDeep },
   appLayer: { flex: 1 },
+  recoveryGuide: { width: 150, height: 150, marginBottom: 8 },
   recoveryScreen: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.background, paddingHorizontal: 28 },
   recoveryTitle: { color: COLORS.textPrimary, fontSize: 22, fontWeight: '900', textAlign: 'center' },
   recoveryBody: { color: COLORS.textSecondary, fontSize: 15, lineHeight: 22, textAlign: 'center', marginTop: 10, marginBottom: 24 },

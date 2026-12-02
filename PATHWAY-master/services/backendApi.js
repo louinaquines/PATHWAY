@@ -1,4 +1,5 @@
 import { auth } from '../firebaseConfig';
+import { markOffline, markOnline, isNetworkError } from './network';
 
 export const BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL || 'http://localhost:3000';
 
@@ -11,10 +12,12 @@ export async function requestBackend(path, { method = 'POST', payload = {}, time
   const abort = timeoutMs ? new AbortController() : null;
   let timer;
   const timeout = abort ? new Promise((_, reject) => {
-    timer = setTimeout(() => { reject(new Error('Request timed out. Please try again.')); abort.abort(); }, timeoutMs);
+    timer = setTimeout(() => { reject(Object.assign(new Error('Request timed out. Please try again.'), { timedOut: true })); abort.abort(); }, timeoutMs);
   }) : null;
   const perform = async () => {
-    const response = await fetch(`${BACKEND_URL}${path}`, {
+    let response;
+    try {
+    response = await fetch(`${BACKEND_URL}${path}`, {
       method,
       ...(abort ? { signal: abort.signal } : {}),
       headers: {
@@ -23,6 +26,12 @@ export async function requestBackend(path, { method = 'POST', payload = {}, time
       },
       ...(method === 'GET' || method === 'HEAD' ? {} : { body: JSON.stringify(payload) }),
     });
+    } catch (error) {
+      // No connection: say so plainly instead of a generic failure.
+      if (isNetworkError(error)) { markOffline(); throw Object.assign(new Error('You’re offline. Connect to Wi-Fi or mobile data and try again.'), { offline: true }); }
+      throw error;
+    }
+    markOnline();
     const result = await response.json().catch(() => ({}));
     if (auth.currentUser !== user) throw new Error('Your session changed. Please sign in again.');
     if (!response.ok) {

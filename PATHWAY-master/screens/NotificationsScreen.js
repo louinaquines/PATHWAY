@@ -528,11 +528,6 @@ export default function NotificationsScreen({ navigation, route }) {
         </View>
       </View>
       <View style={styles.searchWrap}><View style={styles.searchField}><SearchIcon size={17} color={COLORS.textMuted} /><TextInput value={search} onChangeText={setSearch} placeholder={tab === 'messages' ? 'Search conversations' : 'Search notifications'} placeholderTextColor={COLORS.textMuted} style={styles.searchInput} accessibilityLabel={tab === 'messages' ? 'Search conversations' : 'Search notifications'} /></View></View>
-      {tab === 'messages' && peers.enabled && <View style={styles.newChatBar}>
-        <MotionTouchableOpacity style={styles.newChatButton} onPress={() => { setIdInput(''); setIdError(''); setPickerOpen(true); }} accessibilityRole="button" accessibilityLabel="New chat with a classmate">
-          <Text style={styles.newChatButtonText}>+ New chat</Text>
-        </MotionTouchableOpacity>
-      </View>}
       <RefreshableScrollView onRefresh={load} skeletonVariant="inbox" style={styles.listViewport} contentContainerStyle={[styles.scroll, listIsEmpty && styles.scrollEmpty]} showsVerticalScrollIndicator={false}>
         {tab === 'notifications' ? (!notificationsEnabled ? <EmptyState pose={2} icon="bell" title="Notifications are off" text="Coordinator updates are paused on this device. Turn them back on in Profile → Settings. Your messages remain available in the Messages tab." /> : filteredNotifications.length ? (() => {
           const dateOf = it => (typeof it.createdAt?.toDate === 'function' ? it.createdAt.toDate() : new Date(it.createdAt?.seconds ? it.createdAt.seconds * 1000 : it.createdAt || ''));
@@ -585,6 +580,11 @@ export default function NotificationsScreen({ navigation, route }) {
             </View>)}
           </View>;
         })() : <EmptyState pose={2} icon="bell" title={search ? 'No matching notifications' : 'No notifications'} text={search ? 'Try a different search.' : 'No coordinator updates yet.'} />) : (<View>
+          {peers.enabled && <View style={styles.newChatBar}>
+            <MotionTouchableOpacity style={styles.newChatButton} onPress={() => { setIdInput(''); setIdError(''); setPickerOpen(true); }} accessibilityRole="button" accessibilityLabel="New chat with a classmate">
+              <Text style={styles.newChatButtonText}>+ New chat</Text>
+            </MotionTouchableOpacity>
+          </View>}
           {filteredConversations.length ? filteredConversations.map(item => {
           const latest = item.messages[item.messages.length - 1];
           const unread = item.unread;
@@ -604,7 +604,7 @@ export default function NotificationsScreen({ navigation, route }) {
               </View>
               <Text style={styles.idLabel}>Classmate’s ID number</Text>
               <View style={[styles.searchField, styles.idField, !!idError && styles.idFieldError]}>
-                <TextInput value={idInput} onChangeText={value => { setIdInput(value); setIdError(''); }} placeholder="e.g. 26200013" placeholderTextColor={COLORS.textMuted}
+                <TextInput value={idInput} onChangeText={value => { setIdInput(value); setIdError(''); }} placeholder="Enter ID number (e.g. uclm-26200013)" placeholderTextColor={COLORS.textMuted}
                   style={styles.pickerInput} autoCapitalize="none" autoCorrect={false} returnKeyType="go" onSubmitEditing={findClassmate} autoFocus accessibilityLabel="Classmate’s ID number" />
               </View>
               {idError ? <Text style={styles.idError}>{idError}</Text> : <Text style={styles.sheetHint}>Only classmates in {peers.sectionName || 'your section'} can be messaged.</Text>}
@@ -763,7 +763,7 @@ const styles = StyleSheet.create({
   sheetDanger: { color: '#B42318' },
   sheetHint: { fontSize: 12.5, color: COLORS.textMuted, paddingTop: 12 },
   mateRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
-  newChatBar: { width: '100%', alignItems: 'flex-end', backgroundColor: COLORS.surface, paddingHorizontal: SPACE.md, paddingBottom: SPACE.sm },
+  newChatBar: { alignItems: 'flex-end', marginBottom: 12 },
   newChatButton: { minHeight: 40, paddingHorizontal: 16, borderRadius: 12, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
   newChatButtonText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
   idLabel: { fontSize: 13, fontWeight: '700', color: COLORS.textPrimary, marginTop: 4, marginBottom: 6 },

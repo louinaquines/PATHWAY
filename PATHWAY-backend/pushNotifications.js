@@ -30,7 +30,7 @@ function installPushNotifications({ app, db, requireUser, allowRate, FieldValue 
     // Keep the lock screen short; details (like rejection reasons) stay inside the app.
     const sensitive = /reject|revision|fix|return|sent back/i.test(`${notice.type || ''} ${notice.title || ''}`);
     const body = String(notice.pushBody || (sensitive ? 'Open PATHWAY to see what to change.' : notice.message) || '').slice(0, 160);
-    const messages = tokens.map(to => ({ to, title: String(notice.title || 'PATHWAY').slice(0, 80), body, sound: 'default', channelId: 'pathway', priority: 'high', data: { type: notice.type || '', id: noticeId } }));
+    const messages = tokens.map(to => ({ to, title: String(notice.title || 'PATHWAY').slice(0, 80), body, sound: 'default', channelId: 'pathway', priority: 'high', data: { type: notice.type || '', id: noticeId, senderId: notice.senderId || '', senderName: notice.senderName || '' } }));
     try {
       const response = await fetch(EXPO_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(messages) });
       const result = await response.json().catch(() => ({}));

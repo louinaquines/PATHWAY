@@ -19,7 +19,7 @@ COPY companyMailInbox.js companyEmailRouter.js demoSeed.js ./
 COPY pathway-email-logo.png email-guide-writing.gif email-guide-thinking.gif email-guide-thumbsup.gif email-guide-pointing.gif email-guide-waving.gif ./
 COPY workplaceSupport.js workplaceSupportAttachments.js workplaceSupportCursors.js workplaceSupportNotifications.js workplaceSupportWorkflow.js ./
 COPY localCompanyInbox.js ./
-COPY companyTestLink.js ojtCompletion.js ojtReport.js ojtReportDocs.js ./
+COPY companyTestLink.js ojtCompletion.js ojtReport.js ojtReportDocs.js studentPeers.js ./
 COPY companyMailSender.js companyMailReplies.js companyMailAttachment.js announcementEmail.js announcementList.js coordinatorTerms.js pushNotifications.js evaluationOtp.js ./
 
 USER node

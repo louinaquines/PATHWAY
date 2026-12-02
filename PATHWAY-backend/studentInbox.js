@@ -62,7 +62,7 @@ function installStudentInbox({ app, db, requireUser, allowRate }) {
     const legacy = exists.empty;
     let base = legacy ? notices(uid) : messages(uid);
     // Project summary metadata rather than transferring every message body to the phone.
-    const fields = ['conversationId', 'senderId', 'senderName', 'senderRole', 'senderEmail', 'recipientId', 'recipientName', 'createdAt', 'read', 'type', 'participantIds'];
+    const fields = ['conversationId', 'senderId', 'senderName', 'senderRole', 'senderEmail', 'recipientId', 'recipientName', 'recipientRole', 'createdAt', 'read', 'type', 'participantIds', 'kind'];
     if (search) fields.push('body', 'message', 'title');
     base = base.orderBy('createdAt', 'desc').select(...fields);
     const grouped = new Map();
@@ -77,7 +77,7 @@ function installStudentInbox({ app, db, requireUser, allowRate }) {
         const participantId = data.senderId !== uid ? data.senderId : data.recipientId;
         const id = legacy ? `legacy:${data.senderId || data.senderEmail || data.senderName || data.senderRole || 'coordinator'}` : data.conversationId;
         if (!id) continue;
-        if (!grouped.has(id)) grouped.set(id, { id, conversationId: legacy ? null : id, legacy, participantId, name: data.senderId !== uid ? data.senderName || data.senderRole || 'OJT Coordinator' : data.recipientName || 'OJT Coordinator', latestId: item.id, unread: false, matched: false });
+        if (!grouped.has(id)) grouped.set(id, { id, conversationId: legacy ? null : id, legacy, participantId, kind: data.kind === 'student' ? 'student' : 'coordinator', name: data.senderId !== uid ? data.senderName || data.senderRole || 'OJT Coordinator' : data.recipientName || 'OJT Coordinator', latestId: item.id, unread: false, matched: false });
         const entry = grouped.get(id);
         entry.unread ||= data.recipientId === uid && !data.read;
         entry.matched ||= !search || `${entry.name} ${data.body || data.message || data.title || ''}`.toLowerCase().includes(search);
@@ -88,7 +88,7 @@ function installStudentInbox({ app, db, requireUser, allowRate }) {
     const all = [...grouped.values()];
     const conversations = await Promise.all(all.filter(item => item.matched).map(async item => {
       const latest = toRecord(await db.collection(legacy ? 'notifications' : 'messages').doc(item.latestId).get());
-      return { id: item.id, conversationId: item.conversationId, legacy, participantId: item.participantId, name: item.name, unread: item.unread, messages: [latest] };
+      return { id: item.id, conversationId: item.conversationId, legacy, kind: item.kind, participantId: item.participantId, name: item.name, unread: item.unread, messages: [latest] };
     }));
     res.json({ conversations, unread: all.filter(item => item.unread).length });
   }));

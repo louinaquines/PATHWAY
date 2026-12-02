@@ -1951,6 +1951,27 @@ app.post('/messages', requireUser, async (req, res) => {
       let studentId;
       let coordinatorId;
       let sectionId;
+      if (sender.role === 'student' && recipient.role === 'student') {
+        // Classmates: same section, both approved, not blocked, messaging on.
+        await require('./studentPeers').assertClassmates(transaction, adminDb, senderRef, sender, recipientRef, recipient);
+        const muted = await transaction.get(recipientRef.collection('mutes').doc([senderRef.id, recipientRef.id].sort().join('__')));
+        const participantIds = [senderRef.id, recipientRef.id].sort();
+        const senderName = [sender.firstName, sender.lastName].filter(Boolean).join(' ').trim() || 'Student';
+        const recipientName = [recipient.firstName, recipient.lastName].filter(Boolean).join(' ').trim() || 'Student';
+        const message = {
+          conversationId: participantIds.join('__'), participantIds, kind: 'student', sectionId: sender.sectionId,
+          senderId: senderRef.id, senderRole: 'student', senderName,
+          recipientId: recipientRef.id, recipientRole: 'student', recipientName,
+          body: messageBody, message: messageBody, read: false, createdAt: now, type: 'direct_message',
+        };
+        transaction.create(messageRef, message);
+        if (!muted.exists) transaction.create(notificationRef, indexedNotice({
+          recipientId: recipientRef.id, senderId: senderRef.id, senderRole: 'student', senderName,
+          title: `New message from ${senderName}`, message: messageBody, type: 'classmate_message', read: false, createdAt: now,
+        }));
+        responseData = { messageId: messageRef.id, conversationId: message.conversationId, createdAt: now };
+        return;
+      }
       if (sender.role === 'student' && recipient.role === 'coordinator') {
         studentId = senderRef.id;
         coordinatorId = recipientRef.id;
@@ -2139,7 +2160,7 @@ async function requireAdmin(req, res, next) {
 }
 
 const AUDIT_ACTIONS = new Set([
-  'ojt_report.viewed', 'workplace_support.submitted', 'workplace_support.acknowledge', 'workplace_support.contact',
+  'ojt_report.viewed', 'message.reported', 'message_report.resolved', 'section.classmate_messaging', 'workplace_support.submitted', 'workplace_support.acknowledge', 'workplace_support.contact',
   'workplace_support.record_action', 'workplace_support.resolve', 'workplace_support.transferred',
   'account.activation_changed', 'coordinator.created', 'coordinator.deleted', 'coordinator.activation_changed',
   'student.provisioned', 'student.password_changed', 'student.password_reset',
@@ -2937,6 +2958,7 @@ const companySender = require('./companyMailSender').createCompanySender(process
 require('./announcementEmail').installAnnouncementEmail({ app, db: adminDb, requireStaff, coordinatorSection, allowRate, sender: companySender });
 require('./announcementList').installAnnouncementList({ app, db: adminDb, requireStaff, coordinatorSection, allowRate });
 require('./ojtCompletion').installOjtCompletion({ app, db: adminDb, requireUser, requireStaff, coordinatorSection, allowRate, indexedNotice });
+require('./studentPeers').installStudentPeers({ app, db: adminDb, requireUser, requireStaff, coordinatorSection, allowRate, audit: writeAuditInTransaction, indexedNotice });
 require('./ojtReport').installOjtReport({ app, db: adminDb, requireUser, requireStaff, coordinatorSection, audit: writeAuditInTransaction });
 require('./pushNotifications').installPushNotifications({ app, db: adminDb, requireUser, allowRate, FieldValue });
 require('./coordinatorTerms').installCoordinatorTerms({ app, db: adminDb, requireStaff, coordinatorSection, recordAudit });

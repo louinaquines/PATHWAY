@@ -11,6 +11,7 @@ import { showStudentError, showStudentSuccess } from '../services/studentSuccess
 import { AppText as Text, AppTextInput as TextInput } from '../components/AppText';
 import { MotionTouchableOpacity } from '../components/Motion';
 import StudentSurface from '../components/StudentSurface';
+import StudentScreenSkeleton from '../components/StudentScreenSkeleton';
 import { CheckCircleIcon, ChevronLeftIcon, ChevronRightIcon, ClockIcon, FileIcon, LockIcon } from '../components/Icons';
 import { COLORS } from '../theme';
 
@@ -157,7 +158,7 @@ export default function OjtCompletionScreen({ navigation }) {
     <View style={{ width: 44 }} />
   </View>;
 
-  if (!state) return <View style={styles.page}>{header}<ActivityIndicator style={{ marginTop: 40 }} color={blue} /></View>;
+  if (!state) return <StudentScreenSkeleton variant="finish" />;
   if (state.failed) return <View style={styles.page}>{header}<View style={styles.body}><Text style={styles.muted}>{state.message || 'Could not load. Pull back and try again.'}</Text>
     <MotionTouchableOpacity style={styles.primary} onPress={() => { setState(null); load(); }}><Text style={styles.primaryText}>Try again</Text></MotionTouchableOpacity></View></View>;
 

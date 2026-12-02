@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { SkeletonRows } from '../components/StudentScreenSkeleton';
 import { View, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { collection, query, where, orderBy } from 'firebase/firestore';
@@ -57,7 +58,7 @@ export default function ActivityHistoryScreen({ navigation }) {
         <Text variant="heading" style={s.heading}>Your recent activity</Text>
         <Text style={s.subtitle}>Attendance, journals, and coordinator updates.</Text>
       </View>
-      {busy && !sources.length ? <ActivityIndicator color={COLORS.primary} /> : activities.slice(0, visible).map(item => {
+      {busy && !sources.length ? <SkeletonRows rows={5} /> : activities.slice(0, visible).map(item => {
         const Icon = item.type === 'attendance' ? ClockIcon : item.type === 'journal' ? LogbookIcon : BellIcon;
         const color = item.type === 'attendance' ? '#0765D4' : item.type === 'journal' ? '#986511' : '#6E49C7';
         const tint = item.type === 'attendance' ? '#EAF3FF' : item.type === 'journal' ? '#FFF5D9' : '#F1EBFF';

@@ -16,6 +16,7 @@ const VARIANTS = {
   logbook: { profile: false, stats: false, cards: 3, darkHeader: false },
   review: { profile: false, stats: false, cards: 4, darkHeader: false },
   gate: { profile: false, stats: false, cards: 0, darkHeader: false },
+  finish: { profile: false, stats: false, cards: 0, darkHeader: false },
 };
 // Screens that use the student top bar: button left, PATHWAY mark centre, bell right.
 const BRAND_HEADER = new Set(['dashboard', 'gate', 'requirements', 'placement', 'review']);
@@ -240,7 +241,13 @@ function DocumentsSkel({ pulse }) {
 export default function StudentScreenSkeleton({ variant = 'dashboard', bodyOnly = false }) {
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
-  const pulse = useRef(new Animated.Value(0.72)).current;
+  const pulse = useRef(new Animated.Value(0.6)).current;
+  // Wait briefly before showing, so fast loads don't flash a skeleton; then fade it in.
+  const appear = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const t = setTimeout(() => Animated.timing(appear, { toValue: 1, duration: 180, useNativeDriver: Platform.OS !== 'web' }).start(), 160);
+    return () => clearTimeout(t);
+  }, [appear]);
   const layout = VARIANTS[variant] || VARIANTS.dashboard;
 
   useEffect(() => {
@@ -250,8 +257,8 @@ export default function StudentScreenSkeleton({ variant = 'dashboard', bodyOnly 
       return undefined;
     }
     const animation = Animated.loop(Animated.sequence([
-      Animated.timing(pulse, { toValue: 1, duration: 760, useNativeDriver: Platform.OS !== 'web' }),
-      Animated.timing(pulse, { toValue: 0.68, duration: 760, useNativeDriver: Platform.OS !== 'web' }),
+      Animated.timing(pulse, { toValue: 1, duration: 900, useNativeDriver: Platform.OS !== 'web' }),
+      Animated.timing(pulse, { toValue: 0.55, duration: 900, useNativeDriver: Platform.OS !== 'web' }),
     ]));
     animation.start();
     return () => animation.stop();
@@ -259,6 +266,7 @@ export default function StudentScreenSkeleton({ variant = 'dashboard', bodyOnly 
 
   return (
     <View accessible accessibilityLabel="Loading screen content" style={styles.screen}>
+      <Animated.View style={{ flex: 1, opacity: appear }}>
       {!bodyOnly && ['dashboard', 'logbook'].includes(variant) && <BottomNavSkel pulse={pulse} />}
       <StatusBar
         barStyle={layout.darkHeader ? 'light-content' : 'dark-content'}
@@ -290,6 +298,29 @@ export default function StudentScreenSkeleton({ variant = 'dashboard', bodyOnly 
         {variant === 'attendance' && <AttendanceSkel pulse={pulse} />}
         {variant === 'gate' ? (
           <GateSkel pulse={pulse} />
+        ) : variant === 'inbox' ? (
+          <View>
+            <Block pulse={pulse} style={{ alignSelf: 'flex-end', width: 116, height: 40, borderRadius: 12, marginBottom: 12 }} />
+            {[0, 1, 2, 3].map(k => <View key={k} style={[styles.card, styles.inboxCard]}>
+              <Block pulse={pulse} style={{ width: 44, height: 44, borderRadius: 14 }} />
+              <View style={{ flex: 1, gap: 8 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Block pulse={pulse} style={{ width: '45%', height: 13 }} /><Block pulse={pulse} style={{ width: 70, height: 10 }} /></View>
+                <Block pulse={pulse} style={{ width: '80%', height: 11 }} />
+              </View>
+            </View>)}
+          </View>
+        ) : variant === 'finish' ? (
+          <View style={{ gap: 14 }}>
+            <View style={[styles.card, { minHeight: 150, gap: 10, justifyContent: 'center' }]}>
+              <Block pulse={pulse} style={{ width: 80, height: 10 }} />
+              <Block pulse={pulse} style={{ width: '70%', height: 24 }} />
+              <Block pulse={pulse} style={{ width: '85%', height: 12 }} />
+            </View>
+            {[0, 1, 2].map(k => <View key={k} style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 14 }]}>
+              <Block pulse={pulse} style={{ width: 46, height: 46, borderRadius: 14 }} />
+              <View style={{ flex: 1, gap: 8 }}><Block pulse={pulse} style={{ width: '50%', height: 14 }} /><Block pulse={pulse} style={{ width: '75%', height: 11 }} /><Block pulse={pulse} style={{ width: 84, height: 20, borderRadius: 8 }} /></View>
+            </View>)}
+          </View>
         ) : variant === 'progress' ? (
           <View style={{ gap: 16 }}>
             <View style={[styles.card, { gap: 20, padding: 20 }]}>
@@ -398,6 +429,7 @@ export default function StudentScreenSkeleton({ variant = 'dashboard', bodyOnly 
           </View>
         </View>
       ) : null}
+      </Animated.View>
     </View>
 
   );
@@ -470,7 +502,7 @@ const styles = StyleSheet.create({
   cardTitle: { width: '64%', height: 12 },
   cardLine: { width: '91%', height: 9 },
   cardShortLine: { width: '54%', height: 9 },
-  block: { backgroundColor: COLORS.secondaryLight, borderRadius: RADIUS.sm },
+  block: { backgroundColor: '#E6EDF6', borderRadius: RADIUS.sm },
   dashboardSkeleton: { gap: 18 },
   welcomeSkeleton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
   heroSkeleton: {
@@ -514,3 +546,24 @@ const styles = StyleSheet.create({
   },
   activitySkeletonRowFirst: { borderTopWidth: 0 },
 });
+
+// Small inline list placeholder for sections that load inside an already-visible screen.
+export function SkeletonRows({ rows = 4 }) {
+  const pulse = useRef(new Animated.Value(0.6)).current;
+  const reducedMotion = useReducedMotion();
+  useEffect(() => {
+    if (reducedMotion) { pulse.setValue(0.85); return undefined; }
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(pulse, { toValue: 1, duration: 900, useNativeDriver: Platform.OS !== 'web' }),
+      Animated.timing(pulse, { toValue: 0.55, duration: 900, useNativeDriver: Platform.OS !== 'web' }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [pulse, reducedMotion]);
+  return <View accessible accessibilityLabel="Loading" style={{ gap: 10 }}>
+    {Array.from({ length: rows }, (_, k) => <View key={k} style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }]}>
+      <Block pulse={pulse} style={{ width: 40, height: 40, borderRadius: 12 }} />
+      <View style={{ flex: 1, gap: 8 }}><Block pulse={pulse} style={{ width: '60%', height: 12 }} /><Block pulse={pulse} style={{ width: '40%', height: 10 }} /></View>
+    </View>)}
+  </View>;
+}

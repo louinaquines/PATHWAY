@@ -238,13 +238,14 @@ function DocumentsSkel({ pulse }) {
 }
 
 // bodyOnly: used inside pull-to-refresh, where the real header and nav bar are already on screen.
-export default function StudentScreenSkeleton({ variant = 'dashboard', bodyOnly = false }) {
+export default function StudentScreenSkeleton({ variant = 'dashboard', bodyOnly = false, immediate = false }) {
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
   const pulse = useRef(new Animated.Value(0.6)).current;
   // Wait briefly before showing, so fast loads don't flash a skeleton; then fade it in.
-  const appear = useRef(new Animated.Value(0)).current;
+  const appear = useRef(new Animated.Value(immediate ? 1 : 0)).current;
   useEffect(() => {
+    if (immediate) return undefined;
     const t = setTimeout(() => Animated.timing(appear, { toValue: 1, duration: 180, useNativeDriver: Platform.OS !== 'web' }).start(), 160);
     return () => clearTimeout(t);
   }, [appear]);

@@ -89,7 +89,8 @@ export function routeFor(data = {}) {
   if (/requirement|submission_link|deadline/.test(t)) return { name: 'Requirements' };
   if (/placement|company/.test(t)) return { name: 'Company' };
   if (/final_review|approval|clearance/.test(t)) return { name: 'Approval' };
-  if (/message/.test(t)) return { name: 'Notifications', params: { initialTab: 'messages' } };
+  // A message opens that person's conversation directly.
+  if (/message/.test(t)) return { name: 'Notifications', params: { initialTab: 'messages', ...(data.senderId ? { openNoticeFrom: { senderId: data.senderId, senderName: data.senderName || '', type: t, at: Date.now() } } : {}) } };
   return { name: 'Notifications', params: { initialTab: 'notifications' } };
 }
 

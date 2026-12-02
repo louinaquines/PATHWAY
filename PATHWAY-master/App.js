@@ -247,7 +247,7 @@ export default function App() {
         <StudentDialogHost />
         <StudentSuccessHost />
         <PushBridge navigationRef={navigationRef} />
-        <StudentToastHost enabled={startupComplete && studentScreenVisible && !restoreError} />
+        <StudentToastHost navigationRef={navigationRef} enabled={startupComplete && studentScreenVisible && !restoreError} />
       </View>
       {!startupComplete ? (
         <AnimatedSplash

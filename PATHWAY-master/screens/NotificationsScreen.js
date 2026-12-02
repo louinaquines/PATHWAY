@@ -194,6 +194,14 @@ export default function NotificationsScreen({ navigation, route }) {
     const nextTab = route?.params?.initialTab;
     if (nextTab === 'messages' || nextTab === 'notifications') setTab(nextTab);
   }, [route?.params?.initialTab]);
+  // Opened from a message notification: go straight to that person's conversation.
+  const openedNotice = useRef(null);
+  useEffect(() => {
+    const from = route?.params?.openNoticeFrom;
+    if (!from?.senderId || loading || openedNotice.current === from.at) return;
+    openedNotice.current = from.at;
+    openNotice({ type: from.type, senderId: from.senderId, senderName: from.senderName, read: true });
+  }, [route?.params?.openNoticeFrom, loading]);
   // Opened from a workplace report: go straight into the coordinator conversation.
   const autoOpened = useRef(false);
   useEffect(() => {

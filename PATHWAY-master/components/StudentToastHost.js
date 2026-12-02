@@ -11,8 +11,9 @@ import { AppText as Text } from './AppText';
 import StudentGuidePose from './StudentGuidePose';
 import { CloseIcon } from './Icons';
 import { COLORS } from '../theme';
+import { routeFor } from '../services/pushNotifications';
 
-export default function StudentToastHost({ enabled }) {
+export default function StudentToastHost({ enabled, navigationRef }) {
   const [foreground, setForeground] = useState(AppState.currentState === 'active');
   const [queue, setQueue] = useState([]);
   const insets = useSafeAreaInsets();
@@ -38,7 +39,9 @@ export default function StudentToastHost({ enabled }) {
         if (listening) return;
         listening = true;
         stopFeed = subscribeStudentToasts(owner.uid, notice => {
-          if (valid() && allowed && preference) setQueue(previous => [...previous, { ...notice, owner: owner.uid }].slice(-5));
+          // Messages already show live in the inbox, so no banner while it is open.
+          const inInbox = /message/.test(notice.type || '') && navigationRef?.getCurrentRoute?.()?.name === 'Notifications';
+          if (valid() && allowed && preference && !inInbox) setQueue(previous => [...previous, { ...notice, owner: owner.uid }].slice(-5));
         }, () => {
           if (valid()) { listening = false; console.warn('Live student updates unavailable; check the notification inbox.'); }
         });
@@ -62,17 +65,22 @@ export default function StudentToastHost({ enabled }) {
     return () => clearTimeout(timer);
   }, [current]);
   if (!enabled || !foreground || !current || current.owner !== auth.currentUser?.uid) return null;
-  return <StudentNotificationToast notice={current} insets={insets} onDismiss={() => setQueue(previous => previous.slice(1))} />;
+  const open = () => {
+    setQueue(previous => previous.slice(1));
+    const target = routeFor({ type: current.type, senderId: current.senderId, senderName: current.senderName });
+    if (navigationRef?.isReady?.()) navigationRef.navigate(target.name, target.params);
+  };
+  return <StudentNotificationToast notice={current} insets={insets} onOpen={open} onDismiss={() => setQueue(previous => previous.slice(1))} />;
 }
 
-export function StudentNotificationToast({ notice, insets = { top: 0, left: 0, right: 0 }, onDismiss }) {
+export function StudentNotificationToast({ notice, insets = { top: 0, left: 0, right: 0 }, onOpen, onDismiss }) {
   return <View pointerEvents="box-none" style={[styles.overlay, { top: insets.top + 10, left: insets.left + 12, right: insets.right + 12 }]}>
     <View style={styles.toast} accessibilityLiveRegion="polite" accessibilityRole="alert">
       <StudentGuidePose pose={2} size={60} />
-      <View style={styles.copy}>
+      <MotionTouchableOpacity style={styles.copy} onPress={onOpen} disabled={!onOpen} accessibilityRole="button" accessibilityLabel={`Open: ${notice.title || 'notification'}`}>
         <Text style={styles.title} numberOfLines={2}>{notice.title || 'Coordinator update'}</Text>
         <Text style={styles.body} numberOfLines={3}>{notice.message || notice.body || 'Open your notifications to view the update.'}</Text>
-      </View>
+      </MotionTouchableOpacity>
       <MotionTouchableOpacity accessibilityRole="button" accessibilityLabel="Dismiss notification" onPress={onDismiss} style={styles.close}><CloseIcon size={18} color={COLORS.textSecondary} /></MotionTouchableOpacity>
     </View>
   </View>;

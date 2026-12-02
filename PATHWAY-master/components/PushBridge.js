@@ -39,7 +39,7 @@ export default function PushBridge({ navigationRef }) {
           if (change.type !== 'added' || AppState.currentState === 'active') return;
           const n = change.doc.data() || {};
           const sensitive = /reject|revision|fix|return|sent back/i.test(`${n.type || ''} ${n.title || ''}`);
-          showLocal({ title: n.title || 'PATHWAY', body: n.pushBody || (sensitive ? 'Open PATHWAY to see what to change.' : n.message) || '', data: { type: n.type || '', id: change.doc.id } }).catch(() => {});
+          showLocal({ title: n.title || 'PATHWAY', body: n.pushBody || (sensitive ? 'Open PATHWAY to see what to change.' : n.message) || '', data: { type: n.type || '', id: change.doc.id, senderId: n.senderId || '', senderName: n.senderName || '' } }).catch(() => {});
         });
       }, () => {});
     });

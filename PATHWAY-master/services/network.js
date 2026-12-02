@@ -12,7 +12,8 @@ export function markOnline() { if (offline) { offline = false; emit(); } }
 
 // fetch throws a TypeError ("Network request failed") when there is no connection at all.
 export function isNetworkError(error) {
-  return !!error && (error.offline === true || (error.name === 'TypeError' && /network|fetch|failed/i.test(error.message || '')));
+  return !!error && (error.offline === true || error.code === 'auth/network-request-failed'
+    || (error.name === 'TypeError' && /network|fetch|failed/i.test(error.message || '')));
 }
 
 // What kind of failure this is, so screens can say something useful.

@@ -6,7 +6,13 @@ export const BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL || 'http://localh
 export async function requestBackend(path, { method = 'POST', payload = {}, timeoutMs = 0 } = {}) {
   const user = auth.currentUser;
   if (!user) throw new Error('Please sign in again.');
-  const token = await user.getIdToken();
+  let token;
+  // Refreshing an expired sign-in token also needs the internet.
+  try { token = await user.getIdToken(); }
+  catch (error) {
+    if (isNetworkError(error)) { markOffline(); throw Object.assign(new Error('You’re offline. Connect to Wi-Fi or mobile data and try again.'), { offline: true }); }
+    throw error;
+  }
   if (auth.currentUser !== user) throw new Error('Your session changed. Please sign in again.');
 
   const abort = timeoutMs ? new AbortController() : null;

@@ -1120,10 +1120,33 @@ function LogsPanel({ logbook, openAttendance, openProgress, logbookRecords = [],
   });
   const weekDays = Array.from({ length: 7 }, (_, index) => addDays(weekStart, index));
   const selectedDateLabel = new Date(`${selectedDate}T00:00:00`).toLocaleDateString('en-PH', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
-  const selectedMonthLabel = weekStart.toLocaleDateString('en-PH', { month: 'long', year: 'numeric' });
+  // A week that crosses months shows both, e.g. "Nov – Dec 2026".
+  const selectedMonthLabel = (() => {
+    const end = addDays(weekStart, 6);
+    if (end.getMonth() === weekStart.getMonth()) return weekStart.toLocaleDateString('en-PH', { month: 'long', year: 'numeric' });
+    const first = weekStart.toLocaleDateString('en-PH', { month: 'short', ...(end.getFullYear() !== weekStart.getFullYear() ? { year: 'numeric' } : {}) });
+    return `${first} – ${end.toLocaleDateString('en-PH', { month: 'short', year: 'numeric' })}`;
+  })();
+  // This week (Sun–Sat), counting the Monday–Friday workdays.
+  const week = (() => {
+    const start = weekStartFor(new Date());
+    const days = Array.from({ length: 7 }, (_, i) => localDateKey(addDays(start, i)));
+    const workdays = days.slice(1, 6);
+    const logs = attLogs.filter(log => days.includes(log.date));
+    const hours = logs.reduce((sum, log) => sum + (Number(log.hoursToday) || 0), 0);
+    const logged = workdays.filter(day => logs.some(log => log.date === day && log.timeIn));
+    const completed = logs.filter(log => log.timeIn && log.timeOut).length;
+    const missed = workdays.filter(day => day < todayStr && !logged.includes(day));
+    const left = workdays.filter(day => day >= todayStr && !logged.includes(day)).length;
+    const dayName = key => new Date(`${key}T00:00:00`).toLocaleDateString('en-PH', { weekday: 'long' });
+    const status = logged.length >= 5 ? 'All 5 days logged this week.'
+      : missed.length ? `Missed ${dayName(missed[missed.length - 1])}${missed.length > 1 ? ` and ${missed.length - 1} more` : ''}.${workdays.includes(todayStr) && !logged.includes(todayStr) ? ' Time in today to stay on track.' : ''}`
+      : left ? `On track. ${left} more day${left === 1 ? '' : 's'} to log this week.` : 'Nothing left to log this week.';
+    const range = `${addDays(start, 0).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' })} – ${addDays(start, 6).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' })}`;
+    return { hours, logged: logged.length, average: completed ? hours / completed : 0, status, missed: missed.length > 0, range };
+  })();
   const selectedIsToday = selectedDate === todayStr;
   const visibleAttendanceLogs = attendanceHistoryForDate(attLogs, selectedDate, todayStr);
-  const progressPercent = Math.round(Math.max(0, Math.min(Number(metrics.progress) || 0, 1)) * 100);
 
   return (
     <ScrollView onRefresh={async () => { await Promise.all([fetchAtt(), onHoursUpdate?.()]); }} skeletonVariant="attendance" style={styles.logsPage} contentContainerStyle={[styles.scroll, styles.logsScroll]} showsVerticalScrollIndicator={false}>
@@ -1136,22 +1159,19 @@ function LogsPanel({ logbook, openAttendance, openProgress, logbookRecords = [],
         {(() => { const parts = attLoading ? ['Checking your logs…'] : logsSummary({ todayLog, attLogs, metrics }); return <GuideBubble style={styles.guideBubble} tone={logsTone(parts)} parts={parts} />; })()}
       </View>
 
-      {/* Hours retain their existing attendance-backed values. */}
+      {/* This week at a glance; overall progress lives on the Progress screen. */}
       <ScreenEntrance style={styles.logsAccumulationCard}>
         <StudentSurface />
         <GhostIcon Icon={ClockIcon} size={190} />
-        <Text style={styles.logsAccumulationLabel}>Total hours</Text>
-
-        <View style={styles.logsHoursRow}>
-          <Text style={styles.logsAccumulationValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{metrics.rendered.toFixed(1)}<Text style={styles.logsAccumulationUnit}>  /  {metrics.required} hrs</Text></Text>
-          <View style={styles.logsPercentPill}><Text style={styles.logsPercentPillText}>{progressPercent}%</Text></View>
+        <Text style={styles.logsAccumulationLabel}>This week · {week.range}</Text>
+        <View style={styles.weekStats}>
+          {[['Hours', week.hours.toFixed(1)], ['Days logged', `${week.logged} of 5`], ['Avg per day', week.average ? week.average.toFixed(1) : '—']].map(([label, value]) =>
+            <View key={label} style={styles.weekStat}><Text style={styles.weekStatValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{value}</Text><Text style={styles.weekStatLabel}>{label}</Text></View>)}
         </View>
-        <View style={styles.logsTickWrap}>
-          <TickProgress height={22} progress={Math.max(0, Math.min(Number(metrics.progress) || 0, 1))} percent={progressPercent} accessibilityLabel="OJT hours completed" />
-        </View>
+        <Text style={[styles.weekStatus, week.missed && styles.weekStatusWarn]}>{week.status}</Text>
         <View style={styles.heroBottomRow}>
-          <Text style={styles.logsAccumulationRemaining}>{metrics.remaining.toFixed(1)} hours to go</Text>
-          <MotionTouchableOpacity onPress={openProgress} accessibilityRole="button" accessibilityLabel="View OJT progress" style={styles.progressCardCue}><Text style={styles.logsAccumulationGoal}>{metrics.required}h goal</Text><ChevronRightIcon size={18} color={COLORS.primary} /></MotionTouchableOpacity>
+          <View />
+          <MotionTouchableOpacity onPress={openProgress} accessibilityRole="button" accessibilityLabel="See overall progress" style={styles.progressCardCue}><Text style={styles.logsAccumulationGoal}>See overall progress</Text><ChevronRightIcon size={18} color={COLORS.primary} /></MotionTouchableOpacity>
         </View>
       </ScreenEntrance>
 
@@ -1758,6 +1778,12 @@ function InfoRow({ label, value }) {
 }
 
 const styles = StyleSheet.create({
+  weekStats: { flexDirection: 'row', marginTop: 14, marginBottom: 4 },
+  weekStat: { flex: 1, minWidth: 0, paddingRight: 8 },
+  weekStatValue: { fontSize: 28, fontWeight: '800', color: '#0A1631', letterSpacing: -0.5 },
+  weekStatLabel: { fontSize: 12.5, color: '#64748B', marginTop: 2 },
+  weekStatus: { fontSize: 13.5, lineHeight: 20, color: '#0B6B47', fontWeight: '600', marginTop: 12 },
+  weekStatusWarn: { color: '#B45309' },
   headerBrandCenter: { position: 'absolute', left: 0, right: 0, bottom: 10, height: 40, alignItems: 'center', justifyContent: 'center' },
   container: {
     flex: 1,

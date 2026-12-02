@@ -48,7 +48,7 @@ export default function NotificationsScreen({ navigation, route }) {
   const [conversations, setConversations] = useState([]);
   const [coordinator, setCoordinator] = useState(null);
   // Classmate messaging: who can be messaged, plus this student's block and mute lists.
-  const [peers, setPeers] = useState({ classmates: [], enabled: false, sectionName: '', blockedIds: [], mutedIds: [] });
+  const [peers, setPeers] = useState({ classmates: [], enabled: true, sectionName: '', blockedIds: [], mutedIds: [] });
   const [pickerOpen, setPickerOpen] = useState(false);
   const [idInput, setIdInput] = useState('');
   const [idBusy, setIdBusy] = useState(false);
@@ -589,7 +589,7 @@ export default function NotificationsScreen({ navigation, route }) {
             </View>)}
           </View>;
         })() : <EmptyState pose={2} icon="bell" title={search ? 'No matching notifications' : 'No notifications'} text={search ? 'Try a different search.' : 'No coordinator updates yet.'} />) : (<View>
-          {peers.enabled && <View style={styles.newChatBar}>
+          {<View style={styles.newChatBar}>
             <MotionTouchableOpacity style={styles.newChatButton} onPress={() => { setIdInput(''); setIdError(''); setPickerOpen(true); }} accessibilityRole="button" accessibilityLabel="New chat with a classmate">
               <Text style={styles.newChatButtonText}>+ New chat</Text>
             </MotionTouchableOpacity>

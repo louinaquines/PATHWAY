@@ -50,7 +50,9 @@ export default function NotificationsScreen({ navigation, route }) {
   // Classmate messaging: who can be messaged, plus this student's block and mute lists.
   const [peers, setPeers] = useState({ classmates: [], enabled: false, sectionName: '', blockedIds: [], mutedIds: [] });
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [pickerSearch, setPickerSearch] = useState('');
+  const [idInput, setIdInput] = useState('');
+  const [idBusy, setIdBusy] = useState(false);
+  const [idError, setIdError] = useState('');
   const [chatMenu, setChatMenu] = useState(false);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState(route?.params?.initialTab || 'notifications');
@@ -344,11 +346,21 @@ export default function NotificationsScreen({ navigation, route }) {
   };
 
   const startClassmateChat = mate => {
-    setPickerOpen(false); setPickerSearch('');
+    setPickerOpen(false); setIdInput(''); setIdError('');
     const existing = conversations.find(item => item.participantId === mate.id);
     if (existing) { openConversation({ ...existing, kind: 'student' }); return; }
     activeChat.current = 'new'; setDraft(''); setChatError('');
     setConversation({ id: 'new', kind: 'student', conversationId: [uid, mate.id].sort().join('__'), participantId: mate.id, name: mate.name, messages: [], cursor: null, hasMore: false });
+  };
+  const findClassmate = async () => {
+    const value = idInput.trim();
+    if (!value || idBusy) return;
+    setIdBusy(true); setIdError('');
+    try {
+      const { classmate } = await postBackend('/student/classmates/lookup', { studentNumber: value });
+      startClassmateChat(classmate);
+    } catch (error) { setIdError(error.message || 'No classmate found with that ID number.'); }
+    finally { setIdBusy(false); }
   };
   const toggleMute = async () => {
     const id = conversation?.conversationId; if (!id) return;
@@ -387,8 +399,8 @@ export default function NotificationsScreen({ navigation, route }) {
   const filteredNotifications = notificationsEnabled
     ? [...items, ...(auth.currentUser === supportOwner ? supportNotices : [])].sort((a, b) => activityTime(b.createdAt) - activityTime(a.createdAt))
     : [];
-  // The coordinator chat stays on top; classmate chats follow, newest first.
-  const filteredConversations = [...conversations.filter(item => item.kind !== 'student'), ...conversations.filter(item => item.kind === 'student')];
+  // Most recent conversation first.
+  const filteredConversations = [...conversations].sort((a, b) => activityTime(b.messages?.at(-1)?.createdAt) - activityTime(a.messages?.at(-1)?.createdAt));
   const unreadNotificationCount = notificationsEnabled ? unreadNotices + supportNotices.filter(item => !item.read).length : 0;
   const unreadConversationCount = unreadChats;
   const listIsEmpty = tab === 'notifications'
@@ -516,6 +528,11 @@ export default function NotificationsScreen({ navigation, route }) {
         </View>
       </View>
       <View style={styles.searchWrap}><View style={styles.searchField}><SearchIcon size={17} color={COLORS.textMuted} /><TextInput value={search} onChangeText={setSearch} placeholder={tab === 'messages' ? 'Search conversations' : 'Search notifications'} placeholderTextColor={COLORS.textMuted} style={styles.searchInput} accessibilityLabel={tab === 'messages' ? 'Search conversations' : 'Search notifications'} /></View></View>
+      {tab === 'messages' && peers.enabled && <View style={styles.newChatBar}>
+        <MotionTouchableOpacity style={styles.newChatButton} onPress={() => { setIdInput(''); setIdError(''); setPickerOpen(true); }} accessibilityRole="button" accessibilityLabel="New chat with a classmate">
+          <Text style={styles.newChatButtonText}>+ New chat</Text>
+        </MotionTouchableOpacity>
+      </View>}
       <RefreshableScrollView onRefresh={load} skeletonVariant="inbox" style={styles.listViewport} contentContainerStyle={[styles.scroll, listIsEmpty && styles.scrollEmpty]} showsVerticalScrollIndicator={false}>
         {tab === 'notifications' ? (!notificationsEnabled ? <EmptyState pose={2} icon="bell" title="Notifications are off" text="Coordinator updates are paused on this device. Turn them back on in Profile → Settings. Your messages remain available in the Messages tab." /> : filteredNotifications.length ? (() => {
           const dateOf = it => (typeof it.createdAt?.toDate === 'function' ? it.createdAt.toDate() : new Date(it.createdAt?.seconds ? it.createdAt.seconds * 1000 : it.createdAt || ''));
@@ -568,10 +585,6 @@ export default function NotificationsScreen({ navigation, route }) {
             </View>)}
           </View>;
         })() : <EmptyState pose={2} icon="bell" title={search ? 'No matching notifications' : 'No notifications'} text={search ? 'Try a different search.' : 'No coordinator updates yet.'} />) : (<View>
-          {peers.enabled && peers.classmates.length > 0 && !search && <MotionTouchableOpacity style={styles.newChatRow} onPress={() => setPickerOpen(true)} accessibilityRole="button" accessibilityLabel="Message a classmate">
-            <View style={styles.newChatIcon}><ChatBubbleIcon size={18} color={COLORS.primary} /></View>
-            <View style={{ flex: 1 }}><Text style={styles.newChatTitle}>Message a classmate</Text><Text style={styles.newChatSub}>{peers.classmates.length} classmate{peers.classmates.length === 1 ? '' : 's'} in {peers.sectionName || 'your section'}</Text></View>
-          </MotionTouchableOpacity>}
           {filteredConversations.length ? filteredConversations.map(item => {
           const latest = item.messages[item.messages.length - 1];
           const unread = item.unread;
@@ -581,22 +594,26 @@ export default function NotificationsScreen({ navigation, route }) {
         {tab === 'notifications' && notificationsEnabled && <LoadMore label="Load more support updates" hasMore={supportPage.hasMore} loading={supportBusy} error={supportError} onPress={() => loadSupportNotices(supportPage.cursor)} />}
       </RefreshableScrollView>
       <Modal visible={pickerOpen} transparent animationType="fade" onRequestClose={() => setPickerOpen(false)}>
-        <View style={[styles.sheetBackdrop, { paddingTop: insets.top + 40 }]}>
-          <Pressable style={StyleSheet.absoluteFillObject} onPress={() => setPickerOpen(false)} accessibilityRole="button" accessibilityLabel="Close" />
-          <View style={[styles.sheet, styles.pickerSheet, { paddingBottom: insets.bottom + 12 }]}>
-            <View style={styles.pickerHead}>
-              <Text style={styles.sheetTitle}>Message a classmate</Text>
-              <MotionTouchableOpacity style={styles.headerButton} onPress={() => setPickerOpen(false)} accessibilityRole="button" accessibilityLabel="Close"><CloseIcon size={20} color={COLORS.primaryDark} /></MotionTouchableOpacity>
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+          <View style={styles.sheetBackdrop}>
+            <Pressable style={StyleSheet.absoluteFillObject} onPress={() => setPickerOpen(false)} accessibilityRole="button" accessibilityLabel="Close" />
+            <View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]}>
+              <View style={styles.pickerHead}>
+                <Text style={styles.sheetTitle}>New chat</Text>
+                <MotionTouchableOpacity style={styles.headerButton} onPress={() => setPickerOpen(false)} accessibilityRole="button" accessibilityLabel="Close"><CloseIcon size={20} color={COLORS.primaryDark} /></MotionTouchableOpacity>
+              </View>
+              <Text style={styles.idLabel}>Classmate’s ID number</Text>
+              <View style={[styles.searchField, styles.idField, !!idError && styles.idFieldError]}>
+                <TextInput value={idInput} onChangeText={value => { setIdInput(value); setIdError(''); }} placeholder="e.g. 26200013" placeholderTextColor={COLORS.textMuted}
+                  style={styles.pickerInput} autoCapitalize="none" autoCorrect={false} returnKeyType="go" onSubmitEditing={findClassmate} autoFocus accessibilityLabel="Classmate’s ID number" />
+              </View>
+              {idError ? <Text style={styles.idError}>{idError}</Text> : <Text style={styles.sheetHint}>Only classmates in {peers.sectionName || 'your section'} can be messaged.</Text>}
+              <MotionTouchableOpacity style={[styles.newChatButton, styles.idSubmit, (!idInput.trim() || idBusy) && { opacity: 0.5 }]} disabled={!idInput.trim() || idBusy} onPress={findClassmate} accessibilityRole="button">
+                <Text style={styles.newChatButtonText}>{idBusy ? 'Finding…' : 'Start chat'}</Text>
+              </MotionTouchableOpacity>
             </View>
-            <View style={styles.searchField}><SearchIcon size={17} color={COLORS.textMuted} /><TextInput value={pickerSearch} onChangeText={setPickerSearch} placeholder="Search classmates" placeholderTextColor={COLORS.textMuted} style={styles.pickerInput} accessibilityLabel="Search classmates" /></View>
-            <ScrollView style={{ marginTop: 10 }} keyboardShouldPersistTaps="handled">
-              {peers.classmates.filter(m => !pickerSearch.trim() || m.name.toLowerCase().includes(pickerSearch.trim().toLowerCase())).map(m => <MotionTouchableOpacity key={m.id} style={styles.mateRow} onPress={() => startClassmateChat(m)} accessibilityRole="button" accessibilityLabel={`Message ${m.name}`}>
-                <View style={styles.avatar}><Text style={styles.avatarText}>{m.name.slice(0, 1).toUpperCase()}</Text></View>
-                <View style={{ flex: 1, minWidth: 0 }}><Text style={styles.cardTitle} numberOfLines={1}>{m.name}</Text><Text style={styles.newChatSub} numberOfLines={1}>{peers.blockedIds.includes(m.id) ? 'Blocked' : m.company || 'No company yet'}</Text></View>
-              </MotionTouchableOpacity>)}
-            </ScrollView>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
       <Modal visible={!!announcement} transparent animationType="fade" onRequestClose={closeAnnouncement}>
         <View style={[styles.announcementBackdrop, { paddingTop: insets.top + 20, paddingBottom: insets.bottom + 20 }]}>
@@ -746,6 +763,14 @@ const styles = StyleSheet.create({
   sheetDanger: { color: '#B42318' },
   sheetHint: { fontSize: 12.5, color: COLORS.textMuted, paddingTop: 12 },
   mateRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
+  newChatBar: { width: '100%', alignItems: 'flex-end', backgroundColor: COLORS.surface, paddingHorizontal: SPACE.md, paddingBottom: SPACE.sm },
+  newChatButton: { minHeight: 40, paddingHorizontal: 16, borderRadius: 12, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
+  newChatButtonText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
+  idLabel: { fontSize: 13, fontWeight: '700', color: COLORS.textPrimary, marginTop: 4, marginBottom: 6 },
+  idField: { width: '100%' },
+  idFieldError: { borderWidth: 1, borderColor: '#F3B4AE' },
+  idError: { fontSize: 12.5, color: '#B42318', paddingTop: 8 },
+  idSubmit: { marginTop: 16, minHeight: 48 },
   newChatRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, marginBottom: 10, borderRadius: 14, backgroundColor: '#F3F7FE', borderWidth: 1, borderColor: '#DCE8FB' },
   newChatIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   newChatTitle: { fontSize: 14.5, fontWeight: '700', color: COLORS.textPrimary },

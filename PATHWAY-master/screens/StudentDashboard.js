@@ -1164,24 +1164,27 @@ function LogsPanel({ logbook, openAttendance, openProgress, logbookRecords = [],
         {(() => { const parts = attLoading ? ['Checking your logs…'] : logsSummary({ todayLog, attLogs, metrics }); return <GuideBubble style={styles.guideBubble} tone={logsTone(parts)} parts={parts} />; })()}
       </View>
 
-      {/* This week at a glance; overall progress lives on the Progress screen. */}
+      {/* This week at a glance; overall progress lives on the Progress screen. Kept short so Time in stays on screen. */}
       <ScreenEntrance style={styles.weekCard}>
         <View style={styles.weekHead}>
-          <Text style={styles.logsAccumulationLabel}>This week</Text>
-          <Text style={styles.weekRange}>{week.range}</Text>
+          <Text style={styles.logsAccumulationLabel}>This week <Text style={styles.weekRange}>· {week.range}</Text></Text>
+          <MotionTouchableOpacity onPress={openProgress} accessibilityRole="button" accessibilityLabel="See overall progress" style={styles.weekLink}>
+            <Text style={styles.logsAccumulationGoal}>Overall</Text><ChevronRightIcon size={15} color={COLORS.primary} />
+          </MotionTouchableOpacity>
         </View>
-        <Text style={styles.weekHours}>{week.hours.toFixed(1)}<Text style={styles.weekHoursUnit}> h</Text></Text>
-        <Text style={styles.weekMeta}>{week.logged} of 5 days logged · {week.average.toFixed(1)} h average</Text>
-        <View style={styles.weekDays}>
-          {week.perDay.map(d => <View key={d.day} style={styles.weekDay}>
-            <Text style={[styles.weekDayLetter, d.today && styles.weekDayToday]}>{d.letter}</Text>
-            <Text style={[styles.weekDayHours, d.missed && styles.weekDayMissed]}>{d.hours != null ? d.hours.toFixed(1) : '–'}</Text>
-          </View>)}
+        <View style={styles.weekBody}>
+          <View style={styles.weekTotal}>
+            <Text style={styles.weekHours}>{week.hours.toFixed(1)}<Text style={styles.weekHoursUnit}> h</Text></Text>
+            <Text style={styles.weekMeta}>{week.logged}/5 days · {week.average.toFixed(1)} h avg</Text>
+          </View>
+          <View style={styles.weekDays}>
+            {week.perDay.map(d => <View key={d.day} style={styles.weekDay}>
+              <Text style={[styles.weekDayLetter, d.today && styles.weekDayToday]}>{d.letter}</Text>
+              <Text style={[styles.weekDayHours, d.missed && styles.weekDayMissed]}>{d.hours != null ? d.hours.toFixed(1) : '–'}</Text>
+            </View>)}
+          </View>
         </View>
-        <Text style={[styles.weekStatus, week.missed && styles.weekStatusWarn]}>{week.status}</Text>
-        <MotionTouchableOpacity onPress={openProgress} accessibilityRole="button" accessibilityLabel="See overall progress" style={styles.weekLink}>
-          <Text style={styles.logsAccumulationGoal}>See overall progress</Text><ChevronRightIcon size={16} color={COLORS.primary} />
-        </MotionTouchableOpacity>
+        <Text style={[styles.weekStatus, week.missed && styles.weekStatusWarn]} numberOfLines={2}>{week.status}</Text>
       </ScreenEntrance>
 
       {/* ── Calendar and shift grouped as one attendance workspace ── */}
@@ -1787,21 +1790,23 @@ function InfoRow({ label, value }) {
 }
 
 const styles = StyleSheet.create({
-  weekCard: { backgroundColor: COLORS.surface, borderRadius: 22, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 6, borderWidth: 1, borderColor: '#E7EEF8' },
-  weekHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 },
-  weekRange: { fontSize: 12.5, color: '#64748B' },
-  weekHours: { fontSize: 34, fontWeight: '800', color: '#0A1631', letterSpacing: -0.5, marginTop: 10 },
-  weekHoursUnit: { fontSize: 16, fontWeight: '600', color: '#94A3B8' },
-  weekMeta: { fontSize: 13, color: '#64748B', marginTop: 2 },
-  weekDays: { flexDirection: 'row', marginTop: 16 },
-  weekDay: { flex: 1, alignItems: 'center', gap: 4 },
-  weekDayLetter: { fontSize: 12, color: '#94A3B8', fontWeight: '600' },
+  weekCard: { backgroundColor: COLORS.surface, borderRadius: 20, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, borderWidth: 1, borderColor: '#E7EEF8' },
+  weekHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  weekRange: { fontSize: 12.5, fontWeight: '400', color: '#64748B' },
+  weekLink: { flexDirection: 'row', alignItems: 'center', gap: 1, minHeight: 36, paddingLeft: 8 },
+  weekBody: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 2 },
+  weekTotal: { minWidth: 96 },
+  weekHours: { fontSize: 26, fontWeight: '800', color: '#0A1631', letterSpacing: -0.4 },
+  weekHoursUnit: { fontSize: 14, fontWeight: '600', color: '#94A3B8' },
+  weekMeta: { fontSize: 12, color: '#64748B' },
+  weekDays: { flex: 1, flexDirection: 'row' },
+  weekDay: { flex: 1, alignItems: 'center', gap: 2 },
+  weekDayLetter: { fontSize: 11.5, color: '#94A3B8', fontWeight: '600' },
   weekDayToday: { color: '#0A1631', fontWeight: '800' },
-  weekDayHours: { fontSize: 14, color: '#0A1631', fontWeight: '700' },
+  weekDayHours: { fontSize: 13, color: '#0A1631', fontWeight: '700' },
   weekDayMissed: { color: '#D97706' },
-  weekStatus: { fontSize: 13, lineHeight: 19, color: '#334155', marginTop: 16 },
+  weekStatus: { fontSize: 12.5, lineHeight: 18, color: '#334155', marginTop: 8 },
   weekStatusWarn: { color: '#B45309' },
-  weekLink: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-end', gap: 2, minHeight: 40 },
   headerBrandCenter: { position: 'absolute', left: 0, right: 0, bottom: 10, height: 40, alignItems: 'center', justifyContent: 'center' },
   container: {
     flex: 1,

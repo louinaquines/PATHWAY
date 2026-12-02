@@ -597,7 +597,7 @@ export default function NotificationsScreen({ navigation, route }) {
           {filteredConversations.length ? filteredConversations.map(item => {
           const latest = item.messages[item.messages.length - 1];
           const unread = item.unread;
-          return <MotionTouchableOpacity key={item.id} accessibilityRole="button" accessibilityLabel={`Conversation with ${item.name}${unread ? ', unread' : ''}. ${latest.body || latest.message || latest.title || 'Open conversation'}`} style={[styles.conversationCard, unread && styles.unreadCard]} onPress={() => openConversation(item)} activeOpacity={0.88}><View style={styles.avatar}><Text style={styles.avatarText}>{item.name.slice(0, 1).toUpperCase()}</Text></View><View style={styles.rowBody}><View style={styles.rowTitleLine}><Text style={[styles.cardTitle, unread && styles.unreadTitle]} numberOfLines={1}>{item.name}{item.kind !== 'student' ? '  ·  Coordinator' : ''}</Text><Text style={styles.date}>{formatDate(latest.createdAt)}</Text></View><Text style={styles.message} numberOfLines={2}>{latest.body || latest.message || latest.title || 'Open conversation'}</Text></View>{unread && <View style={styles.unreadDot} />}</MotionTouchableOpacity>;
+          return <MotionTouchableOpacity key={item.id} accessibilityRole="button" accessibilityLabel={`Conversation with ${item.name}${unread ? ', unread' : ''}. ${latest.body || latest.message || latest.title || 'Open conversation'}`} style={[styles.conversationCard, unread && styles.unreadCard]} onPress={() => openConversation(item)} activeOpacity={0.88}><View style={styles.avatar}><Text style={styles.avatarText}>{item.name.slice(0, 1).toUpperCase()}</Text></View><View style={styles.rowBody}><View style={styles.rowTitleLine}><Text style={[styles.cardTitle, unread && styles.unreadTitle, styles.convName]} numberOfLines={1}>{item.name}</Text><Text style={styles.date}>{formatDate(latest.createdAt)}</Text></View>{item.kind !== 'student' && <Text style={styles.convRole}>Coordinator</Text>}<Text style={styles.message} numberOfLines={2}>{latest.body || latest.message || latest.title || 'Open conversation'}</Text></View>{unread && <View style={styles.unreadDot} />}</MotionTouchableOpacity>;
         }) : <View><EmptyState icon="chat" title={search ? 'No matching conversations' : 'No messages'} text={search ? 'Try a different search.' : 'Send a message to your coordinator.'} />{!search && coordinator && <MotionTouchableOpacity accessibilityRole="button" style={styles.startChatButton} onPress={() => { activeChat.current = 'new'; setConversation({ id: 'new', conversationId: [uid, coordinator.id].sort().join('__'), participantId: coordinator.id, name: coordinator.name, messages: [], cursor: null, hasMore: false }); }} activeOpacity={0.85}><ChatBubbleIcon size={17} color="#FFFFFF" /><Text style={styles.startChatText}>New message</Text></MotionTouchableOpacity>}</View>}</View>)}
         <LoadMore hasMore={tab === 'notifications' && noticePage.hasMore} loading={listBusy} error={listError} onPress={tab === 'notifications' && noticePage.cursor && !listError ? loadMoreNotices : load} />
         {tab === 'notifications' && notificationsEnabled && <LoadMore label="Load more support updates" hasMore={supportPage.hasMore} loading={supportBusy} error={supportError} onPress={() => loadSupportNotices(supportPage.cursor)} />}
@@ -684,7 +684,7 @@ const styles = StyleSheet.create({
   headerButtonPlaceholder: { width: 42, height: 42 },
   headerHeading: { position: 'absolute', left: 0, right: 0, height: 42, alignItems: 'center', justifyContent: 'center', gap: 1 },
   headerSubtitle: { color: COLORS.textMuted, fontSize: 11.5 },
-  headerIdentity: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
+  headerIdentity: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, marginBottom: 12 },
   headerIdentityCopy: { flex: 1, minWidth: 0, gap: 1 },
   chatTitle: { color: COLORS.textPrimary, fontSize: 16, lineHeight: 22, fontWeight: '700' },
   avatarSmall: { width: 42, height: 42, borderRadius: 14, backgroundColor: COLORS.primaryLight, alignItems: 'center', justifyContent: 'center' },
@@ -711,6 +711,8 @@ const styles = StyleSheet.create({
   avatar: { width: 44, height: 44, borderRadius: 15, backgroundColor: COLORS.primaryLight, alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: COLORS.primaryDark, fontWeight: '700', fontSize: TYPE.bodySmall },
   rowBody: { flex: 1, minWidth: 0 },
+  convName: { flex: 1, minWidth: 0 },
+  convRole: { fontSize: 11.5, fontWeight: '700', color: COLORS.primary, marginTop: 1 },
   rowTitleLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SPACE.xs },
   cardTitle: { color: COLORS.textPrimary, fontWeight: '600', fontSize: TYPE.bodySmall, flex: 1 },
   unreadTitle: { fontWeight: '700', color: COLORS.primaryDark },

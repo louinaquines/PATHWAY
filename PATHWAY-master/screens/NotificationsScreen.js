@@ -618,7 +618,7 @@ export default function NotificationsScreen({ navigation, route }) {
               </View>
               <Text style={styles.idLabel}>Classmate’s ID number</Text>
               <View style={[styles.searchField, styles.idField, !!idError && styles.idFieldError]}>
-                <TextInput value={idInput} onChangeText={value => { setIdInput(value); setIdError(''); }} placeholder="Enter ID number (e.g. uclm-26200013)" placeholderTextColor={COLORS.textMuted}
+                <TextInput value={idInput} onChangeText={value => { setIdInput(value); setIdError(''); }} placeholder="Enter your classmate’s ID number" placeholderTextColor={COLORS.textMuted}
                   style={styles.pickerInput} autoCapitalize="none" autoCorrect={false} returnKeyType="go" onSubmitEditing={findClassmate} autoFocus accessibilityLabel="Classmate’s ID number" />
               </View>
               {idError ? <Text style={styles.idError}>{idError}</Text> : <Text style={styles.sheetHint}>Only classmates in {peers.sectionName || 'your section'} can be messaged.</Text>}

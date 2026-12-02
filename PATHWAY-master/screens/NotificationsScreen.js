@@ -362,6 +362,20 @@ export default function NotificationsScreen({ navigation, route }) {
     } catch (error) { setIdError(error.message || 'No classmate found with that ID number.'); }
     finally { setIdBusy(false); }
   };
+  // A message notification opens that person's conversation.
+  const openNotice = item => {
+    const isChat = ['classmate_message', 'message'].includes(item.type) && item.senderId;
+    if (!isChat) { markRead(item); return; }
+    if (!item.read) markRead(item);
+    setTab('messages');
+    const existing = conversations.find(c => c.participantId === item.senderId);
+    if (existing) { openConversation(existing); return; }
+    const kind = item.type === 'classmate_message' ? 'student' : 'coordinator';
+    activeChat.current = 'new'; setDraft(''); setChatError('');
+    const conversationId = [uid, item.senderId].sort().join('__');
+    const fresh = { id: conversationId, kind, conversationId, participantId: item.senderId, name: item.senderName || (kind === 'student' ? 'Classmate' : 'OJT Coordinator'), messages: [], cursor: null, hasMore: false };
+    openConversation(fresh);
+  };
   const toggleMute = async () => {
     const id = conversation?.conversationId; if (!id) return;
     const muted = !peers.mutedIds.includes(id);
@@ -564,7 +578,7 @@ export default function NotificationsScreen({ navigation, route }) {
                   const [Icon, color, bg] = iconFor(item.title);
                   const msg = item.message && item.message !== 'No additional details.' ? item.message : '';
                   const time = Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' });
-                  return <MotionTouchableOpacity key={item.id} accessibilityRole="button" accessibilityLabel={`${item.title || 'Notification'}${unread ? ', unread' : ''}. ${msg}`} style={[styles.nRow, idx > 0 && styles.nDivider, unread && styles.nRowUnread]} onPress={() => markRead(item)} activeOpacity={0.85}>
+                  return <MotionTouchableOpacity key={item.id} accessibilityRole="button" accessibilityLabel={`${item.title || 'Notification'}${unread ? ', unread' : ''}. ${msg}`} style={[styles.nRow, idx > 0 && styles.nDivider, unread && styles.nRowUnread]} onPress={() => openNotice(item)} activeOpacity={0.85}>
                     <View style={[styles.nIcon, { backgroundColor: bg }]}><Icon size={18} color={color} /></View>
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <View style={styles.nTop}>

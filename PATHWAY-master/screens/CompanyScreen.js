@@ -313,7 +313,7 @@ export default function CompanyScreen({ navigation, route }) {
         onNotificationsPress={() => setShowNotifications(true)}
       />}
 
-      <RefreshableScrollView onRefresh={() => loadCompanyData({ quiet: true })} contentContainerStyle={[styles.content, { paddingHorizontal: isNarrow ? 14 : 20 }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+      <RefreshableScrollView onRefresh={() => loadCompanyData({ quiet: true })} skeletonVariant="placement" contentContainerStyle={[styles.content, { paddingHorizontal: isNarrow ? 14 : 20 }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         <View style={[styles.pageHeading, styles.changeHero, !dedicatedChange && styles.companyIntro]}>
           <StudentSurface tone="welcome" waves />
           {!dedicatedChange && <Image source={require('../assets/pathway-guide-writing.png')} style={styles.companyGuide} resizeMode="contain" accessible={false} />}

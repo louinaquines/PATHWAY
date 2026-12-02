@@ -292,6 +292,7 @@ export default function ReviewScreen({ navigation, route }) {
 
       <RefreshableScrollView
         onRefresh={() => load({ quiet: true })}
+        skeletonVariant="review"
         contentContainerStyle={[styles.content, { paddingHorizontal: narrow ? 14 : 20 }]}
         showsVerticalScrollIndicator={false}
       >

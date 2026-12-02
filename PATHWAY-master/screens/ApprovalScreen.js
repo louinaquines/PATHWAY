@@ -128,7 +128,7 @@ export default function ApprovalScreen({ navigation, route }) {
         onNotificationsPress={() => setNotifications(true)}
       />
 
-      <RefreshableScrollView onRefresh={refresh} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <RefreshableScrollView onRefresh={refresh} skeletonVariant="review" contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.pageIntro}>
           <StudentSurface tone="welcome" waves />
           <Image source={require('../assets/pathway-guide-thumbsup-plain-laptop.png')} style={styles.headerCharacter} resizeMode="contain" />

@@ -5,7 +5,7 @@
 // Live status comes from the dashboard (setDrawerStatus); other screens fall back to reachedStep.
 import React, { useEffect, useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
-import { Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, ScrollView, StatusBar, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Reanimated, { Easing, Extrapolation, interpolate, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
@@ -54,6 +54,8 @@ function Row({ children }) { return <View>{children}</View>; }
 
 export default function PreDeploymentDrawer({ visible, activeRoute, onClose, onNavigate, onSignOut, onMessage, reachedStep = 1 }) {
   const insets = useSafeAreaInsets();
+  // Inside the modal the safe-area inset can read 0 on Android; fall back to the status bar height.
+  const topInset = Math.max(insets.top, Platform.OS === 'android' ? StatusBar.currentHeight || 0 : 0);
   const { width } = useWindowDimensions();
   const reducedMotion = useReducedMotion();
   const drawerWidth = Math.min(340, width * 0.84);
@@ -103,7 +105,7 @@ export default function PreDeploymentDrawer({ visible, activeRoute, onClose, onN
       <View style={styles.overlay}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close menu" />
         <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
-        <Reanimated.View style={[styles.drawer, { width: drawerWidth, paddingTop: insets.top + 14, paddingBottom: Math.max(14, insets.bottom + 8) }, drawerSt]}>
+        <Reanimated.View style={[styles.drawer, { width: drawerWidth, paddingTop: topInset + 14, paddingBottom: Math.max(14, insets.bottom + 8) }, drawerSt]}>
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 12 }}>
             {/* Identity */}
             <Row index={rowIndex++} show={show}>

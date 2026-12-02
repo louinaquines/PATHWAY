@@ -1096,6 +1096,15 @@ function LogsPanel({ logbook, openAttendance, openProgress, logbookRecords = [],
 
   const handleTimeOut = async () => {
     if (!todayLog || todayLog.timeOut) return;
+    // A shift must be at least 3 hours; the backend checks this too.
+    const MIN_SHIFT_MS = 3 * 60 * 60 * 1000;
+    const startedAt = new Date(todayLog.timeIn).getTime();
+    if (Number.isFinite(startedAt) && Date.now() - startedAt < MIN_SHIFT_MS) {
+      const at = new Date(startedAt + MIN_SHIFT_MS).toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' });
+      const left = Math.ceil((startedAt + MIN_SHIFT_MS - Date.now()) / 60000);
+      showStudentError('Too early to time out', `You can time out after 3 hours on shift, at ${at} (${left >= 60 ? `${Math.floor(left / 60)}h ${left % 60}m` : `${left}m`} from now).`);
+      return;
+    }
     setSaving(true);
     try {
       const result = await punchAttendance('/attendance/time-out');

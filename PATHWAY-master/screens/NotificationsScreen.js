@@ -537,7 +537,7 @@ export default function NotificationsScreen({ navigation, route }) {
         </View>
       </View>
       <View style={styles.searchWrap}><View style={styles.searchField}><SearchIcon size={17} color={COLORS.textMuted} /><TextInput value={search} onChangeText={setSearch} placeholder={tab === 'messages' ? 'Search conversations' : 'Search notifications'} placeholderTextColor={COLORS.textMuted} style={styles.searchInput} accessibilityLabel={tab === 'messages' ? 'Search conversations' : 'Search notifications'} /></View></View>
-      <RefreshableScrollView onRefresh={load} skeletonVariant="inbox" style={styles.listViewport} contentContainerStyle={[styles.scroll, listIsEmpty && styles.scrollEmpty]} showsVerticalScrollIndicator={false}>
+      <RefreshableScrollView onRefresh={load} skeletonVariant="inbox" style={styles.listViewport} contentContainerStyle={[styles.scroll, listIsEmpty && styles.scrollEmpty, listIsEmpty && tab === 'messages' && styles.scrollEmptyMessages]} showsVerticalScrollIndicator={false}>
         {tab === 'notifications' ? (!notificationsEnabled ? <EmptyState pose={2} icon="bell" title="Notifications are off" text="Coordinator updates are paused on this device. Turn them back on in Profile → Settings. Your messages remain available in the Messages tab." /> : filteredNotifications.length ? (() => {
           const dateOf = it => (typeof it.createdAt?.toDate === 'function' ? it.createdAt.toDate() : new Date(it.createdAt?.seconds ? it.createdAt.seconds * 1000 : it.createdAt || ''));
           const dayKey = d => (Number.isNaN(d.getTime()) ? 'Earlier' : d.toLocaleDateString('en-PH', { month: 'short', day: 'numeric', timeZone: 'Asia/Manila' }));
@@ -588,7 +588,7 @@ export default function NotificationsScreen({ navigation, route }) {
               </View>
             </View>)}
           </View>;
-        })() : <EmptyState pose={2} icon="bell" title={search ? 'No matching notifications' : 'No notifications'} text={search ? 'Try a different search.' : 'No coordinator updates yet.'} />) : (<View>
+        })() : <EmptyState pose={2} icon="bell" title={search ? 'No matching notifications' : 'No notifications'} text={search ? 'Try a different search.' : 'No coordinator updates yet.'} />) : (<View style={listIsEmpty ? styles.messagesEmptyWrap : null}>
           {<View style={styles.newChatBar}>
             <MotionTouchableOpacity style={styles.newChatButton} onPress={() => { setIdInput(''); setIdError(''); setPickerOpen(true); }} accessibilityRole="button" accessibilityLabel="New chat with a classmate">
               <Text style={styles.newChatButtonText}>+ New chat</Text>
@@ -598,7 +598,7 @@ export default function NotificationsScreen({ navigation, route }) {
           const latest = item.messages[item.messages.length - 1];
           const unread = item.unread;
           return <MotionTouchableOpacity key={item.id} accessibilityRole="button" accessibilityLabel={`Conversation with ${item.name}${unread ? ', unread' : ''}. ${latest.body || latest.message || latest.title || 'Open conversation'}`} style={[styles.conversationCard, unread && styles.unreadCard]} onPress={() => openConversation(item)} activeOpacity={0.88}><View style={styles.avatar}><Text style={styles.avatarText}>{item.name.slice(0, 1).toUpperCase()}</Text></View><View style={styles.rowBody}><View style={styles.rowTitleLine}><Text style={[styles.cardTitle, unread && styles.unreadTitle, styles.convName]} numberOfLines={1}>{item.name}</Text>{peers.mutedIds.includes(item.conversationId) && <View accessible accessibilityLabel="Muted"><BellOffIcon size={15} color={COLORS.textMuted} /></View>}<Text style={styles.date}>{formatDate(latest.createdAt)}</Text></View>{item.kind !== 'student' && <Text style={styles.convRole}>Coordinator</Text>}<Text style={styles.message} numberOfLines={2}>{latest.body || latest.message || latest.title || 'Open conversation'}</Text></View>{unread && <View style={styles.unreadDot} />}</MotionTouchableOpacity>;
-        }) : <View><EmptyState icon="chat" title={search ? 'No matching conversations' : 'No messages'} text={search ? 'Try a different search.' : 'Send a message to your coordinator.'} />{!search && coordinator && <MotionTouchableOpacity accessibilityRole="button" style={styles.startChatButton} onPress={() => { activeChat.current = 'new'; setConversation({ id: 'new', conversationId: [uid, coordinator.id].sort().join('__'), participantId: coordinator.id, name: coordinator.name, messages: [], cursor: null, hasMore: false }); }} activeOpacity={0.85}><ChatBubbleIcon size={17} color="#FFFFFF" /><Text style={styles.startChatText}>New message</Text></MotionTouchableOpacity>}</View>}</View>)}
+        }) : <View style={styles.messagesEmptyBody}><EmptyState icon="chat" title={search ? 'No matching conversations' : 'No messages'} text={search ? 'Try a different search.' : 'Send a message to your coordinator.'} />{!search && coordinator && <MotionTouchableOpacity accessibilityRole="button" style={styles.startChatButton} onPress={() => { activeChat.current = 'new'; setConversation({ id: 'new', conversationId: [uid, coordinator.id].sort().join('__'), participantId: coordinator.id, name: coordinator.name, messages: [], cursor: null, hasMore: false }); }} activeOpacity={0.85}><ChatBubbleIcon size={17} color="#FFFFFF" /><Text style={styles.startChatText}>New message</Text></MotionTouchableOpacity>}</View>}</View>)}
         <LoadMore hasMore={tab === 'notifications' && noticePage.hasMore} loading={listBusy} error={listError} onPress={tab === 'notifications' && noticePage.cursor && !listError ? loadMoreNotices : load} />
         {tab === 'notifications' && notificationsEnabled && <LoadMore label="Load more support updates" hasMore={supportPage.hasMore} loading={supportBusy} error={supportError} onPress={() => loadSupportNotices(supportPage.cursor)} />}
       </RefreshableScrollView>
@@ -703,6 +703,9 @@ const styles = StyleSheet.create({
   listViewport: { flex: 1, width: '100%' },
   scroll: { width: '100%', maxWidth: 792, alignSelf: 'center', paddingHorizontal: SPACE.md, paddingVertical: SPACE.md, gap: 6 },
   scrollEmpty: { flexGrow: 1, justifyContent: 'center' },
+  scrollEmptyMessages: { justifyContent: 'flex-start' },
+  messagesEmptyWrap: { flexGrow: 1 },
+  messagesEmptyBody: { flexGrow: 1, justifyContent: 'center', paddingBottom: 60 },
   notificationCard: { backgroundColor: COLORS.surface, borderRadius: 14, padding: SPACE.md, borderWidth: 1, borderColor: COLORS.borderLight, flexDirection: 'row', alignItems: 'flex-start', gap: SPACE.sm },
   notificationUnread: { backgroundColor: '#DBEAFE', borderColor: '#93C5FD' },
   notificationIcon: { width: 40, height: 40, borderRadius: 13, backgroundColor: COLORS.secondaryLight, alignItems: 'center', justifyContent: 'center', marginTop: 1 },

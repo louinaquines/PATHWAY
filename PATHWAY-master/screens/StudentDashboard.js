@@ -1140,7 +1140,7 @@ function LogsPanel({ logbook, openAttendance, openProgress, logbookRecords = [],
     const left = workdays.filter(day => day >= todayStr && !logged.includes(day)).length;
     const dayName = key => new Date(`${key}T00:00:00`).toLocaleDateString('en-PH', { weekday: 'long' });
     const status = logged.length >= 5 ? 'All 5 days logged this week.'
-      : missed.length ? `Missed ${dayName(missed[missed.length - 1])}${missed.length > 1 ? ` and ${missed.length - 1} more` : ''}.${workdays.includes(todayStr) && !logged.includes(todayStr) ? ' Time in today to stay on track.' : ''}`
+      : missed.length ? `Missed ${missed.map(day => dayName(day).slice(0, 3)).join(', ')}.${workdays.includes(todayStr) && !logged.includes(todayStr) ? ' Time in today to stay on track.' : ''}`
       : left ? `On track. ${left} more day${left === 1 ? '' : 's'} to log this week.` : 'Nothing left to log this week.';
     const range = `${addDays(start, 0).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' })} – ${addDays(start, 6).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' })}`;
     return { hours, logged: logged.length, average: completed ? hours / completed : 0, status, missed: missed.length > 0, range };
@@ -1162,17 +1162,24 @@ function LogsPanel({ logbook, openAttendance, openProgress, logbookRecords = [],
       {/* This week at a glance; overall progress lives on the Progress screen. */}
       <ScreenEntrance style={styles.logsAccumulationCard}>
         <StudentSurface />
-        <GhostIcon Icon={ClockIcon} size={190} />
-        <Text style={styles.logsAccumulationLabel}>This week · {week.range}</Text>
+        <View style={styles.weekHead}>
+          <Text style={styles.logsAccumulationLabel}>This week</Text>
+          <Text style={styles.weekRange}>{week.range}</Text>
+        </View>
         <View style={styles.weekStats}>
-          {[['Hours', week.hours.toFixed(1)], ['Days logged', `${week.logged} of 5`], ['Avg per day', week.average ? week.average.toFixed(1) : '—']].map(([label, value]) =>
-            <View key={label} style={styles.weekStat}><Text style={styles.weekStatValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{value}</Text><Text style={styles.weekStatLabel}>{label}</Text></View>)}
+          {[['Hours', week.hours.toFixed(1), ''], ['Days logged', String(week.logged), '/5'], ['Avg per day', week.average ? week.average.toFixed(1) : '0.0', 'h']].map(([label, value, unit], i) =>
+            <View key={label} style={[styles.weekStat, i > 0 && styles.weekStatDivider]}>
+              <Text style={styles.weekStatValue} numberOfLines={1}>{value}<Text style={styles.weekStatUnit}>{unit}</Text></Text>
+              <Text style={styles.weekStatLabel} numberOfLines={1}>{label}</Text>
+            </View>)}
         </View>
-        <Text style={[styles.weekStatus, week.missed && styles.weekStatusWarn]}>{week.status}</Text>
-        <View style={styles.heroBottomRow}>
-          <View />
-          <MotionTouchableOpacity onPress={openProgress} accessibilityRole="button" accessibilityLabel="See overall progress" style={styles.progressCardCue}><Text style={styles.logsAccumulationGoal}>See overall progress</Text><ChevronRightIcon size={18} color={COLORS.primary} /></MotionTouchableOpacity>
+        <View style={[styles.weekStatusBox, week.missed && styles.weekStatusBoxWarn]}>
+          <View style={[styles.weekStatusDot, week.missed && styles.weekStatusDotWarn]} />
+          <Text style={[styles.weekStatus, week.missed && styles.weekStatusWarn]}>{week.status}</Text>
         </View>
+        <MotionTouchableOpacity onPress={openProgress} accessibilityRole="button" accessibilityLabel="See overall progress" style={styles.weekLink}>
+          <Text style={styles.logsAccumulationGoal}>See overall progress</Text><ChevronRightIcon size={16} color={COLORS.primary} />
+        </MotionTouchableOpacity>
       </ScreenEntrance>
 
       {/* ── Calendar and shift grouped as one attendance workspace ── */}
@@ -1778,12 +1785,21 @@ function InfoRow({ label, value }) {
 }
 
 const styles = StyleSheet.create({
-  weekStats: { flexDirection: 'row', marginTop: 14, marginBottom: 4 },
-  weekStat: { flex: 1, minWidth: 0, paddingRight: 8 },
-  weekStatValue: { fontSize: 28, fontWeight: '800', color: '#0A1631', letterSpacing: -0.5 },
-  weekStatLabel: { fontSize: 12.5, color: '#64748B', marginTop: 2 },
-  weekStatus: { fontSize: 13.5, lineHeight: 20, color: '#0B6B47', fontWeight: '600', marginTop: 12 },
-  weekStatusWarn: { color: '#B45309' },
+  weekHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 },
+  weekRange: { fontSize: 12.5, color: '#64748B', fontWeight: '600' },
+  weekStats: { flexDirection: 'row', marginTop: 12, paddingVertical: 12, borderRadius: 14, backgroundColor: '#F7FAFF', borderWidth: 1, borderColor: '#EAF1FB' },
+  weekStat: { flex: 1, minWidth: 0, alignItems: 'center', paddingHorizontal: 6 },
+  weekStatDivider: { borderLeftWidth: 1, borderLeftColor: '#E3EBF6' },
+  weekStatValue: { fontSize: 22, fontWeight: '800', color: '#0A1631', letterSpacing: -0.3 },
+  weekStatUnit: { fontSize: 13, fontWeight: '700', color: '#94A3B8' },
+  weekStatLabel: { fontSize: 12, color: '#64748B', marginTop: 2 },
+  weekStatusBox: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, paddingVertical: 9, paddingHorizontal: 12, borderRadius: 12, backgroundColor: '#E9F7F0' },
+  weekStatusBoxWarn: { backgroundColor: '#FFF6E5' },
+  weekStatusDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#0C8A5F' },
+  weekStatusDotWarn: { backgroundColor: '#D97706' },
+  weekStatus: { flex: 1, fontSize: 13, lineHeight: 18, color: '#0B6B47', fontWeight: '600' },
+  weekStatusWarn: { color: '#92400E' },
+  weekLink: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-end', gap: 2, minHeight: 40, marginTop: 2 },
   headerBrandCenter: { position: 'absolute', left: 0, right: 0, bottom: 10, height: 40, alignItems: 'center', justifyContent: 'center' },
   container: {
     flex: 1,

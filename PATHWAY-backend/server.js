@@ -2898,6 +2898,12 @@ app.post('/attendance/time-out', requireUser, async (req, res) => {
       if (!Number.isFinite(timeIn) || elapsed <= 0 || elapsed > 24 * 60 * 60 * 1000) {
         throw Object.assign(new Error('Time-out must be after time-in and within 24 hours.'), { status: 400 });
       }
+      // A shift must be at least 3 hours before it can be closed.
+      const MIN_SHIFT_MS = 3 * 60 * 60 * 1000;
+      if (elapsed < MIN_SHIFT_MS) {
+        const at = new Date(timeIn + MIN_SHIFT_MS).toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' });
+        throw Object.assign(new Error(`You can time out after 3 hours on shift. You can time out at ${at}.`), { status: 409, minimumShift: true });
+      }
       const hoursToday = Math.round((elapsed / 3_600_000) * 100) / 100;
       const locationEvidence = await attendanceLocation(transaction, { ...profile.data(), companyId: attendance.data().companyId || profile.data().companyId }, req.body?.location);
       transaction.update(attendanceRef, { timeOut, hoursToday, status: 'pending', timeOutLocation: locationEvidence });

@@ -43,7 +43,8 @@
       "package": "com.louijay.pathway",
       "adaptiveIcon": {
         "foregroundImage": "./assets/pathway-adaptive-foreground.png",
-        "backgroundColor": "#F5F8FF"
+        "monochromeImage": "./assets/pathway-adaptive-monochrome.png",
+        "backgroundColor": "#FFFFFF"
       },
       "edgeToEdgeEnabled": true,
       "permissions": [

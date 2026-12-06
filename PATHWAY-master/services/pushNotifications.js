@@ -82,11 +82,24 @@ const rememberHandled = id => {
 // When the app last went to the background. A notification that existed before then was
 // already there while the student was using the app, so a "tap" on it arriving on resume is
 // Android replaying an old one (this sent students to Inbox when they reopened the app).
+// Saved on the phone too: Android stops the app after it has been in the background for a
+// while, and the restarted app must still know when the student left.
+const BACKGROUNDED_KEY = 'pathway.backgroundedAt';
+const processStartedAt = Date.now();
 let backgroundedAt = 0;
-AppState.addEventListener('change', state => { if (state === 'background') backgroundedAt = Date.now(); });
+AsyncStorage.getItem(BACKGROUNDED_KEY).then(v => { if (!backgroundedAt) backgroundedAt = Number(v) || 0; }).catch(() => {});
+AppState.addEventListener('change', state => {
+  if (state !== 'background') return;
+  backgroundedAt = Date.now();
+  AsyncStorage.setItem(BACKGROUNDED_KEY, String(backgroundedAt)).catch(() => {});
+});
 export function onNotificationTap(handler) {
-  const handle = async (response, { coldStart = false } = {}) => {
+  const handle = async (response, options = {}) => {
     if (!response?.notification) return;
+    // A tap delivered in the first seconds after the app process starts is a launch tap,
+    // whether it comes from the listener or from getLastNotificationResponseAsync.
+    const coldStart = options.coldStart || Date.now() - processStartedAt < 5000;
+    if (!backgroundedAt) backgroundedAt = Number(await AsyncStorage.getItem(BACKGROUNDED_KEY).catch(() => 0)) || 0;
     const n = response.notification;
     // `date` is milliseconds on most builds but seconds on some Android versions.
     const at = n.date && n.date < 1e12 ? n.date * 1000 : n.date || 0;
@@ -94,11 +107,11 @@ export function onNotificationTap(handler) {
     // Never act on a stale tap: on a normal launch from the home screen Android can hand
     // back the last notification response (sometimes with no identifier), which used to
     // open Inbox instead of Home. A tap that just opened the app is seconds old.
-    if (coldStart ? !(age >= 0 && age < 60_000) : !(age >= 0 && age < 24 * 3600_000)) {
+    if ((coldStart && !backgroundedAt) ? !(age >= 0 && age < 60_000) : !(age >= 0 && age < 24 * 3600_000)) {
       Notifications.clearLastNotificationResponseAsync?.().catch(() => {});
       return;
     }
-    if (!coldStart && backgroundedAt && at && at < backgroundedAt - 2000) return;
+    if (backgroundedAt && at && at < backgroundedAt - 2000) return;
     const content = n.request?.content || {};
     // Prefer the PATHWAY notice id: it stays the same however often Android re-delivers the tap.
     const key = content.data?.id || n.request?.identifier || `${at}|${content.title || ''}|${content.body || ''}`;

@@ -79,13 +79,32 @@ const rememberHandled = id => {
   handledIds.add(id);
   AsyncStorage.setItem(HANDLED_KEY, JSON.stringify([...handledIds].slice(-50))).catch(() => {});
 };
+// When the app last went to the background. A notification that existed before then was
+// already there while the student was using the app, so a "tap" on it arriving on resume is
+// Android replaying an old one (this sent students to Inbox when they reopened the app).
+let backgroundedAt = 0;
+AppState.addEventListener('change', state => { if (state === 'background') backgroundedAt = Date.now(); });
 export function onNotificationTap(handler) {
-  const handle = async response => {
-    const id = response?.notification?.request?.identifier;
-    if (!response) return;
+  const handle = async (response, { coldStart = false } = {}) => {
+    if (!response?.notification) return;
+    const n = response.notification;
+    // `date` is milliseconds on most builds but seconds on some Android versions.
+    const at = n.date && n.date < 1e12 ? n.date * 1000 : n.date || 0;
+    const age = Date.now() - at;
+    // Never act on a stale tap: on a normal launch from the home screen Android can hand
+    // back the last notification response (sometimes with no identifier), which used to
+    // open Inbox instead of Home. A tap that just opened the app is seconds old.
+    if (coldStart ? !(age >= 0 && age < 60_000) : !(age >= 0 && age < 24 * 3600_000)) {
+      Notifications.clearLastNotificationResponseAsync?.().catch(() => {});
+      return;
+    }
+    if (!coldStart && backgroundedAt && at && at < backgroundedAt - 2000) return;
+    const content = n.request?.content || {};
+    // Prefer the PATHWAY notice id: it stays the same however often Android re-delivers the tap.
+    const key = content.data?.id || n.request?.identifier || `${at}|${content.title || ''}|${content.body || ''}`;
     const seen = await loadHandled();
-    if (id && seen.has(id)) return;
-    if (id) rememberHandled(id);
+    if (seen.has(key)) return;
+    rememberHandled(key);
     handler(response.notification.request.content.data || {});
     Notifications.clearLastNotificationResponseAsync?.().catch(() => {});
   };
@@ -93,9 +112,7 @@ export function onNotificationTap(handler) {
   Notifications.getLastNotificationResponseAsync()
     .then(last => {
       // Only follow the tap that just opened the app, never an old remembered one.
-      const at = last?.notification?.date || 0;
-      if (last && Date.now() - at < 60_000) handle(last);
-      else Notifications.clearLastNotificationResponseAsync?.().catch(() => {});
+      if (last) handle(last, { coldStart: true });
     })
     .catch(() => {});
   return () => sub.remove();

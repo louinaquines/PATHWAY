@@ -377,6 +377,9 @@ export default function StudentDashboard({ navigation }) {
 
   useEffect(() => {
     const handleBack = () => {
+      // Only while the dashboard itself is on screen: Appearance, Help center and Privacy
+      // sit on top of it and must go back to Settings, not close it.
+      if (!navigation.isFocused?.()) return false;
       if (settingsVisible) {
         setSettingsVisible(false);
         return true;
@@ -406,6 +409,49 @@ export default function StudentDashboard({ navigation }) {
       unread: notificationsEnabled ? notifications.filter(item => !item.read).length : 0,
     };
   }, [student, attendance, logbook, notifications, notificationsEnabled]);
+
+  // Milestone celebrations: each one shows once per student, the first time the app sees it
+  // reached. On the first check after this update, milestones already reached are recorded
+  // silently so existing students are not shown old news.
+  const milestoneTimers = useRef([]);
+  useEffect(() => {
+    if (!studentUid || !student || loading) return undefined;
+    const { rendered, required } = studentHours(student);
+    const loggedHours = logbook
+      .filter(item => ['pending', 'approved'].includes(item.status))
+      .reduce((total, item) => total + (Number(item.hours) || 0), 0);
+    const reached = {
+      hours: rendered >= required,
+      logbooks: rendered >= required && loggedHours >= required && !logbook.some(item => item.status === 'rejected'),
+      requirements: student.requirementsStatus === 'approved',
+      cleared: student.clearanceStatus === 'cleared',
+    };
+    const messages = {
+      hours: ['Required hours complete', `You have rendered all ${required} OJT hours.`],
+      logbooks: ['All logbooks submitted', 'Your journal now covers your full OJT.'],
+      requirements: ['All requirements approved', 'Every required document is approved.'],
+      cleared: ['You are cleared', 'Your coordinator has cleared your OJT. Congratulations!'],
+    };
+    const key = `pathway:milestones:v1:${studentUid}`;
+    let active = true;
+    AsyncStorage.getItem(key).then(raw => {
+      if (!active) return;
+      const firstCheck = raw == null;
+      const seen = firstCheck ? {} : JSON.parse(raw || '{}');
+      const fresh = Object.keys(reached).filter(name => reached[name] && !seen[name]);
+      if (!fresh.length && !firstCheck) return;
+      fresh.forEach(name => { seen[name] = true; });
+      AsyncStorage.setItem(key, JSON.stringify(seen)).catch(() => {});
+      if (firstCheck) return;
+      // One card at a time; each closes on its own before the next appears.
+      milestoneTimers.current.forEach(clearTimeout);
+      milestoneTimers.current = fresh.map((name, index) => setTimeout(() => {
+        showStudentSuccess(messages[name][0], messages[name][1], { celebrate: true });
+      }, 2600 + index * 2800));
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [studentUid, student, logbook, loading]);
+  useEffect(() => () => milestoneTimers.current.forEach(clearTimeout), []);
 
   const switchTab = next => {
     if (next === tab) return;
@@ -1090,7 +1136,7 @@ function LogsPanel({ logbook, openAttendance, openProgress, logbookRecords = [],
       setTodayLog(newLog);
       setAttLogs(prev => [newLog, ...prev]);
       setJustPunched({ kind: 'IN', at: newLog?.timeIn || new Date().toISOString() });
-      showStudentSuccess('Time-in recorded', 'Your shift has started.');
+      showStudentSuccess('Time-in recorded', 'Your shift has started.', { celebrate: true });
     } catch (e) {
       showStudentError('Time-in not recorded', e.message || 'Failed to record time-in. Try again.');
     } finally { setSaving(false); }
@@ -1106,7 +1152,7 @@ function LogsPanel({ logbook, openAttendance, openProgress, logbookRecords = [],
       setAttLogs(prev => prev.map(l => l.id === todayLog.id ? updated : l));
       if (onHoursUpdate) onHoursUpdate(); // refresh parent metrics
       setJustPunched({ kind: 'OUT', at: updated?.timeOut || new Date().toISOString() });
-      showStudentSuccess('Time-out recorded', 'Your shift has been saved.');
+      showStudentSuccess('Time-out recorded', 'Your shift has been saved.', { celebrate: true });
     } catch (e) {
       showStudentError('Time-out not recorded', e.message || 'Failed to record time-out. Try again.');
     } finally { setSaving(false); }
@@ -1267,6 +1313,11 @@ function LogsPanel({ logbook, openAttendance, openProgress, logbookRecords = [],
           selectedLog ? <View style={styles.selectedDayStatus}><Text style={styles.selectedDayStatusText}>{selectedLog.timeOut ? `Completed · ${formatHours(selectedLog.hoursToday)}` : 'Open time-out · ask your coordinator'}</Text></View> : <Text style={styles.selectedDayEmpty}>No attendance for this date.</Text>
         ) : attLoading ? (
           <ActivityIndicator color={COLORS.secondary} style={{ marginTop: 12 }} />
+        ) : !hasTimeIn && metrics?.required > 0 && metrics.remaining <= 0 ? (
+          <View style={styles.attDoneBox}>
+            <CheckCircleIcon size={18} color={COLORS.successDark} />
+            <Text style={styles.attDoneText}>Required hours complete</Text>
+          </View>
         ) : !hasTimeIn ? (
           <MotionTouchableOpacity
             style={[styles.attPunchBtn, styles.attPunchIn, (saving || !eligible) && { opacity: 0.6 }]}
@@ -1297,7 +1348,6 @@ function LogsPanel({ logbook, openAttendance, openProgress, logbookRecords = [],
         )}
       </Card>
 
-      {!eligible && <Text style={styles.pageSub}>{PLACEMENT_REQUIRED}</Text>}
       {/* ── Attendance History ── */}
       <View style={styles.attSectionRow}>
         <Text style={styles.homeSectionTitle}>Attendance history</Text>
@@ -1663,6 +1713,13 @@ function SettingsPanel({ student, notificationsEnabled, notificationPreferenceLo
   const fullName = `${student?.firstName || ''} ${student?.lastName || ''}`.trim() || 'Student';
   const approved = Boolean(student?.accountApproved);
   const [changingPassword, setChangingPassword] = useState(false);
+  // Android back on Change password returns to Settings (registered after the dashboard's
+  // handler, so it runs first).
+  useEffect(() => {
+    if (!changingPassword) return undefined;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { setChangingPassword(false); return true; });
+    return () => sub.remove();
+  }, [changingPassword]);
   if (changingPassword) return (
     <ScrollView contentContainerStyle={[styles.scroll, styles.profileScroll, styles.settingsScroll]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
       <StudentSurface tone="page" />
@@ -2244,11 +2301,11 @@ const styles = StyleSheet.create({
   attPunchIn: { backgroundColor: '#0874E8', borderColor: '#0874E8' },
   attPunchOut: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
   attPunchText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
-  attDoneBox: { backgroundColor: COLORS.successLight, borderRadius: RADIUS.md, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  attDoneBox: { backgroundColor: COLORS.successLight, borderRadius: RADIUS.md, minHeight: 48, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   selectedDayStatus: { backgroundColor: COLORS.secondarySubtle, borderRadius: RADIUS.sm, paddingHorizontal: 10, paddingVertical: 9, marginTop: 2 },
   selectedDayStatusText: { color: COLORS.secondaryDark, fontSize: 11.5, fontWeight: '700', textAlign: 'center' },
   selectedDayEmpty: { color: COLORS.textMuted, fontSize: 12, textAlign: 'center', marginTop: 2 },
-  attDoneText: { color: COLORS.successDark, fontSize: 13, fontWeight: '800' },
+  attDoneText: { flexShrink: 1, color: COLORS.successDark, fontSize: 13, fontWeight: '800', textAlign: 'center' },
   placementReadOnlyNote: { flex: 1, color: COLORS.textMuted, fontSize: 11, lineHeight: 16 },
   placementRequestButton: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12, paddingHorizontal: 12, borderRadius: RADIUS.md, borderWidth: 1, borderColor: COLORS.secondaryLight, backgroundColor: COLORS.secondarySubtle },
   placementRequestText: { color: COLORS.secondary, fontSize: 12, fontWeight: '800' },

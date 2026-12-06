@@ -180,7 +180,7 @@ export default function RequirementsScreen({ navigation, route }) {
   }, [showMenuDrawer, showNotifications]);
 
   const [linkSubmitting, setLinkSubmitting] = useState(null);
-  const playLinkSuccess = (title) => showStudentSuccess(title, title === 'Drive folder saved' ? 'Your coordinator can now view your folder.' : 'Your coordinator will review it.');
+  const playLinkSuccess = (title) => showStudentSuccess(title, title === 'Drive folder saved' ? 'Your coordinator can now view your folder.' : 'Your coordinator will review it.', { celebrate: true });
   const handleLinkSubmitted = async (docItem) => {
     setLinkSubmitting(docItem.id);
     try {

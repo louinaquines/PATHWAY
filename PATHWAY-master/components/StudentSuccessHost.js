@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Image, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Animated, Image, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Modal from './BackdropModal';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { registerStudentSuccess } from '../services/studentSuccess';
@@ -7,7 +7,12 @@ import { MotionTouchableOpacity, useReducedMotion } from './Motion';
 import { AppText as Text } from './AppText';
 import { CheckCircleIcon } from './Icons';
 import AnimatedGuide from './AnimatedGuide';
+import ConfettiBurst from './ConfettiBurst';
 import { COLORS } from '../theme';
+
+// Success cards close on their own after a short beat (no button); tap anywhere to close
+// sooner. Errors keep an OK button and stay until dismissed.
+const SUCCESS_VISIBLE_MS = 2100;
 
 export default function StudentSuccessHost() {
   // `feedback` is what the card shows; `open` only controls visibility. Closing hides the
@@ -30,15 +35,17 @@ export default function StudentSuccessHost() {
     if (!feedback) return undefined;
     progress.setValue(reducedMotion ? 1 : 0);
     const animation = Animated.spring(progress, {
-      toValue: 1, damping: 18, stiffness: 160, mass: 1,
+      toValue: 1, damping: 22, stiffness: 110, mass: 1.1,
       useNativeDriver: Platform.OS !== 'web',
     });
     if (!reducedMotion) animation.start();
-    const timer = feedback.tone === 'error' ? null : setTimeout(() => setOpen(false), 2400);
+    if (feedback.tone !== 'error') AccessibilityInfo.announceForAccessibility?.(`${feedback.title}. ${feedback.message || ''}`);
+    const timer = feedback.tone === 'error' ? null : setTimeout(() => setOpen(false), SUCCESS_VISIBLE_MS);
     return () => { clearTimeout(timer); animation.stop(); };
   }, [feedback, reducedMotion, progress]);
   const close = () => setOpen(false);
   const shown = feedback;
+  const isError = shown?.tone === 'error';
   return (
     <Modal visible={open} transparent animationType="none" onRequestClose={close}>
       <SafeAreaView style={styles.overlay}>
@@ -48,10 +55,14 @@ export default function StudentSuccessHost() {
             <Text accessibilityRole="header" style={styles.title}>{shown?.title}</Text>
             <Text accessibilityLiveRegion="polite" style={styles.message}>{shown?.message}</Text>
           </ScrollView>
-          <MotionTouchableOpacity style={[styles.button, shown?.tone === 'error' && styles.buttonError]} onPress={close} accessibilityRole="button" accessibilityLabel={shown?.tone === 'error' ? 'OK' : 'Continue'}>
-            <Text style={styles.buttonText}>{shown?.tone === 'error' ? 'OK' : 'Continue'}</Text>
-          </MotionTouchableOpacity>
+          {isError ? (
+            <MotionTouchableOpacity style={[styles.button, styles.buttonError]} onPress={close} accessibilityRole="button" accessibilityLabel="OK">
+              <Text style={styles.buttonText}>OK</Text>
+            </MotionTouchableOpacity>
+          ) : null}
         </Animated.View>
+        {!isError && shown?.celebrate && !reducedMotion ? <ConfettiBurst key={shown?.key} /> : null}
+        {!isError ? <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityRole="button" accessibilityLabel="Close" /> : null}
       </SafeAreaView>
     </Modal>
   );

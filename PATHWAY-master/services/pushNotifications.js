@@ -2,6 +2,7 @@ import { AppState, Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import Constants from 'expo-constants';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { requestBackend } from './backendApi';
 
 const PROJECT_ID = Constants?.expoConfig?.extra?.eas?.projectId || Constants?.easConfig?.projectId;
@@ -62,12 +63,29 @@ export async function showLocal({ title, body, data }) {
   });
 }
 
-let handledResponseId = null;
+// Taps already acted on, kept across app restarts. Android can hand the app the same
+// notification tap again when it is reopened from Recents (the original launch intent is
+// replayed after the process was reclaimed); without this the app would jump back to
+// Inbox instead of the screen the student left.
+const HANDLED_KEY = 'pathway.handledNotificationTaps';
+let handledIds = null;
+const loadHandled = async () => {
+  if (handledIds) return handledIds;
+  try { handledIds = new Set(JSON.parse((await AsyncStorage.getItem(HANDLED_KEY)) || '[]')); }
+  catch { handledIds = new Set(); }
+  return handledIds;
+};
+const rememberHandled = id => {
+  handledIds.add(id);
+  AsyncStorage.setItem(HANDLED_KEY, JSON.stringify([...handledIds].slice(-50))).catch(() => {});
+};
 export function onNotificationTap(handler) {
-  const handle = response => {
+  const handle = async response => {
     const id = response?.notification?.request?.identifier;
-    if (!response || (id && id === handledResponseId)) return;
-    handledResponseId = id;
+    if (!response) return;
+    const seen = await loadHandled();
+    if (id && seen.has(id)) return;
+    if (id) rememberHandled(id);
     handler(response.notification.request.content.data || {});
     Notifications.clearLastNotificationResponseAsync?.().catch(() => {});
   };

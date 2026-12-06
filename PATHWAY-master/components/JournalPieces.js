@@ -39,7 +39,7 @@ export function Mark({ kind, color, size = 16 }) {
 }
 
 // ── Current period: one simple status line plus totals ──
-export function WeekPages({ entries, daily, summary, onAdd }) {
+export function WeekPages({ entries, daily, summary, onAdd, locked = false, disabled = false }) {
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const current = entries.find(e => { const d = entryDate(e); return d && (daily ? dayKey(d) === dayKey(today) : dayKey(mondayOf(d)) === dayKey(mondayOf(today))); });
   const st = current ? STAMP[current.status] || STAMP.pending : null;
@@ -53,7 +53,7 @@ export function WeekPages({ entries, daily, summary, onAdd }) {
         <Text style={styles.title}>{label}</Text>
         <Text style={[styles.currentStatus, st && { color: st.color }]}>{st ? st.text : 'Not written yet'}</Text>
       </View>
-      {!current && <MotionTouchableOpacity onPress={onAdd} accessibilityRole="button" style={styles.writeBtn}><Text style={styles.writeText}>Write</Text></MotionTouchableOpacity>}
+      {!current && <MotionTouchableOpacity onPress={onAdd} disabled={locked || disabled} accessibilityRole="button" accessibilityState={{ disabled: locked || disabled }} accessibilityLabel={locked ? 'Write, unavailable. All required logbooks are submitted.' : 'Write'} style={[styles.writeBtn, (locked || disabled) && styles.writeBtnLocked]}><Text style={styles.writeText}>Write</Text></MotionTouchableOpacity>}
     </View>
     <Text style={styles.totals}>{summary.count} {summary.count === 1 ? 'entry' : 'entries'} · {Number(summary.hours || 0).toFixed(1).replace(/\.0$/, '')} h logged · {summary.count && summary.approved === summary.count ? 'all approved' : `${summary.approved} approved`}</Text>
   </View>;
@@ -119,6 +119,7 @@ const styles = StyleSheet.create({
   currentStatus: { color: COLORS.textMuted, fontSize: 13, marginTop: 1 },
   writeBtn: { paddingHorizontal: 16, paddingVertical: 9, borderRadius: 999, backgroundColor: COLORS.primary },
   writeText: { color: '#FFFFFF', fontSize: 13.5, fontWeight: '700' },
+  writeBtnLocked: { opacity: 0.4 },
   pages: { flexDirection: 'row', gap: 8 },
   page: { height: 58, borderRadius: 12, borderWidth: 1.5, borderColor: '#DCE6F5', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', gap: 2 },
   pageMissing: { borderStyle: 'dashed', borderColor: '#B9CCEA' },

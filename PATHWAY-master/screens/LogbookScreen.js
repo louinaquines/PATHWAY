@@ -225,7 +225,7 @@ function LogEntryCard({ entry, isExpanded, onToggle, onRevise, eligible }) {
 
 // ─── Main screen ─────────────────────────────────────────────────────────────
 export default function LogbookScreen({ navigation }) {
-  const { eligible } = usePlacementEligibility();
+  const { eligible, hours: ojtHours } = usePlacementEligibility();
   const insets = useSafeAreaInsets();
   const [entries, setEntries] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -282,6 +282,9 @@ export default function LogbookScreen({ navigation }) {
     return () => { clearInterval(timer); appListener.remove(); unsubscribe?.(); };
   }, [refreshSettings, navigation]);
   const activeFrequency = journalSettings?.frequency || 'weekly';
+  // All required logbooks are in once the OJT hours are complete, the submitted journals cover
+  // the required hours, and nothing is waiting to be revised. Then Write / New entry are locked.
+  const logbooksComplete = !!ojtHours?.complete && Number(summary.hours || 0) >= ojtHours.required && !summary.rejected;
   const draftFrequency = editingEntry && editingEntry.status !== 'draft' ? editingEntry.frequency || 'weekly' : draftSettings?.frequency || activeFrequency;
   const daily = draftFrequency === 'daily', maxHours = daily ? 24 : 168;
   // Minimum journal length (also enforced by the backend).
@@ -424,7 +427,7 @@ export default function LogbookScreen({ navigation }) {
       }
       setRecoveryRequired(false);
       setModal(false);
-      showStudentSuccess(editingEntry ? 'Logbook resubmitted' : 'Logbook submitted', `Your entry was saved and is ready for coordinator review.${submission ? (submission.analysisStatus === 'queued' ? ' Automated analysis is queued, not reviewed. Automatic processing is not active in this release.' : ' Automatic analysis is not enabled for this submission.') : ''}`);
+      showStudentSuccess(editingEntry ? 'Logbook resubmitted' : 'Logbook submitted', 'Ready for coordinator review.', { celebrate: true });
       setEditingEntry(null);
       setRawNotes('');
       setHours('');
@@ -522,7 +525,7 @@ export default function LogbookScreen({ navigation }) {
           </View>
         ) : (
           <>
-        <WeekPages entries={entries} daily={activeFrequency === 'daily'} summary={summary} onAdd={openEntry} />
+        <WeekPages entries={entries} daily={activeFrequency === 'daily'} summary={summary} onAdd={openEntry} locked={logbooksComplete} disabled={!eligible || !journalSettings} />
         <AttentionBanner entries={entries} onRevise={reviseEntry} />
         {entries.length > 0 && <FilterChips value={filter} onChange={setFilter} counts={{ all: entries.length, pending: entries.filter(e => e.status === 'pending').length, approved: entries.filter(e => e.status === 'approved').length, rejected: entries.filter(e => e.status === 'rejected').length }} />}
 
@@ -575,11 +578,12 @@ export default function LogbookScreen({ navigation }) {
 
       {/* ── New Log Modal ── */}
       <MotionTouchableOpacity
-        onPress={openEntry} disabled={!eligible || !journalSettings}
-        style={[styles.floatingAddButton, fabWide && styles.floatingAddWide, { bottom: 40 + insets.bottom, opacity: eligible ? 1 : 0.5 }]}
+        onPress={openEntry} disabled={!eligible || !journalSettings || logbooksComplete}
+        style={[styles.floatingAddButton, fabWide && styles.floatingAddWide, { bottom: 40 + insets.bottom, opacity: logbooksComplete ? 0.4 : eligible ? 1 : 0.5 }]}
         activeOpacity={0.8}
         accessibilityRole="button"
-        accessibilityLabel={`New ${activeFrequency} entry`}
+        accessibilityState={{ disabled: !eligible || !journalSettings || logbooksComplete }}
+        accessibilityLabel={logbooksComplete ? 'New entry, unavailable. All required logbooks are submitted.' : `New ${activeFrequency} entry`}
       >
         <PlusIcon size={fabWide ? 20 : 27} color="#FFFFFF" />
         {fabWide && <Text style={styles.fabLabel}>New entry</Text>}

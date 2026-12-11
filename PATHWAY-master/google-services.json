@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "475619363488",
+    "project_id": "pathway-demo4",
+    "storage_bucket": "pathway-demo4.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:475619363488:android:c33efbef4c7da84be557c5",
+        "android_client_info": {
+          "package_name": "com.louijay.pathway"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "475619363488-j1qviu8v034nbfiq3tsmuo1p8n5se198.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCKE1Obv3COVtTvl8WxGdQ6c9-Ejzocd_A"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "475619363488-j1qviu8v034nbfiq3tsmuo1p8n5se198.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

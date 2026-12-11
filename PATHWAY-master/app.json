@@ -41,6 +41,7 @@
       "versionCode": 11,
       "softwareKeyboardLayoutMode": "resize",
       "package": "com.louijay.pathway",
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "foregroundImage": "./assets/pathway-adaptive-foreground.png",
         "monochromeImage": "./assets/pathway-adaptive-monochrome.png",

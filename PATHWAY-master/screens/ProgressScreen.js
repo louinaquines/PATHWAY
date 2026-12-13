@@ -5,7 +5,6 @@ import {
   StyleSheet,
   StatusBar,
   TouchableOpacity,
-  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { doc, getDoc, getDocs, collection, query, orderBy } from 'firebase/firestore';
@@ -15,6 +14,8 @@ import { requestBackend } from '../services/backendApi';
 import { COLORS, SHADOWS, RADIUS } from '../theme';
 import { AppText as Text } from '../components/AppText';
 import { MotionTouchableOpacity } from '../components/Motion';
+import GuideFace from '../components/GuideFace';
+import { progressSummary } from '../services/screenSummary';
 import StudentScreenSkeleton from '../components/StudentScreenSkeleton';
 import ScrollView from '../components/RefreshableScrollView';
 import StudentSurface from '../components/StudentSurface';
@@ -39,12 +40,13 @@ export default function ProgressScreen({ navigation, route }) {
   const [attendance, setAttendance] = useState([]);
   const [logbook, setLogbook] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [highRisk, setHighRisk] = useState(false);
+  const [risk, setRisk] = useState(null);
   useEffect(() => {
     let on = true;
     const load = () => requestBackend('/student/attendance-risk', { method: 'GET', timeoutMs: 60000 });
     load().catch(() => new Promise(resolve => setTimeout(resolve, 3000)).then(load))
-      .then(result => { if (on) setHighRisk(result?.riskTier === 'High'); }).catch(() => {});
+      .then(result => { if (on) setRisk(result || {}); })
+      .catch(() => { if (on) setRisk({}); });
     return () => { on = false; };
   }, []);
 
@@ -80,6 +82,8 @@ export default function ProgressScreen({ navigation, route }) {
   const { rendered: hoursRendered, required: hoursRequired } = studentHours(student);
   const progress = Math.min(hoursRendered / hoursRequired, 1);
   const hoursRemaining = Math.max(hoursRequired - hoursRendered, 0);
+  // Same rule-based summary as the dashboard Progress tab, so the face always matches.
+  const progressBubble = progressSummary({ metrics: { remaining: hoursRemaining, progress, required: hoursRequired }, risk });
 
   const reqEntries = Object.values(student?.requirements || {});
   const reqTotal = reqEntries.length;
@@ -143,7 +147,7 @@ export default function ProgressScreen({ navigation, route }) {
         <View style={styles.intro}>
           <StudentSurface waves />
           <View style={styles.introCopy}><Text style={styles.introTitle}>OJT Progress</Text><Text style={styles.introSubtitle}>Check your hours, requirements, and overall training progress.</Text></View>
-          <Image source={highRisk ? require('../assets/pathway-guide-worried.png') : require('../assets/pathway-guide-thumbsup-plain-laptop.png')} style={styles.introGuide} resizeMode="contain" accessible={false} />
+          <GuideFace mood={progressBubble.mood} style={styles.introGuide} />
         </View>
         <ClearanceRings
           docs={{ value: reqTotal ? reqApproved / reqTotal : 0, done: reqStatus === 'approved', sub: reqTotal ? `${reqApproved} of ${reqTotal}` : 'None yet' }}

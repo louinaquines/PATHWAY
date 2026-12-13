@@ -1,0 +1,10 @@
+{
+  "schema": "workplace-client-candidate-v1",
+  "status": "prepared-not-built-or-published",
+  "androidVersionCode": 9,
+  "journalBackendSubmission": "1",
+  "env": { "EXPO_PUBLIC_JOURNAL_BACKEND_SUBMISSION": "1" },
+  "minimumBuildAfterApprovedContract": 9,
+  "enforceMinimumVersionNow": false,
+  "updatedClientAvailable": false
+}

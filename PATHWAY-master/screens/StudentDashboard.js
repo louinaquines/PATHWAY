@@ -1,7 +1,7 @@
 // screens/StudentDashboard.js
 import { showStudentError } from '../services/studentSuccess';
 import TickProgress from '../components/TickProgress';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import {
   ActivityIndicator,
@@ -31,7 +31,7 @@ import { uploadCloudinaryFile } from '../services/cloudinaryUpload';
 import { nextPreDeploymentAction, hasCompletedPreDeployment } from '../services/preDeploymentStatus';
 import { getStudentNotificationsEnabled, setStudentNotificationsEnabled } from '../services/studentPreferences';
 import { COLORS, SHADOWS, RADIUS } from '../theme';
-import Reanimated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Reanimated, { Easing, Extrapolation, interpolate, runOnJS, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { AppText as Text } from '../components/AppText';
 import PathwayWatermark from '../components/PathwayWatermark';
 import { MotionTouchableOpacity, ScreenEntrance, useReducedMotion } from '../components/Motion';
@@ -40,6 +40,7 @@ import ScrollView, { StudentRefreshContext } from '../components/RefreshableScro
 import ApprovalWelcome from '../components/ApprovalWelcome';
 import HomePanel from '../components/ApprovedStudentHome';
 import GuideBubble from '../components/GuideBubble';
+import GuideFace from '../components/GuideFace';
 import WavingGuide from '../components/WavingGuide';
 import { useGreeting } from '../services/phGreeting';
 import GhostIcon from '../components/GhostIcon';
@@ -251,6 +252,76 @@ export default function StudentDashboard({ navigation }) {
   const reducedMotion = useReducedMotion();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  // The floating dock and the messages bubble are overlays. Rather than reserving
+  // dead space at the bottom of every tab, slide them away while the student scrolls
+  // down and bring them back on the way up.
+  const dockProgress = useSharedValue(0);     // 0 = shown, 1 = hidden
+  const bubbleProgress = useSharedValue(0);   // runs a touch behind the dock
+  const barsHiddenTarget = useSharedValue(0); // guards the completion callback
+  const dockTravel = useSharedValue(150);     // real height is measured in onLayout
+  const barsHiddenRef = useRef(false);
+  const lastScrollY = useRef(0);
+  const scrollAccum = useRef(0);              // signed travel since the last direction flip
+  const [barsCollapsed, setBarsCollapsed] = useState(false);
+  const setBarsHidden = useCallback((hidden, { snap = false } = {}) => {
+    if (!snap && barsHiddenRef.current === hidden) return;
+    barsHiddenRef.current = hidden;
+    barsHiddenTarget.value = hidden ? 1 : 0;
+    if (snap || reducedMotion) {
+      dockProgress.value = hidden ? 1 : 0;
+      bubbleProgress.value = hidden ? 1 : 0;
+      setBarsCollapsed(hidden);
+      return;
+    }
+    const easing = hidden ? Easing.in(Easing.cubic) : Easing.out(Easing.cubic);
+    // On the way back, re-render while the dock is still below the screen edge so
+    // the frame never lands mid-animation.
+    if (!hidden) setBarsCollapsed(false);
+    dockProgress.value = withTiming(
+      hidden ? 1 : 0,
+      { duration: hidden ? 200 : 250, easing },
+      finished => { if (finished && barsHiddenTarget.value === 1) runOnJS(setBarsCollapsed)(true); },
+    );
+    // The bubble leaves a beat after the dock and returns slightly ahead of it.
+    bubbleProgress.value = withDelay(
+      hidden ? 40 : 0,
+      withTiming(hidden ? 1 : 0, { duration: hidden ? 200 : 220, easing }),
+    );
+  }, [dockProgress, bubbleProgress, barsHiddenTarget, reducedMotion]);
+  const handlePanelScroll = useCallback(event => {
+    const y = event.nativeEvent.contentOffset.y;
+    const dy = y - lastScrollY.current;
+    lastScrollY.current = y;
+    if (Math.abs(dy) < 2) return;              // finger jitter, not a direction change
+    scrollAccum.current = (scrollAccum.current > 0) === (dy > 0) ? scrollAccum.current + dy : dy;
+    if (y <= 6) { scrollAccum.current = 0; setBarsHidden(false); return; }
+    // Hysteresis: 12dp down hides, 8dp up shows, so momentum flicks do not oscillate.
+    if (y > 20 && scrollAccum.current >= 12) setBarsHidden(true);
+    else if (scrollAccum.current <= -8) setBarsHidden(false);
+  }, [setBarsHidden]);
+  useEffect(() => {
+    lastScrollY.current = 0;
+    scrollAccum.current = 0;
+    setBarsHidden(false, { snap: true });
+  }, [tab, settingsVisible, width, setBarsHidden]);
+  // Coming back from another screen keeps the old scroll offset, so reveal the dock
+  // again instead of leaving the student without a navigation bar.
+  useFocusEffect(useCallback(() => {
+    setBarsHidden(false, { snap: true });
+  }, [setBarsHidden]));
+  const dockBarsStyle = useAnimatedStyle(() => ({
+    // Nearly a pure slide: the dock (including the yellow + that pokes above the
+    // pill) travels fully past the screen edge, so the fade only softens the last
+    // few pixels instead of dissolving the bar while it is still half visible.
+    opacity: interpolate(dockProgress.value, [0, 0.85, 1], [1, 1, 0], Extrapolation.CLAMP),
+    transform: [{ translateY: dockProgress.value * dockTravel.value }],
+  }));
+  const bubbleBarsStyle = useAnimatedStyle(() => ({
+    // The bubble tucks down behind the dock (drawn above it in the tree), so it is
+    // only faded at the tail and never hovers half-transparent over the cards.
+    opacity: interpolate(bubbleProgress.value, [0, 0.7, 1], [1, 1, 0], Extrapolation.CLAMP),
+    transform: [{ translateY: bubbleProgress.value * 84 }],
+  }));
   const studentUid = auth.currentUser?.uid;
   const approvedForOjt = hasCompletedPreDeployment(student);
   useEffect(() => {
@@ -586,6 +657,7 @@ export default function StudentDashboard({ navigation }) {
             width={width}
             go={screen => navigation.navigate(screen)}
             lastTimeIn={[...attendance].filter(a => a.timeIn).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0]?.timeIn}
+            onScroll={handlePanelScroll}
           />
         )}
         {tab === 'logs' && (
@@ -597,6 +669,7 @@ export default function StudentDashboard({ navigation }) {
             student={student}
             metrics={metrics}
             onHoursUpdate={load}
+            onScroll={handlePanelScroll}
           />
         )}
         {tab === 'progress' && (
@@ -610,6 +683,7 @@ export default function StudentDashboard({ navigation }) {
             openRequirements={() => navigation.navigate('StudentRequirements')}
             openProgress={() => navigation.navigate('Progress')}
             openCompletion={() => navigation.navigate('OjtCompletion')}
+            onScroll={handlePanelScroll}
           />
         )}
         {tab === 'profile' && (settingsVisible
@@ -622,13 +696,19 @@ export default function StudentDashboard({ navigation }) {
             onLogout={logout}
             onChangePassword={async () => { await firebaseSignOut(auth).catch(() => {}); navigation.reset({ index: 0, routes: [{ name: 'Login' }] }); }}
             onOpenScreen={name => navigation.navigate(name)}
+            onScroll={handlePanelScroll}
           />
-          : <ProfilePanel student={student} onLogout={logout} onSettings={() => setSettingsVisible(true)} onPhotoPress={updateProfilePhoto} onViewPlacement={() => navigation.navigate('PlacementDetails')} />)}
+          : <ProfilePanel student={student} onLogout={logout} onSettings={() => setSettingsVisible(true)} onPhotoPress={updateProfilePhoto} onViewPlacement={() => navigation.navigate('PlacementDetails')} onScroll={handlePanelScroll} />)}
       </Animated.View>
       </StudentRefreshContext.Provider>
 
       {tab !== 'profile' && (
-        <View style={[styles.floatingActions, { bottom: 92 + insets.bottom }]} pointerEvents="box-none">
+        <Reanimated.View
+          style={[styles.floatingActions, { bottom: 92 + insets.bottom }, bubbleBarsStyle]}
+          pointerEvents={barsCollapsed ? 'none' : 'box-none'}
+          accessibilityElementsHidden={barsCollapsed}
+          importantForAccessibility={barsCollapsed ? 'no-hide-descendants' : 'auto'}
+        >
           <Pressable
             style={({ pressed }) => [
               styles.quickMessageButton,
@@ -647,11 +727,20 @@ export default function StudentDashboard({ navigation }) {
           >
             <ChatBubbleIcon size={28} color={COLORS.primary} />
           </Pressable>
-        </View>
+        </Reanimated.View>
       )}
 
       {/* Floating student navigation dock */}
-      <View style={[styles.bottomBar, { paddingBottom: Math.max(12, insets.bottom + 8) }]}>
+      <Reanimated.View
+        style={[styles.bottomBar, { paddingBottom: Math.max(12, insets.bottom + 8) }, dockBarsStyle]}
+        pointerEvents={barsCollapsed ? 'none' : 'auto'}
+        accessibilityElementsHidden={barsCollapsed}
+        importantForAccessibility={barsCollapsed ? 'no-hide-descendants' : 'auto'}
+        onLayout={event => {
+          // +32 clears the yellow "+" and its focus ring, which sit above the pill.
+          dockTravel.value = event.nativeEvent.layout.height + 32;
+        }}
+      >
         <View style={styles.bottomDock}>
           {TABS.map(({ key, label, Icon }, index) => {
             const active = key === 'settings' ? tab === 'profile' && settingsVisible : key === tab;
@@ -671,7 +760,7 @@ export default function StudentDashboard({ navigation }) {
             );
           })}
         </View>
-      </View>
+      </Reanimated.View>
     </View>
   );
 }
@@ -1091,7 +1180,7 @@ function addDays(value, amount) {
   return date;
 }
 
-function LogsPanel({ logbook, openAttendance, openProgress, logbookRecords = [], student, metrics, onHoursUpdate }) {
+function LogsPanel({ logbook, openAttendance, openProgress, logbookRecords = [], student, metrics, onHoursUpdate, onScroll }) {
   const { width } = useWindowDimensions();
   const { eligible } = usePlacementEligibility();
   const uid = auth.currentUser?.uid;
@@ -1202,7 +1291,7 @@ function LogsPanel({ logbook, openAttendance, openProgress, logbookRecords = [],
   const visibleAttendanceLogs = attendanceHistoryForDate(attLogs, selectedDate, todayStr);
 
   return (
-    <ScrollView onRefresh={async () => { await Promise.all([fetchAtt(), onHoursUpdate?.()]); }} skeletonVariant="attendance" style={styles.logsPage} contentContainerStyle={[styles.scroll, styles.logsScroll]} showsVerticalScrollIndicator={false}>
+    <ScrollView onRefresh={async () => { await Promise.all([fetchAtt(), onHoursUpdate?.()]); }} skeletonVariant="attendance" style={styles.logsPage} contentContainerStyle={[styles.scroll, styles.logsScroll]} onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false}>
       <StudentSurface tone="page" />
 
       {/* ── Page header ── */}
@@ -1454,7 +1543,7 @@ function SimplePanel({ title, description, action, onPress, Icon }) {
   );
 }
 
-function ProgressPanel({ student, metrics, attendance, logbook, openAttendance, openLogbook, openRequirements, openProgress, openCompletion }) {
+function ProgressPanel({ student, metrics, attendance, logbook, openAttendance, openLogbook, openRequirements, openProgress, openCompletion, onScroll }) {
   // End-of-OJT wrap-up (exit interview + reflection); the server decides when it unlocks.
   const [wrap, setWrap] = useState(null);
   const [wrapTick, setWrapTick] = useState(0);
@@ -1514,11 +1603,11 @@ function ProgressPanel({ student, metrics, attendance, logbook, openAttendance, 
   const progressBubble = progressSummary({ metrics, risk });
 
   return (
-    <ScrollView style={styles.logsPage} contentContainerStyle={[styles.scroll, styles.progressScroll]} showsVerticalScrollIndicator={false}>
+    <ScrollView style={styles.logsPage} contentContainerStyle={[styles.scroll, styles.progressScroll]} onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false}>
       <StudentSurface tone="page" />
       <View style={styles.progressScreenHeader}>
         <StudentSurface pattern="progress" />
-        <ScreenEntrance delay={100} style={styles.progressGuide}><Image source={progressBubble.tone === 'danger' ? require('../assets/pathway-guide-worried.png') : require('../assets/pathway-guide-progress.png')} resizeMode="contain" accessible={false} style={{ width: '100%', height: '100%' }} /></ScreenEntrance>
+        <ScreenEntrance delay={100} style={styles.progressGuide}><GuideFace mood={progressBubble.mood} style={{ width: '100%', height: '100%' }} /></ScreenEntrance>
         <GuideBubble style={styles.guideBubble} tone={progressBubble.tone} parts={progressBubble.parts} />
       </View>
 
@@ -1609,12 +1698,12 @@ function ProgressPanel({ student, metrics, attendance, logbook, openAttendance, 
 
 function MetricLine({ label, value, warning }) { return <View style={styles.metricLine}><Text style={styles.metricLineLabel}>{label}</Text><Text style={[styles.metricLineValue, warning && { color: COLORS.warningDark }]}>{value}</Text></View>; }
 
-function ProfilePanel({ student, onLogout, onSettings, onPhotoPress, onViewPlacement }) {
+function ProfilePanel({ student, onLogout, onSettings, onPhotoPress, onViewPlacement, onScroll }) {
   const fullName = `${student?.firstName || ''} ${student?.lastName || ''}`.trim() || 'Student';
   const approved = Boolean(student?.accountApproved);
 
   return (
-    <ScrollView contentContainerStyle={[styles.scroll, styles.profileScroll, styles.profileRedesignScroll]} showsVerticalScrollIndicator={false}>
+    <ScrollView contentContainerStyle={[styles.scroll, styles.profileScroll, styles.profileRedesignScroll]} onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false}>
       <StudentSurface tone="page" />
       <View style={styles.progressPageHeader}>
         <Text variant="heading" style={styles.pageTitle}>Profile</Text>
@@ -1709,7 +1798,7 @@ function ProfilePanel({ student, onLogout, onSettings, onPhotoPress, onViewPlace
   );
 }
 
-function SettingsPanel({ student, notificationsEnabled, notificationPreferenceLoaded, onNotificationsEnabledChange, onBack, onLogout, onChangePassword, onOpenScreen }) {
+function SettingsPanel({ student, notificationsEnabled, notificationPreferenceLoaded, onNotificationsEnabledChange, onBack, onLogout, onChangePassword, onOpenScreen, onScroll }) {
   const fullName = `${student?.firstName || ''} ${student?.lastName || ''}`.trim() || 'Student';
   const approved = Boolean(student?.accountApproved);
   const [changingPassword, setChangingPassword] = useState(false);
@@ -1721,13 +1810,13 @@ function SettingsPanel({ student, notificationsEnabled, notificationPreferenceLo
     return () => sub.remove();
   }, [changingPassword]);
   if (changingPassword) return (
-    <ScrollView contentContainerStyle={[styles.scroll, styles.profileScroll, styles.settingsScroll]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+    <ScrollView contentContainerStyle={[styles.scroll, styles.profileScroll, styles.settingsScroll]} onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
       <StudentSurface tone="page" />
       <AccountPasswordPanel onBack={() => setChangingPassword(false)} onSignedOut={onChangePassword} />
     </ScrollView>
   );
   return (
-    <ScrollView contentContainerStyle={[styles.scroll, styles.profileScroll, styles.settingsScroll]} showsVerticalScrollIndicator={false}>
+    <ScrollView contentContainerStyle={[styles.scroll, styles.profileScroll, styles.settingsScroll]} onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false}>
       <StudentSurface tone="page" />
       <MotionTouchableOpacity onPress={onBack} accessibilityRole="button" accessibilityLabel="Back to profile" style={styles.settingsBack}>
         <View style={styles.settingsBackArrow}><ChevronRightIcon size={15} color={COLORS.secondary} /></View>
@@ -2703,6 +2792,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
     paddingHorizontal: 12,
     paddingTop: 8,
+    // Above the messages bubble, so the bubble can tuck down behind the dock.
+    zIndex: 5,
   },
   bottomDock: {
     position: 'relative',

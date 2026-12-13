@@ -18,7 +18,7 @@ const guide = require('../assets/pathway-guide-poses.png');
 import WavingGuide from './WavingGuide';
 import { useGreeting } from '../services/phGreeting';
 
-export default function ApprovedStudentHome({ student, metrics, recent, width, go, lastTimeIn }) {
+export default function ApprovedStudentHome({ student, metrics, recent, width, go, lastTimeIn, onScroll }) {
   const placement = usePlacementEligibility();
   const greeting = useGreeting();
   // Attendance rate from the same rule-based check the coordinator sees (respects excused dates).
@@ -41,7 +41,7 @@ export default function ApprovedStudentHome({ student, metrics, recent, width, g
   const guideSize = compact ? 100 : 120;
 
   return (
-    <ScrollView showsVerticalScrollIndicator={false} style={styles.page} contentContainerStyle={styles.scroll}>
+    <ScrollView showsVerticalScrollIndicator={false} style={styles.page} contentContainerStyle={styles.scroll} onScroll={onScroll} scrollEventThrottle={16}>
       <HomeSurface tone="page" />
       <View style={[styles.body, wideLayout && styles.bodyWide]}>
         <View style={[styles.column, wideLayout && styles.columnWide]}>

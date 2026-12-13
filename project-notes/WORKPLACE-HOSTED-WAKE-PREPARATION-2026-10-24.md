@@ -1,0 +1,13 @@
+# Disabled exact-job wake adapter — local preparation
+
+Added workplaceHostedWake.js and security-tests/workplace-hosted-wake.test.js. No server.js registration, HTTP listener, scheduler, default credential loading or provider transport. Import/default construction is inactive. No deployment or paid calls.
+
+Enabled construction requires explicit authorize, claimWake and runtime.wake dependencies. Authentication returns strict true before request validation or job/storage access. Only POST with exactly jobId/wakeId and valid identifiers is accepted. Request IDs are copied before asynchronous claim handling. One in-process wake runs at a time. Atomic persistent workplace-specific claimWake must return strict true before the exact job reaches the existing runtime; unknown outcomes are not refunded. Only allowlisted status and processed 0/1 are returned; exceptions and extra runtime properties are not exposed.
+
+This is dependency-injected preparation, NOT installed hosted authentication or a durable replay database. A real installation must supply verified workplace-specific authentication and transactional persistent claim semantics across processes; the local busy flag is not a distributed lock. Durable runtime controls/stops remain authoritative and are never cleared by the adapter. No-op authorize/claim functions used in tests are not production integrations. No continuous-processing approval follows.
+
+Verification: initial test run failed because the module did not exist. Final focused adapter/bootstrap/policy run: 13/13 passed, zero failed/skipped/cancelled. Includes default disabled, unauthorized-before-storage, malformed/extra fields, wrong method, duplicate identity, concurrent calls, uncertain claim, secret-free exceptions and malformed runtime outcome rejection. JavaScript syntax check passed. Test runtime and claim store are synthetic doubles, not real Firestore/provider or deployed endpoint evidence. Full backend suite and hosted emulator integration were not run in this step.
+
+Scope choice: reuse the existing exact-job runtime rather than adding batch scanning, rearm endpoints, scheduler permissions or another provider layer. Cost: authentic hosted delivery and transactional replay receipt integration remain unfinished. No merge/push is claimed; no new dependencies or current application behavior changed.
+
+Next: implement and verify the durable workplace wake receipt/authentication integration locally before installing any endpoint. Preserve one-shot stop semantics, budgets and uncertain receipts. Separate owner approval remains necessary for actual deployment or any broader continuous processing mode.

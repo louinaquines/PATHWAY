@@ -1,0 +1,10 @@
+{
+  "hosting": {
+    "site": "pathway-demo4",
+    "public": "PATHWAY-web/build-vite",
+    "ignore": ["**/.*", "**/node_modules/**"],
+    "rewrites": [
+      { "source": "**", "destination": "/index.html" }
+    ]
+  }
+}

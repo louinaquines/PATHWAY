@@ -117,6 +117,7 @@ export default function LoginScreen({ navigation, initialError = '', onClearInit
       >
         <AuthHero
           illustrated
+          guideSource={require('../assets/pathway-guide-thumbsup-clean.png')}
           heroHeight={Math.min(360, Math.max(180, height - (compact ? 490 : 540) - insets.bottom))}
           title="Welcome"
           subtitle="Your OJT journey starts here."

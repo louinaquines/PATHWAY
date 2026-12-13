@@ -1,11 +1,11 @@
 {
-  "checkedAt": "2026-11-30T14:50:52.357Z",
+  "checkedAt": "2026-12-13T22:37:46.738Z",
   "confirmedState": "healthy",
-  "lastAttemptAt": "2026-11-30T14:50:52.357Z",
-  "lastAttemptReason": "ok",
-  "status": 200,
-  "retryUsed": false,
+  "lastAttemptAt": "2026-12-13T22:37:46.738Z",
+  "lastAttemptReason": "health evidence could not be saved",
+  "status": null,
+  "retryUsed": true,
   "livenessOnly": true,
-  "lastAttemptResult": "healthy",
+  "lastAttemptResult": "monitoring-limitation",
   "previousConfirmedState": "healthy"
 }

@@ -44,8 +44,10 @@ export default function ConfettiBurst({ originY = 0.42 }) {
     <View pointerEvents="none" style={StyleSheet.absoluteFill} accessible={false} importantForAccessibility="no-hide-descendants">
       {pieces.map(p => {
         // Up-and-out first, then gravity pulls the piece down past its start point.
-        const translateX = progress.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, p.dx * 0.7, p.dx], easing: Easing.out(Easing.cubic) });
-        const translateY = progress.interpolate({ inputRange: [0, 0.28, 1], outputRange: [0, p.up, p.up + p.fall], easing: Easing.inOut(Easing.sin) });
+        // Animated interpolation configs are sent to the native driver; easing
+        // belongs on Animated.timing, not on interpolate().
+        const translateX = progress.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, p.dx * 0.7, p.dx] });
+        const translateY = progress.interpolate({ inputRange: [0, 0.28, 1], outputRange: [0, p.up, p.up + p.fall] });
         const rotate = progress.interpolate({ inputRange: [0, 1], outputRange: ['0deg', `${p.spin}deg`] });
         const opacity = progress.interpolate({ inputRange: [0, 0.06, 0.72, 1], outputRange: [0, 1, 1, 0] });
         return (

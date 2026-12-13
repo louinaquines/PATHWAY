@@ -1,0 +1,13 @@
+# Integrated wake/runtime local acceptance
+
+Final observed result: 22/22 passed, zero failed/skipped/cancelled, 50113 ms, Firebase script exit 0 and normal emulator shutdown. Includes 13 actual-runtime tests, four authority tests and five adapter tests; counts overlap earlier checkpoints and must not be added as independent coverage.
+
+Test-only extension to security-tests/workplace-hosted-runtime.test.js connects the actual workplaceHostedWake adapter, workplaceWakeAuthority transactional store and workplaceHostedRuntime factory. The transport is explicitly fake, with an invented API key; there are no external provider requests. No application registration, scheduler, deployed controls, credentials or live data changes.
+
+New checks verify unauthorized requests create no wake receipt/provider call; one authenticated exact job completes and retains its source-bound processing state; exactly one wake/job receipt and one 9560-microUSD hosted reservation exist; runtime stop persists. New factory instances cannot replay the wake or use a new wake ID for the same job. Another job under the stopped runtime performs no sharing or additional reservation. Withdrawal before dispatch cancels the job with zero provider calls and leaves the consumed wake receipt intact.
+
+The existing runtime test reset now clears the two new wake receipt collections only within its isolated demo fixture. The active phone demo on 8080/9099 is not targeted; integration uses alternate Firestore 8280/Auth 9299. Test calls use the actual adapter handle method, not an installed HTTP endpoint. Reconstructing factories models process-state loss, not a deployed host restart.
+
+No production implementation changed; these characterize the previously prepared modules rather than claim a new product RED-to-GREEN fix. Syntax check passed. Actual command: node --test --test-concurrency=1 security-tests/workplace-hosted-runtime.test.js security-tests/workplace-wake-authority.test.js security-tests/workplace-hosted-wake.test.js, under isolated Firebase emulators. Evidence: output/release/workplace-integrated-wake-2026-10-24.log. Final run totals recorded after completion below.
+
+Limits: one-shot receipt consumption deliberately blocks future attempts for that job, including disabled/stopped/uncertain outcomes. Recovery needs an explicitly separate no-sharing path; do not delete claims or clear stops. Not continuous scheduling, deployed auth/key rotation, realistic load testing, model accuracy, backup certification or release authorization. No full backend suite run or independent code review is claimed for this test-only batch.

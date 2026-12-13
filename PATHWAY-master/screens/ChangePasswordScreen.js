@@ -11,7 +11,7 @@ import AuthHero from '../components/AuthHero';
 import { AppText as Text, AppTextInput as TextInput } from '../components/AppText';
 import { AlertCircleIcon, CheckCircleIcon, CheckIcon, EyeIcon, EyeOffIcon, LockIcon } from '../components/Icons';
 
-const POINTING_GUIDE = require('../assets/pathway-guide-thoughtful.png');
+const POINTING_GUIDE = require('../assets/pathway-guide-thoughtful-clean.png');
 
 function Field({ label, value, onChangeText, revealed, onToggle, focused, onFocus, onBlur, busy, invalid, autoFocus }) {
   return (

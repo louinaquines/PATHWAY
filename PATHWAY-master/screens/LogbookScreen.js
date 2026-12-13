@@ -591,7 +591,7 @@ export default function LogbookScreen({ navigation }) {
       {!eligible && <Text style={{ color: COLORS.textMuted, padding: 16 }}>{PLACEMENT_REQUIRED}</Text>}
       <Modal visible={modal} transparent animationType="slide" onRequestClose={closeModal}>
         <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.modalOverlay}
         >
           <View style={[styles.modalSheet, { marginTop: insets.top + 8, paddingBottom: Math.max(16, insets.bottom) }]}>

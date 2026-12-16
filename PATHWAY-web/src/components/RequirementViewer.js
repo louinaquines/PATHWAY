@@ -6,6 +6,7 @@ import DocumentAiAssistance from './DocumentAiAssistance';
 import RequirementCheckResult from './RequirementCheckResult';
 import { previewMime } from './DocumentPreviewDialog';
 import { extractPdfChecks, documentTextChecks } from '../documentTextChecks';
+import { isManualReview, manualReviewNote, visibleReviewFindings } from '../requirementReview';
 import './Form48Check.css';
 import './RequirementViewer.css';
 
@@ -86,7 +87,7 @@ export default function RequirementViewer({ student, studentName, rows, startId,
   if (!row) return null;
   const pct = Number.isFinite(row.review?.confidence) ? Math.round(row.review.confidence * 100) : null;
   const pill = row.status === 'approved' ? ['Approved', 'green'] : row.status === 'rejected' ? ['Sent back', 'red'] : row.tone === 'green' ? ['Looks good', 'green'] : row.tone === 'red' ? ['Looks wrong', 'red'] : row.tone === 'yellow' ? ['Check closely', 'amber'] : ['To check', 'blue'];
-  const findings = row.status === 'rejected' && row.req?.rejectionReason ? [row.req.rejectionReason] : (row.review?.findings || []);
+  const findings = row.status === 'rejected' && row.req?.rejectionReason ? [row.req.rejectionReason] : visibleReviewFindings(row.review);
   const late = row.deadline && new Date(row.deadline) < new Date() && row.status !== 'approved';
 
   return <dialog ref={dialog} className="f48-focus rqv" aria-label={`${row.label} for ${studentName}`} onCancel={event => { event.preventDefault(); onClose(); }} onClose={onClose}>
@@ -116,6 +117,7 @@ export default function RequirementViewer({ student, studentName, rows, startId,
       {panel && <aside className="f48-side rqv-side" aria-label="Review">
         <div className="f48-side-scroll">
           <div className="rqv-status"><b className="lb-chip" data-tone={pill[1]}>{pill[0]}{pct != null && row.status === 'submitted' ? ` · ${pct}% checks passed` : ''}</b></div>
+          {isManualReview(row.review) && <p className="f48-muted">{manualReviewNote(row.review.reason)}</p>}
           {findings.length > 0 && <ul className="rqv-findings">{findings.slice(0, 3).map(f => <li key={f}>{f}</li>)}</ul>}
           {row.review && findings.length > 3 && <details className="lb-details"><summary>More findings</summary><RequirementCheckResult review={row.review} compact /></details>}
           <dl className="rqv-facts">

@@ -24,3 +24,16 @@ test('compact review explains when a document was not auto-checked',()=>{
  render(<RequirementCheckResult compact review={{status:'needs_review',reason:'consent_required',findings:[],checks:[]}}/>);
  expect(screen.getByText('Not auto-checked — review manually')).toBeInTheDocument();
 });
+test('manual skip compact review ignores legacy raw findings',()=>{
+ const sentence='Permission to share this file with Anthropic was not provided. Coordinator review is required.';
+ render(<RequirementCheckResult compact review={{status:'needs_review',reason:'consent_required',findings:[sentence],checks:[]}}/>);
+ expect(screen.getByText('Not auto-checked — review manually')).toBeInTheDocument();
+ expect(screen.queryByText(sentence)).not.toBeInTheDocument();
+});
+test('manual skip full review shows a neutral note instead of legacy AI text',()=>{
+ const sentence='AI checking is unavailable. Your file is saved and needs coordinator review.';
+ render(<RequirementCheckResult review={{status:'needs_review',reason:'ai_unavailable',findings:[sentence],checks:[]}}/>);
+ expect(screen.getByText('Not auto-checked — review manually')).toBeInTheDocument();
+ expect(screen.getByText(/AI checking is unavailable\. Review manually\./)).toBeInTheDocument();
+ expect(screen.queryByText(sentence)).not.toBeInTheDocument();
+});

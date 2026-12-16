@@ -6,15 +6,9 @@ const fingerprint=r=>crypto.createHash('sha256').update(JSON.stringify([r.cloudi
 const id=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(value);
 const identity=s=>({name:[s.firstName,s.lastName].filter(Boolean).join(' ').trim(),id:s.idNumber||''});
 const contextKey=(s,definition)=>JSON.stringify([s.department,s.sectionId,identity(s),definition,s.companyId,s.startDate,s.endDate]);
-const reasons={
- consent_required:'Permission to share this file with Anthropic was not provided. Coordinator review is required.',
- ai_unavailable:'AI checking is unavailable. Your file is saved and needs coordinator review.',
- unsupported_file:'AI checking supports PDF, PNG and JPEG files. Your coordinator can review this file.',
- assignment_changed:'The student, section or requirement details changed during checking. Coordinator review is required.',
- policy_missing:'This requirement has no supported automatic checklist. Coordinator review is required.',
- incomplete:'One or more automatic checks need coordinator review.',
-};
-function createRequirementChecks({db,ai,getBytes,getReference=async()=>null,enabled=()=>true,clock=()=>Date.now(),audit=()=>{}}){
+const sanitizeDetail=value=>typeof value==='string'&&/^[A-Za-z0-9_.:=+-]{1,100}$/.test(value)?value:'';
+// Manual-review reasons are coordinator-facing status codes, not AI document findings.
+function createRequirementChecks({db,ai,getBytes,getReference=async()=>null,enabled=()=>true,enabledDetail=()=>'',clock=()=>Date.now(),audit=()=>{}}){
  const jobs=db.collection('requirementCheckJobs'); let running=false;
  function notices(tx,key,studentId,coordinatorId,status){
   const now=new Date(clock()).toISOString();
@@ -39,10 +33,17 @@ function createRequirementChecks({db,ai,getBytes,getReference=async()=>null,enab
   const candidate=section?.department===student.department&&id(section.coordinatorId)?section.coordinatorId:null;
   const coordinator=candidate?(await tx.get(db.collection('users').doc(candidate))).data():null;
   const coordinatorId=coordinator?.role==='coordinator'&&coordinator.department===student.department&&coordinator.disabled!==true&&coordinator.accountApproved===true?candidate:null;
-  const reason=!coordinatorId?'assignment_changed':requirement.aiReviewConsent!==true?'consent_required':!enabled()?'ai_unavailable':null;
+  const aiEnabled=enabled();
+  const reason=!coordinatorId?'assignment_changed':requirement.aiReviewConsent!==true?'consent_required':!aiEnabled?'ai_unavailable':null;
   // Reset the coordinator-only result for this new upload so an older result is never shown.
   const reviewRef=db.collection('requirementReviews').doc(`${studentId}__${requirementId}`),base={studentId,requirementId,sectionId:student.sectionId||'',reviewedAt:new Date(clock()).toISOString(),advisoryOnly:true};
-  if(reason){notices(tx,jobId,studentId,coordinatorId,'needs_review');tx.set(reviewRef,{...base,status:'needs_review',reason,findings:[reasons[reason]],checks:[]});console.warn('Requirement check skipped:',requirementId,reason);return {status:'needs_review',advisoryOnly:true};}
+  if(reason){
+   const detail=reason==='ai_unavailable'?sanitizeDetail(enabledDetail()):'';
+   notices(tx,jobId,studentId,coordinatorId,'needs_review');
+   tx.set(reviewRef,{...base,status:'needs_review',reason,reasonDetail:detail||null,findings:[],checks:[]});
+   console.warn('Requirement check skipped:',requirementId,reason,detail);
+   return {status:'needs_review',advisoryOnly:true};
+  }
   tx.set(reviewRef,{...base,status:'queued',findings:[],checks:[]});
   tx.create(jobs.doc(jobId),{studentId,requirementId,fingerprint:key,state:'queued',attempts:0,createdAt:new Date(clock()).toISOString()});
   return {status:'queued',advisoryOnly:true};
@@ -60,9 +61,10 @@ function createRequirementChecks({db,ai,getBytes,getReference=async()=>null,enab
    return {job,c,r,token,context:contextKey(c.student,c.definition)};
   });
   if(!claim)return;
-  let result,reason;
+  let result,reason,failureDetail='';
   try{
-   if(!enabled()||claim.job.attempts>=2)throw Error('AI unavailable');
+   if(!enabled())throw Object.assign(Error('AI unavailable'),{detail:sanitizeDetail(enabledDetail())||'disabled'});
+   if(claim.job.attempts>=2)throw Object.assign(Error('AI unavailable'),{detail:'attempt_limit'});
    const policy=withAutoCheck(resolveRequirementPolicy(claim.c.definition),claim.c.definition);
    if(!policy.explicit)throw Object.assign(Error('Unsupported checklist'),{code:'POLICY_MISSING'});
    const bytes=await getBytes({studentId:claim.job.studentId,requirementId:claim.job.requirementId,requirement:claim.r});
@@ -75,13 +77,18 @@ function createRequirementChecks({db,ai,getBytes,getReference=async()=>null,enab
    // The model returns no confidence score; report the share of required checks that passed.
    result.confidence=result.checks.length?result.checks.filter(c=>c.passed===true).length/result.checks.length:0;
    result.nameOnDocument=nameOnDocument;
-  }catch(error){console.warn('Requirement check failed:',claim.job.requirementId,error.code||error.message||'unknown');reason=error.code==='POLICY_MISSING'?'policy_missing':error.code==='AI_INPUT'?'unsupported_file':'ai_unavailable';result={checks:[],findings:[reasons[reason]]};}
+  }catch(error){
+   failureDetail=sanitizeDetail(error.detail);
+   console.warn('Requirement check failed:',claim.job.requirementId,error.code||error.message||'unknown',failureDetail);
+   reason=error.code==='POLICY_MISSING'?'policy_missing':error.code==='AI_INPUT'?'unsupported_file':'ai_unavailable';
+   result={checks:[],findings:[]};
+  }
   await db.runTransaction(async tx=>{
    const job=(await tx.get(jobRef)).data(),c=await context(tx,claim.job.studentId,claim.job.requirementId),r=c?.student.requirements?.[claim.job.requirementId];
    if(!job||job.state!=='checking'||job.token!==claim.token)return;
    if(!c){await assignmentException(tx,jobRef,job);return;}
    if(!r||r.status!=='submitted'||r.aiReviewConsent!==true||fingerprint(r)!==job.fingerprint){tx.update(jobRef,{state:'cancelled'});return;}
-   if(contextKey(c.student,c.definition)!==claim.context){reason='assignment_changed';result={checks:[],findings:[reasons[reason]]};}
+   if(contextKey(c.student,c.definition)!==claim.context){reason='assignment_changed';failureDetail='context_changed';result={checks:[],findings:[]};}
    const status=!reason&&result.checks.length>0&&result.checks.every(check=>check.passed)?'checks_passed':'needs_review';
    const now=new Date(clock()).toISOString();
    const auto=c.definition.autoCheck?.enabled===true?c.definition.autoCheck:null;
@@ -94,7 +101,7 @@ function createRequirementChecks({db,ai,getBytes,getReference=async()=>null,enab
    const autoApprove=false;
    // Findings are coordinator-only: the student profile gets just the status; full results go to requirementReviews.
    tx.update(c.ref,{[`requirements.${job.requirementId}.autoReview`]:{status,reviewedAt:now,advisoryOnly:!autoApprove}});
-   tx.set(db.collection('requirementReviews').doc(`${job.studentId}__${job.requirementId}`),{studentId:job.studentId,requirementId:job.requirementId,sectionId:c.student.sectionId||'',status,tier,nameCheck,reason:reason||(status==='needs_review'?'incomplete':null),checks:result.checks,findings:result.findings,confidence:Number.isFinite(result.confidence)?result.confidence:null,reviewedAt:now,advisoryOnly:!autoApprove});
+   tx.set(db.collection('requirementReviews').doc(`${job.studentId}__${job.requirementId}`),{studentId:job.studentId,requirementId:job.requirementId,sectionId:c.student.sectionId||'',status,tier,nameCheck,reason:reason||(status==='needs_review'?'incomplete':null),reasonDetail:failureDetail||null,checks:result.checks,findings:result.findings,confidence:Number.isFinite(result.confidence)?result.confidence:null,reviewedAt:now,advisoryOnly:!autoApprove});
    if(autoApprove)tx.update(c.ref,{[`requirements.${job.requirementId}.status`]:'approved',[`requirements.${job.requirementId}.reviewedBy`]:'system',[`requirements.${job.requirementId}.reviewedAt`]:now,[`requirements.${job.requirementId}.autoApproved`]:true,[`requirements.${job.requirementId}.rejectionReason`]:null});
    tx.update(jobRef,{state:'done',completedAt:now});
    notices(tx,jobRef.id,job.studentId,c.section.coordinatorId,status);
@@ -105,7 +112,7 @@ function createRequirementChecks({db,ai,getBytes,getReference=async()=>null,enab
   const ref=db.collection('users').doc(job.studentId),student=(await tx.get(ref)).data(),r=student?.requirements?.[job.requirementId];
   if(r?.status==='submitted'&&fingerprint(r)===job.fingerprint){
    tx.update(ref,{[`requirements.${job.requirementId}.autoReview`]:{status:'needs_review',advisoryOnly:true}});
-   tx.set(db.collection('requirementReviews').doc(`${job.studentId}__${job.requirementId}`),{studentId:job.studentId,requirementId:job.requirementId,sectionId:student?.sectionId||'',status:'needs_review',reason:'assignment_changed',checks:[],findings:[reasons.assignment_changed],advisoryOnly:true});
+   tx.set(db.collection('requirementReviews').doc(`${job.studentId}__${job.requirementId}`),{studentId:job.studentId,requirementId:job.requirementId,sectionId:student?.sectionId||'',status:'needs_review',reason:'assignment_changed',reasonDetail:'assignment_exception',checks:[],findings:[],advisoryOnly:true});
    notices(tx,jobRef.id,job.studentId,null,'needs_review');
   }
   tx.update(jobRef,{state:'cancelled'});

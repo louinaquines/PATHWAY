@@ -3084,6 +3084,9 @@ const requirementChecks = require('./requirementChecks').createRequirementChecks
   },
   enabled: () => process.env.REQUIREMENT_AI_ENABLED !== '0' && process.env.ANTHROPIC_ENABLED === '1'
     && require('./anthropicAnalysis').configErrors(process.env).length === 0,
+  enabledDetail: () => process.env.REQUIREMENT_AI_ENABLED === '0' ? 'requirement_ai_disabled'
+    : process.env.ANTHROPIC_ENABLED !== '1' ? 'anthropic_disabled'
+    : require('./anthropicAnalysis').configErrors(process.env).length ? 'config_invalid' : '',
   getBytes: async ({ studentId, requirementId, requirement }) => {
     const config = cloudinaryConfig();
     if (!config || !requirement.cloudinaryPublicId?.startsWith(`pathway/requirements/${studentId}/${requirementId}-`)

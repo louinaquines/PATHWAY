@@ -34,8 +34,36 @@ test('bounded request sends only notes with server model and returns advisory ou
 test('provider errors are sanitized and not retried', async () => {
   let calls = 0;
   const ai = createAnthropicAnalysis(env, async () => { calls++; throw new Error('private notes and key'); });
-  await assert.rejects(ai.refine('notes'), error => !error.message.includes('private') && error.code === 'AI_PROVIDER');
+  await assert.rejects(ai.refine('notes'), error => !error.message.includes('private') && error.code === 'AI_PROVIDER' && error.detail === 'network');
   assert.equal(calls, 1);
+});
+test('provider failures record only sanitized status and error type codes', async () => {
+  const auth = createAnthropicAnalysis(env, async () => new Response(JSON.stringify({ error: { type: 'authentication_error', message: 'private body text' } }), { status: 401 }));
+  await assert.rejects(auth.refine('notes'), error => error.code === 'AI_PROVIDER' && error.detail === 'http_401_authentication_error' && !JSON.stringify(error).includes('private'));
+  const server = createAnthropicAnalysis(env, async () => new Response('not json', { status: 500 }));
+  await assert.rejects(server.refine('notes'), error => error.code === 'AI_PROVIDER' && error.detail === 'http_500');
+  const limited = createAnthropicAnalysis(env, async () => new Response(JSON.stringify({ error: { type: 'rate_limit_error' } }), { status: 429 }));
+  await assert.rejects(limited.refine('notes'), error => error.code === 'AI_PROVIDER' && error.detail === 'http_429_rate_limit_error');
+  const timeout = createAnthropicAnalysis(env, async () => { throw Object.assign(new Error('timed out with secret'), { name: 'TimeoutError' }); });
+  await assert.rejects(timeout.refine('notes'), error => error.code === 'AI_PROVIDER' && error.detail === 'timeout' && !error.message.includes('secret'));
+});
+test('output failures record a sanitized sub-code', async () => {
+  const invalid = createAnthropicAnalysis(env, async () => reply('not json'));
+  await assert.rejects(invalid.analyzeJournal('notes'), error => error.code === 'AI_OUTPUT' && error.detail === 'json_parse');
+  const truncated = createAnthropicAnalysis(env, async () => new Response(JSON.stringify({ stop_reason: 'max_tokens', content: [{ type: 'text', text: 'partial' }] })));
+  await assert.rejects(truncated.refine('notes'), error => error.code === 'AI_OUTPUT' && error.detail === 'stop_reason');
+  const empty = createAnthropicAnalysis(env, async () => reply(''));
+  await assert.rejects(empty.refine('notes'), error => error.code === 'AI_OUTPUT' && error.detail === 'empty');
+});
+test('fenced JSON model output is accepted after stripping fences', async () => {
+  const checks = ['readability','document_type','student_identity','required_fields','date_consistency'].map(key => ({ key, passed: true, evidence: 'Visible example text.' }));
+  const payload = { bytes: Buffer.from('%PDF-1.7 synthetic test document'), definition: { id: 'application_form', label: 'Application Form' }, student: { name: 'Example Student', id: 'TEST1234' } };
+  const fenced = '```json\n' + JSON.stringify({ checks, findings: [] }) + '\n```';
+  const ai = createAnthropicAnalysis(env, async () => new Response(JSON.stringify({ stop_reason: 'end_turn', content: [{ type: 'text', text: fenced }] })));
+  const result = await ai.checkUploadedRequirement(payload);
+  assert.equal(result.checks.length, 5);
+  const journal = createAnthropicAnalysis(env, async () => reply('```json\n{"mood":"positive","headline":"Good day","summary":"The student enjoyed the tasks."}\n```'));
+  assert.equal((await journal.analyzeJournal('notes')).mood, 'positive');
 });
 test('truncated, nontext, malformed, empty and oversized output fail closed', async () => {
   const responses = [new Response('invalid'), reply(''), reply('x'.repeat(8001)), new Response(JSON.stringify({ stop_reason: 'max_tokens', content: [{ type: 'text', text: 'partial' }] })), new Response(JSON.stringify({ stop_reason: 'end_turn', content: [{ type: 'tool_use' }] })), new Response('x'.repeat(32769))];

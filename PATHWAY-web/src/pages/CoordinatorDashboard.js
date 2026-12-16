@@ -44,6 +44,7 @@ import ServerWakeNotice from '../components/ServerWakeNotice';
 import '../components/RequirementAutoCheckDialog.css';
 import { requirementProgress } from '../requirementProgress';
 import { REQUIREMENT_CATEGORIES, requirementCategory } from '../requirementCategory';
+import { isManualReview, manualReviewNote, visibleReviewFindings } from '../requirementReview';
 import { downloadSectionExcel } from '../sectionExport';
 import './RequirementsWorkspace.css';
 import './CoordinatorProfile.css';
@@ -71,7 +72,7 @@ const STATUS_COLOR = {
 const STAGE_LABEL = { 'Pre-OJT': 'Before OJT', Ongoing: 'During OJT', 'Post-OJT': 'After OJT', Other: 'Other' };
 function aiTone(review) {
   if (!review || ['queued', 'checking'].includes(review.status)) return null;
-  if (['consent_required', 'ai_unavailable', 'policy_missing', 'unsupported_file', 'assignment_changed'].includes(review.reason)) return null;
+  if (isManualReview(review)) return null;
   if (review.tier === 'red') return 'red';
   if (review.status === 'checks_passed' && review.tier !== 'yellow') return 'green';
   return 'yellow';
@@ -827,7 +828,7 @@ export default function CoordinatorDashboard() {
                         {shown.length === 0 && <div className="rq-empty">No documents in this stage.</div>}
                         {shown.map(row => {
                           const isOverdue = row.deadline && new Date(row.deadline) < new Date() && row.status !== 'approved';
-                          const finding = row.status === 'rejected' && row.req?.rejectionReason ? row.req.rejectionReason : (row.review?.findings || [])[0];
+                          const finding = row.status === 'rejected' && row.req?.rejectionReason ? row.req.rejectionReason : isManualReview(row.review) ? manualReviewNote(row.review.reason) : visibleReviewFindings(row.review)[0];
                           const pct = Number.isFinite(row.review?.confidence) ? Math.round(row.review.confidence * 100) : null;
                           const canOpen = row.req?.cloudinaryPublicId && row.req?.cloudinaryVersion;
                           const pill = row.status === 'approved' ? ['Approved', 'green'] : row.status === 'rejected' ? ['Sent back', 'red'] : row.status === 'submitted' ? (row.tone === 'green' ? ['Looks good', 'green'] : row.tone === 'red' ? ['Looks wrong', 'red'] : row.tone === 'yellow' ? ['Check closely', 'amber'] : ['To check', 'blue']) : ['Waiting', 'mute'];
@@ -837,7 +838,7 @@ export default function CoordinatorDashboard() {
                               <small>{row.req?.submittedAt ? `${row.req?.viaLink ? 'Submitted through link' : 'Sent'} ${fmt(row.req.submittedAt)}` : 'Not sent yet'}{row.deadline && <em data-overdue={isOverdue}> · Due {fmt(row.deadline)}{isOverdue ? ' (late)' : ''}</em>}</small></span>
                             <span className="rq-status" role="cell"><b data-tone={pill[1]}>{pill[0]}{pct != null && row.status === 'submitted' && ` · ${pct}% checks passed`}</b>
                               {note && <small>{note}</small>}
-                              {row.review && (row.review.findings || []).length > 1 && <details><summary>More</summary><RequirementCheckResult review={row.review} compact /></details>}</span>
+                              {row.review && visibleReviewFindings(row.review).length > 1 && <details><summary>More</summary><RequirementCheckResult review={row.review} compact /></details>}</span>
                             <span className="rq-actions" role="cell">
                               {row.status === 'submitted' && <>
                                 <button type="button" className="rq-btn rq-primary" disabled={saving} onClick={() => handleRequirement(selectedStudent.id, row.id, 'approved')}>Approve</button>

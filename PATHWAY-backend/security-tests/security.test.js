@@ -1125,7 +1125,7 @@ test('Cloudinary upload authorization is server-signed, student-scoped, and sing
   assert.equal(finalized.response.status, 200, JSON.stringify(finalized.data));
   assert.equal(finalized.data.fileSize, '0.5 MB');
   assert.equal(finalized.data.autoReview.status, 'needs_review');
-  assert.equal(finalized.data.autoReview.reason, 'consent_required');
+  assert.equal(Object.hasOwn(finalized.data.autoReview, 'reason'), false);
   assert.equal((await api('/requirements/application_form', identities.studentA, {
     status: 'submitted', aiReviewConsent: true, aiReviewConsentVersion: 'outdated',
   }, 'PUT')).response.status, 400);
